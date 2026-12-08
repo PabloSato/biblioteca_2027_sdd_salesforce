@@ -1,0 +1,46 @@
+{
+  "disableClaudeAiConnectors": true,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(sf project deploy report *)",
+      "Bash(sf project retrieve start *)",
+      "Bash(sf apex run test *)",
+      "Bash(sf apex get test *)",
+      "Bash(sf data query *)",
+      "Bash(sf org list *)",
+      "Bash(npm run lint *)",
+      "Bash(npm run test *)",
+      "Bash(npm run test:unit *)",
+      "Bash(npm run test:unit:coverage *)",
+      "Bash(npm run prettier:verify *)"
+    ],
+    "ask": [
+      "Bash(sf project deploy start *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(sf apex run --file *)",
+      "Bash(sf data create *)",
+      "Bash(sf data update *)",
+      "Bash(sf data upsert *)",
+      "Bash(sf data delete *)",
+      "Bash(sf data import *)",
+      "Edit(/package.json)"
+    ],
+    "deny": [
+      "Bash(sf org delete *)",
+      "Bash(sf org logout *)",
+      "Bash(sf org display *)",
+      "Bash(sf org open *)",
+      "Bash(sf project delete *)",
+      "Bash(sf project deploy start *--purge-on-delete*)",
+      "Bash(sf project deploy start *destructive-changes*)",
+      "Read(~/.sfdx/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Bash(rm -rf *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Edit(/.claude/settings.json)"
+    ]
+  }
+}
