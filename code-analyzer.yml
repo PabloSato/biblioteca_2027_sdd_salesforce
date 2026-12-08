@@ -1,0 +1,10 @@
+engines:
+  eslint:
+    eslint_config_file: "eslint.config.js"
+
+rules:
+  pmd:
+    OperationWithLimitsInLoop:
+      severity: 2
+    OperationWithHighCostInLoop:
+      severity: 2

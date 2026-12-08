@@ -1,1 +1,6 @@
+set -e
+
+scripts/gates/require-clean-force-app.sh
 npm run precommit
+scripts/gates/run-lint.sh
+scripts/gates/run-tests.sh

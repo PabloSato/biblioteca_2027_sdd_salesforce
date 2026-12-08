@@ -13,7 +13,9 @@
       "Bash(npm run test *)",
       "Bash(npm run test:unit *)",
       "Bash(npm run test:unit:coverage *)",
-      "Bash(npm run prettier:verify *)"
+      "Bash(npm run prettier:verify *)",
+      "Bash(scripts/gates/run-lint.sh)",
+      "Bash(scripts/gates/run-tests.sh)"
     ],
     "ask": [
       "Bash(sf project deploy start *)",
@@ -40,7 +42,25 @@
       "Bash(rm -rf *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
-      "Edit(/.claude/settings.json)"
+      "Edit(/.claude/settings.json)",
+      "Edit(/code-analyzer.yml)",
+      "Edit(/eslint.config.js)",
+      "Edit(/.husky/**)",
+      "Edit(/scripts/gates/**)",
+      "Edit(/.claude/hooks/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-bash.py"
+          }
+        ]
+      }
     ]
   }
 }

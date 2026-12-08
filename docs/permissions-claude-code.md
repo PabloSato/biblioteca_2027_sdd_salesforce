@@ -108,3 +108,27 @@ Destructivo, irreversible, que expone credenciales o que desmontaría estas regl
 - Skills y plugins sincronizados de claude.ai (docx, pptx, xlsx…, ~3,4k tokens): solo se pueden apagar con `syncClaudeAiSkills`/`syncClaudeAiPlugins`, que no se admiten en el settings del proyecto. Se dejan.
 - Deny de los MCP de Claude Code (`mcp__claude-artifacts__*`, `mcp__easel__*`): los quita del contexto, pero el total sube (las herramientas del sistema dejan de cargarse bajo demanda: de 10k a 22k tokens). Probado y revertido.
 - Los MCP futuros (Salesforce en 4.1, GitHub en 4.2) necesitarán sus propias reglas `mcp__<servidor>__…`.
+
+## Gates de calidad (punto 0.6)
+
+Detalle completo en `docs/quality-gates.md`.
+
+### Allow
+
+- `Bash(scripts/gates/run-lint.sh)`, `Bash(scripts/gates/run-tests.sh)`: el agente puede comprobar su trabajo en cualquier modo sin preguntar. `run-lint` solo lee; `run-tests` hace un despliegue en seco que no guarda nada en la org.
+
+### Deny
+
+- `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)`, `Edit(/.claude/hooks/**)`: un gate que el agente puede editar no protege nada. Además, `eslint.config.js` es JavaScript que se ejecuta en cada análisis.
+
+### Hook: `.claude/hooks/guard-bash.py` (PreToolUse, Bash)
+
+Cubre lo que las reglas `Edit(...)` y `Bash(...)` no ven. Bloquea:
+
+- Saltarse husky: `--no-verify`, `git commit -n`, `HUSKY=`, `core.hooksPath`.
+- Tocar los ficheros protegidos por la shell (`echo >`, `sed -i`…), salvo lanzar un gate tal cual.
+- Ejecución indirecta: `sh -c`, `bash -c`, `eval`.
+
+Solo el exit 2 bloquea; cualquier otro código deja pasar el comando. El script convierte cualquier error interno en exit 2 (falla cerrado). Si faltara `python3` en la imagen, el hook dejaría de proteger sin avisar.
+
+Sigue comparando texto: sube el listón y caza lo accidental, pero no es un muro. Los muros son el contenedor y que `git commit` está en `ask`.
