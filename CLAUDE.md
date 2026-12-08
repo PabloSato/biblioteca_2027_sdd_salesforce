@@ -12,7 +12,7 @@ Personal app to manage a home library. Salesforce DX project; the org is `biblio
 ## Project rules
 
 - **Everything as metadata in git** (`force-app/`), including picklist values. If something cannot be done as metadata, stop and tell me: I do it by hand and it is recorded as an exception.
-- **API names in English, labels in Spanish**: `Book__c` → "Libro". Object and relationship names are fixed in the spec; do not invent others.
+- **API names in English, labels in Spanish**: `Book__c` → "Libro". Never invent object, field or relationship names: if I have not given them, ask.
 - **Never invent picklist values or names.** If I have not given them, ask once and wait.
 - **Before creating metadata**, check `force-app/` for something equivalent. If it exists, ask whether to reuse, extend or create new, and stop until I answer.
 - **Never present a dependency or impact analysis as complete.**
