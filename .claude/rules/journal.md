@@ -1,0 +1,71 @@
+---
+paths:
+  - ".claude/journal/**"
+  - ".claude/status.md"
+---
+
+# Journal & status conventions
+
+## `Status` field (branch-level) — use EXACTLY one
+
+Lives in `.claude/status.md` and in each branch's `NNN-plan.md` header. It describes the
+state of the **branch as a whole**, not of a single task.
+
+- `In definition` — Phase 1: the spec is still being written; no plan, no code.
+- `In progress` — spec approved. With `Current task:` empty, Phase 2 (plan) is next; with
+  `Current task:` set, tasks are being executed (Phase 3).
+- `On review` — a task is implemented and its automatic checks are green, but it has an
+  owner-verifiable part (only visible in the org in the browser, or configured by clicks)
+  still waiting for the owner's verdict. **The pointer cannot advance while status is
+  `On review`.** An agent arriving on a fresh session must stop, report that the current
+  task awaits the owner's feedback, and NOT start the next task.
+- `Complete` — every task for the branch is `[x]` and committed.
+
+## Task state (task-level) — binary, in `NNN-plan.md`
+
+Each task in the plan index is `[ ]` (not done) or `[x]` (done). There is no third
+checkbox value: "waiting for feedback" is NOT done, so the box stays `[ ]` and the _branch_
+status carries `On review` instead. **The agent only ticks `[x]` when the task is truly
+complete** — Gate B approved AND, if required, owner-verified. The `[ ]` → `[x]` transition
+for an owner-verifiable task is triggered by the owner's confirmation, never by the agent
+alone.
+
+## Per-branch folder — `.claude/journal/NNN-<branch>/`
+
+One folder per branch, `NNN` numbered monotonically across the whole project (`001-...`,
+`002-...`; never reset the counter). A `/` in the branch name becomes `-` in the folder
+name. The same `NNN` prefixes the folder and its top-level files. Contents, with their read
+patterns:
+
+- `NNN-spec.md` — Phase 1 output. The full source of truth (WHAT + observable behaviour).
+  **Never read whole at execution time.** Consulted only when writing/revising the plan.
+  Structure in `.claude/templates/journal/spec-template.md`.
+- `NNN-plan.md` — Phase 2 index: task list, order, `[ ]`/`[x]` state, and the branch
+  `Status` header. Written in Phase 2; touched at execution time ONLY at end of turn (to
+  tick a box), never on start. Structure in `.claude/templates/journal/plan-template.md`.
+- `tasks/NN-<slug>.md` — Phase 2 work orders, one per task, `NN` local to the branch
+  (`01`, `02`, ...). Each is **self-contained**: it embeds the slice of spec it needs so an
+  executor with zero conversation context can deliver it with no choices left. On start, the
+  agent reads ONLY the single task the status pointer names. Structure in
+  `.claude/templates/journal/task-template.md`.
+- `NNN-decisions.md` — append-only `## Decisions log`. NOT read on start; consulted on
+  demand, one entry at a time, only when the rationale behind a past decision is needed.
+  Structure in `.claude/templates/journal/decisions-template.md`.
+
+## `.claude/status.md`
+
+Snapshot of the current state. Overwrite on each update. It is the pointer the executor
+reads on start: it names the active branch, the branch `Status`, and the single current
+task file. Durable cross-task decisions the next executor must know are carried here (short
+form; full detail stays in the decisions log). Structure in
+`.claude/templates/status-template.md`.
+
+## Creation order
+
+- **Phase 1:** create the branch, the branch folder and `NNN-spec.md` (copied from
+  template). Fill the spec incrementally as points are settled. Point `status.md` at the
+  branch; `Status: In definition`.
+- **Phase 2:** create `NNN-plan.md`, the `tasks/` folder with one `NN-<slug>.md` per task
+  (all copied from templates), and an empty `NNN-decisions.md`, before any code.
+- **Phase 3:** append to `NNN-decisions.md` AS decisions happen — not batched at the end.
+  Move `Status` to `On review` / `Complete` per the rules above.

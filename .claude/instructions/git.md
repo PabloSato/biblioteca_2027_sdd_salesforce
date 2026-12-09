@@ -1,0 +1,12 @@
+## Git
+
+- Never commit to `main` directly. One branch per feature.
+- Branch names, kebab-case: `feat/<desc>`, `fix/<desc>`, `chore/<desc>`, `docs/<desc>`.
+- Conventional Commits: `type(scope): summary`, imperative mood, subject ≤ 72 chars.
+  Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `style`, `test`.
+  In Phase 3 the scope is the task: `feat(01-text-normalizer): normalize leading articles`.
+- **Atomic commits**: one logical change each. Commit at the end of every completed step.
+- Never commit `.env`, secrets, `node_modules/`, `.sfdx/`, `.sf/` or build output. Verify
+  `.gitignore`.
+- **Never `git push`.** The owner pushes and opens the PR. Never rewrite history.
+- For large changes, show the diff summary before committing.
