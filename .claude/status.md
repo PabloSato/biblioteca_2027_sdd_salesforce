@@ -1,18 +1,18 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/06-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01–05 done (05 owner-verified). Next is 06 (documentation, `docs/behaviour/`).
+All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -51,5 +51,5 @@ Tasks 01–05 done (05 owner-verified). Next is 06 (documentation, `docs/behavio
 
 ## Next steps
 
-- Task 06: write `docs/behaviour/` per `.claude/templates/behaviour-template.md`.
+- Push the branch and open the PR (owner; the agent never pushes).
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

@@ -173,3 +173,18 @@ org con `motif` = `Custom8: Diamond`; verificado visualmente por el propietario.
 Motivo: el catálogo estándar no tiene icono de cadena y el propietario prefirió el diamante.
 Alternativas descartadas: `Custom67: Gears`, `Custom76: Keys`, `Custom57: Building Block`.
 Ficheros tocados: force-app/main/default/tabs/Saga__c.tab-meta.xml
+
+### 2026-12-10 — Tarea 06: documentación de comportamientos verificada contra el código
+
+Decisión: se crearon `docs/behaviour/{Collection__c,Universe__c,Saga__c}.md` con el contenido
+literal de la tarea, tras comprobar cada entrada contra `CollectionTrigger`, `SagaTrigger`,
+`UniverseTrigger`, `RecordNameUniqueness` y `Saga__c.Universe__c`: eventos, mensajes carácter a
+carácter, plegado (`ñ` no se pliega, `ç` → `c`), primer registro del lote gana y bloqueo de
+borrado. No hubo discrepancias.
+Observación (sin cambios): `UniverseTrigger` y `RecordNameUniqueness` consultan en modo usuario,
+así que registros no visibles para el usuario por permisos o sharing no cuentan en el bloqueo de
+borrado ni en la unicidad. Las entradas describen el comportamiento general.
+Motivo: cumplir la tarea sin tocar `force-app/`.
+Alternativas descartadas: ninguna.
+Ficheros tocados: docs/behaviour/Collection__c.md, docs/behaviour/Universe__c.md,
+docs/behaviour/Saga__c.md

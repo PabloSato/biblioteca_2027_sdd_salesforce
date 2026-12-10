@@ -1,6 +1,6 @@
 # Plan — 001 feat/catalog-base-objects
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -15,4 +15,4 @@ Status: In progress
 - [x] 03 — universe-object → tasks/03-universe-object.md <!-- depends on: 02 -->
 - [x] 04 — saga-object → tasks/04-saga-object.md <!-- depends on: 02, 03 -->
 - [x] 05 — saga-tab-icon → tasks/05-saga-tab-icon.md <!-- depends on: 04 -->
-- [ ] 06 — documentation → tasks/06-documentation.md <!-- always last; always present -->
+- [x] 06 — documentation → tasks/06-documentation.md <!-- always last; always present -->
