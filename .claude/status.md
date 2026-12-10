@@ -1,18 +1,18 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task:
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/05-saga-tab-icon.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-All four tasks done and owner-verified. Branch complete: the owner pushes and opens the PR.
+Replanned: tasks 01–04 done; next is 05 (Saga tab icon → `Custom8: Diamond`), then 06 (documentation).
 
 ## Key decisions (durable)
 
@@ -35,7 +35,8 @@ All four tasks done and owner-verified. Branch complete: the owner pushes and op
   omit it for `Saga__c` / `Universe__c` too (owner decision, task 02).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
   `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name` (owner decision, task 02).
-- Tab icon for books: `Custom55: Books` (`--icon 55`); universes: `Custom68: Globe`.
+- Tab icon for books: `Custom55: Books` (`--icon 55`); universes: `Custom68: Globe`;
+  sagas: `Custom8: Diamond` (owner's choice in replan, replaces `Custom67: Gears`).
   Icon names live in the `sf` plugin source (`plugin-sobject/.../schema/generate/tab.js`).
 - `sf schema generate tab --directory` must end in `/tabs`.
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
@@ -50,4 +51,6 @@ All four tasks done and owner-verified. Branch complete: the owner pushes and op
 
 ## Next steps
 
-- Owner: push the branch and open the PR (the agent never pushes).
+- Task 05: change the Saga tab icon to `Custom8: Diamond` (owner-verified).
+- Task 06: write `docs/behaviour/` per `.claude/templates/behaviour-template.md`.
+- No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

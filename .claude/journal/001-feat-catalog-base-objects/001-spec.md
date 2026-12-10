@@ -277,9 +277,10 @@ deleting a Universe that still has Sagas.
 
 - Tabs: one per object, labelled with the plural ("Colecciones", "Sagas", "Universos"),
   reachable from the App Launcher. No custom app.
-- Tab icons (owner-verified in the org): Collection → a book icon; Saga → a chain-links
-  icon; Universe → a planet/globe icon, each taken from Salesforce's standard custom-tab
-  icon set.
+- Tab icons (owner-verified in the org), each taken from Salesforce's standard custom-tab
+  icon set: Collection → `Custom55: Books`; Saga → `Custom8: Diamond` (owner's choice,
+  replacing the earlier `Custom67: Gears`; the standard set has no chain-links icon);
+  Universe → `Custom68: Globe`.
 - Page layouts: the standard single layout per object. Collection and Universe show
   "Nombre"; Saga shows "Nombre" and "Universo"; Universe shows the "Sagas" related list.
 - Permission set: API name `LibraryManager`, label "Gestor de Biblioteca". Grants read,
