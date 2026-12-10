@@ -2,6 +2,7 @@
 private with sharing class UniverseTriggerTest {
   private static final String DUPLICATE_MESSAGE = 'Ya existe un universo con ese nombre.';
   private static final String REQUIRED_MESSAGE = 'El nombre es obligatorio.';
+  private static final String DELETE_MESSAGE = 'No se puede borrar este universo porque tiene sagas asociadas. Quítale las sagas o asígnalas a otro universo antes de borrarlo.';
 
   private static Universe__c insertOne(String name) {
     Universe__c record = new Universe__c(Name = name);
@@ -181,6 +182,119 @@ private with sharing class UniverseTriggerTest {
       1,
       [SELECT COUNT() FROM Universe__c WHERE Name = 'Universo 000'],
       'El índice 0 debe haberse guardado'
+    );
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Assert.areEqual(
+      DELETE_MESSAGE,
+      result.getErrors()[0].getMessage(),
+      'Mensaje de error inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteUniverseWithSagaIsBlocked() {
+    Universe__c universe = insertOne('Mundodisco');
+    Saga__c saga = new Saga__c(Name = 'Guardias', Universe__c = universe.Id);
+    insert saga;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(universe, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id],
+      'El universo debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Saga__c WHERE Id = :saga.Id],
+      'La saga debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteUniverseWithoutSagasSucceeds() {
+    Universe__c universe = insertOne('Mundodisco');
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(universe, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id],
+      'El universo debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void deleteSucceedsAfterMovingOrClearingSaga() {
+    Universe__c first = insertOne('Primero');
+    Universe__c second = insertOne('Segundo');
+    Saga__c saga = new Saga__c(Name = 'Guardias', Universe__c = first.Id);
+    insert saga;
+
+    saga.Universe__c = second.Id;
+    update saga;
+    Database.DeleteResult firstResult = Database.delete(first, false);
+    Database.DeleteResult blocked = Database.delete(second, false);
+
+    saga.Universe__c = null;
+    update saga;
+    Database.DeleteResult secondResult = Database.delete(second, false);
+
+    Assert.isTrue(firstResult.isSuccess(), 'Debe borrarse tras mover la saga');
+    assertDeleteBlocked(blocked);
+    Assert.isTrue(
+      secondResult.isSuccess(),
+      'Debe borrarse tras vaciar el universo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Saga__c WHERE Id = :saga.Id],
+      'La saga debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteRejectsOnlyUniversesWithSagas() {
+    List<Universe__c> universes = buildDistinct(200);
+    insert universes;
+    List<Saga__c> sagas = new List<Saga__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      sagas.add(new Saga__c(Name = 'Saga ' + i, Universe__c = universes[i].Id));
+    }
+    insert sagas;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(universes, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(results[i].isSuccess(), 'Debe borrarse sin sagas');
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Universe__c LIMIT 1000],
+      'Deben quedar los 100 con sagas'
     );
   }
 }

@@ -15,7 +15,7 @@ layout, and Saga access in `LibraryManager`.
 
 ## Context (spec slice)
 
-- Labels: singular "Saga", plural "Sagas", gender feminine; Name field label "Nombre".
+- Labels: singular "Saga", plural "Sagas" (no `gender`: org is `en_US`, owner decision task 02); Name field label "Nombre".
 - Saga has its name plus the field `Universe__c` — no other custom fields.
 - Name: standard record name, free text up to 80 characters; required; unique among
   **Sagas** only (a Saga may share a name with a Collection or a Universe). Comparison
@@ -54,7 +54,7 @@ new ones. Check `force-app/` for an equivalent before creating; if one exists, s
 ### 1. Object `Saga__c`
 
 `force-app/main/default/objects/Saga__c/Saga__c.object-meta.xml`: `label` "Saga",
-`pluralLabel` "Sagas", `gender` Feminine, `startsWith` Consonant, `nameField` Text
+`pluralLabel` "Sagas", NO `gender` (deploy fails in `en_US`; owner decision), `startsWith` Consonant, `nameField` Text
 labelled "Nombre"; all other settings identical to `Collection__c` in force-app
 (deploymentStatus Deployed, sharingModel ReadWrite, visibility Public, enableSearch true,
 enableReports true, enableActivities false, enableHistory false, enableFeeds false,

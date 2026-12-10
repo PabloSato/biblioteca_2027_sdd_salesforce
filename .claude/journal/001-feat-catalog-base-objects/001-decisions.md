@@ -130,3 +130,37 @@ Motivo: cumplir el alcance de la tarea y las reglas de Apex del proyecto.
 Alternativas descartadas: modificar `RecordNameUniqueness` para parametrizar mensajes.
 Ficheros tocados: force-app/main/default/triggers/UniverseTrigger.trigger,
 force-app/main/default/classes/UniverseTriggerTest.cls
+
+### 2026-12-10 — Tarea 04: `Saga__c` sin `gender`
+
+Decisión: `Saga__c` no lleva `gender`, aunque la tarea decía «Feminine». El org está en `en_US`
+y el despliegue falla con `gender` en objetos custom (decisión de la tarea 02). Confirmado por
+el propietario antes del Gate A; el fichero de la tarea se corrigió.
+Motivo: contradicción entre la tarea y una decisión durable previa.
+Alternativas descartadas: dejar `gender` Feminine (rompe el despliegue).
+Ficheros tocados: force-app/main/default/objects/Saga__c/Saga__c.object-meta.xml
+
+### 2026-12-10 — Tarea 04: icono de la pestaña `Custom67: Gears`
+
+Decisión: la pestaña "Sagas" usa `--icon 67` (`Custom67: Gears`). El catálogo de motivos del
+plugin `sf` (`plugin-sobject`) no tiene ninguna cadena ni eslabones; los candidatos por nombre
+eran Gears, Keys y Building Block. Aprobado en el Gate A y verificado en el org por el propietario.
+Motivo: no existe un icono de cadena en el catálogo estándar de pestañas custom.
+Alternativas descartadas: `Custom76: Keys`, `Custom57: Building Block`.
+Ficheros tocados: force-app/main/default/tabs/Saga__c.tab-meta.xml
+
+### 2026-12-10 — Tarea 04: bloqueo de borrado de Universe y relación Saga → Universe
+
+Decisión: `Saga__c.Universe__c` es un lookup opcional con `deleteConstraint` SetNull y
+`relationshipName` Sagas; el bloqueo lo hace `UniverseTrigger` en `before delete` con una sola
+consulta `WITH USER_MODE` y `addError` con el mensaje personalizado, sin crear clases nuevas.
+`SagaTrigger` solo llama a `RecordNameUniqueness.enforce(...)` («Ya existe una saga con ese
+nombre.»). El aviso PMD `AvoidLogicInTrigger` (Moderate) es consecuencia de dejar la lógica en
+el trigger, como exigía la tarea. En el `LibraryManager`, `fieldPermissions` debe ir antes de
+los `objectPermissions` (el XML los exige contiguos y ordenados).
+Motivo: cumplir la tarea sin cambiar `RecordNameUniqueness` ni crear clases no aprobadas.
+Alternativas descartadas: restricción nativa Restrict del lookup (mensaje técnico).
+Ficheros tocados: force-app/main/default/triggers/UniverseTrigger.trigger,
+force-app/main/default/triggers/SagaTrigger.trigger,
+force-app/main/default/objects/Saga__c/fields/Universe__c.field-meta.xml,
+force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml

@@ -1,20 +1,18 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/04-saga-object.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 03 (Universe object) done, deployed, owner-verified and committed; next is task 04
-(Saga object, lookup to Universe). `RecordNameUniqueness`, `UniverseTrigger` and
-`LibraryManager` already exist — reuse/extend.
+All four tasks done and owner-verified. Branch complete: the owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -52,4 +50,4 @@ Task 03 (Universe object) done, deployed, owner-verified and committed; next is 
 
 ## Next steps
 
-- Task 04, one per session (`/start`).
+- Owner: push the branch and open the PR (the agent never pushes).
