@@ -252,4 +252,120 @@ private with sharing class BookcaseTriggerTest {
       'El índice 0 debe haberse guardado'
     );
   }
+
+  private static final String DELETE_MESSAGE = 'No se puede borrar esta estantería porque tiene baldas. Bórralas o muévelas a otra estantería antes de borrarla.';
+
+  @IsTest
+  static void deleteBookcaseWithShelvesIsBlocked() {
+    setup();
+    Bookcase__c bookcase = new Bookcase__c(
+      Name = 'Con baldas',
+      Room__c = room1.Id
+    );
+    insert bookcase;
+    Shelf__c shelf = new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase.Id);
+    insert shelf;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(bookcase, false);
+    Test.stopTest();
+
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(1, result.getErrors().size(), 'Se esperaba un solo error');
+    Assert.areEqual(
+      DELETE_MESSAGE,
+      result.getErrors()[0].getMessage(),
+      'Mensaje de error inesperado'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Bookcase__c WHERE Id = :bookcase.Id LIMIT 1],
+      'La estantería debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Shelf__c WHERE Id = :shelf.Id LIMIT 1],
+      'La balda debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteBookcaseWithoutShelvesSucceeds() {
+    setup();
+    Bookcase__c bookcase = new Bookcase__c(Name = 'Vacía', Room__c = room1.Id);
+    insert bookcase;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(bookcase, false);
+    Test.stopTest();
+
+    Assert.isTrue(result.isSuccess(), 'Debe borrarse: ' + result.getErrors());
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Bookcase__c WHERE Id = :bookcase.Id LIMIT 1],
+      'La estantería debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void deleteSucceedsAfterMovingShelves() {
+    setup();
+    Bookcase__c source = new Bookcase__c(Name = 'Origen', Room__c = room1.Id);
+    Bookcase__c target = new Bookcase__c(Name = 'Destino', Room__c = room1.Id);
+    insert new List<Bookcase__c>{ source, target };
+    Shelf__c shelf = new Shelf__c(Name = 'Balda 1', Bookcase__c = source.Id);
+    insert shelf;
+
+    shelf.Bookcase__c = target.Id;
+    update shelf;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(source, false);
+    Test.stopTest();
+
+    Assert.isTrue(result.isSuccess(), 'Debe borrarse: ' + result.getErrors());
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Bookcase__c WHERE Id = :source.Id LIMIT 1],
+      'La estantería de origen debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyBookcasesWithShelves() {
+    setup();
+    List<Bookcase__c> bookcases = buildDistinct(room1, 200);
+    insert bookcases;
+    List<Shelf__c> shelves = new List<Shelf__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      shelves.add(new Shelf__c(Name = 'Balda', Bookcase__c = bookcases[i].Id));
+    }
+    insert shelves;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(bookcases, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        Assert.isFalse(results[i].isSuccess(), 'Debe fallar el índice ' + i);
+        Assert.areEqual(1, results[i].getErrors().size(), 'Un solo error');
+        Assert.areEqual(
+          DELETE_MESSAGE,
+          results[i].getErrors()[0].getMessage(),
+          'Mensaje de error inesperado'
+        );
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Debe borrarse: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Bookcase__c LIMIT 1000],
+      'Deben quedar 100 estanterías'
+    );
+  }
 }

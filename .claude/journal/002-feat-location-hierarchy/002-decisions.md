@@ -99,3 +99,28 @@ classes/BookcaseTriggerTest.cls, classes/RoomTriggerTest.cls, triggers/BookcaseT
 triggers/RoomTrigger.trigger, layouts/Bookcase__c-Bookcase Layout.layout-meta.xml,
 layouts/Room__c-Room Layout.layout-meta.xml, tabs/Bookcase__c.tab-meta.xml,
 permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-10 — Tarea 04: `Shelf__c` y bloqueo de borrado de Estantería
+
+Decisión: (1) `Shelf__c` («Balda») con lookup obligatorio `Bookcase__c` (Restrict, relación
+`Shelves`) y `Unique_Key__c` (texto 100, único), copiando el patrón de `Bookcase__c`.
+(2) `ShelfTrigger` (`before insert, before update`) solo llama a
+`LocationHandler.enforceUniqueNameInParent`; `LocationHandler` y `RecordNameUniqueness` no se
+han tocado. Balda no tiene hijos en esta feature, así que no lleva `before delete`.
+(3) `BookcaseTrigger` gana `before delete` y llama a `blockDeleteWithChildren` con el mensaje de
+baldas; la rama de insert/update no cambia. (4) Sin `fieldPermissions` para
+`Shelf__c.Bookcase__c` en `LibraryManager`; el despliegue lo aceptó. (5) Pestaña con icono
+`Custom13: Box`; el layout de Estantería gana la lista relacionada «Baldas».
+Motivo: reutilizar el manejador compartido para que la lógica de nombres únicos y de borrado
+viva en un solo sitio.
+Observaciones: no se ejecutó una fase roja real; los tests y los cuerpos de los triggers se
+escribieron seguidos y solo se vio el verde (98/98 tests, cobertura ≥ 90 % por clase). En los
+tests de borrado llegó el mensaje en castellano con un único error, tanto individual como
+masivo (200), sin el de Restrict. Lint sin violaciones Critical ni High. Verificado por el
+propietario en el org: pestaña, layouts, lista relacionada y ambos mensajes en la interfaz.
+Alternativas descartadas: ninguna.
+Ficheros tocados: objects/Shelf__c/ (objeto y campos `Bookcase__c`, `Unique_Key__c`),
+classes/ShelfTriggerTest.cls, classes/BookcaseTriggerTest.cls, triggers/ShelfTrigger.trigger,
+triggers/BookcaseTrigger.trigger, layouts/Shelf__c-Shelf Layout.layout-meta.xml,
+layouts/Bookcase__c-Bookcase Layout.layout-meta.xml, tabs/Shelf__c.tab-meta.xml,
+permissionsets/LibraryManager.permissionset-meta.xml

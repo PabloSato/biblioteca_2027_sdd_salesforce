@@ -15,6 +15,11 @@
         <field>Saga__c.Universe__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Shelf__c.Unique_Key__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Gestor de Biblioteca</label>
     <objectPermissions>
@@ -68,6 +73,15 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
+        <object>Shelf__c</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <allowCreate>true</allowCreate>
+        <allowDelete>true</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
         <object>Universe__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
@@ -89,6 +103,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Saga__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Shelf__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
