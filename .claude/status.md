@@ -1,18 +1,19 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
-Branch: feat/catalog-base-objects
-Journal: .claude/journal/001-feat-catalog-base-objects/
+Branch: feat/location-hierarchy
+Journal: .claude/journal/002-feat-location-hierarchy/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
+Spec approved, Phase 2 (plan) next — location hierarchy Casa → Habitación → Estantería →
+Balda (`002-spec.md`).
 
 ## Key decisions (durable)
 
@@ -51,5 +52,6 @@ All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
 
 ## Next steps
 
-- Push the branch and open the PR (owner; the agent never pushes).
+- Phase 2: write `002-plan.md`, `tasks/` and `002-decisions.md` (log there the owner's
+  "Apex trigger + handler, not Flow" rationale from the spec's Constraints).
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).
