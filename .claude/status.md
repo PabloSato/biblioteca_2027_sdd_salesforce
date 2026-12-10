@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/location-hierarchy
 Journal: .claude/journal/002-feat-location-hierarchy/
-Current task: .claude/journal/002-feat-location-hierarchy/tasks/03-bookcase-object.md
+Current task: .claude/journal/002-feat-location-hierarchy/tasks/04-shelf-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3 — tasks 01 (`House__c`) and 02 (`Room__c`, `LocationHandler`) done and
-owner-verified; task 03 (`Bookcase__c`) of 5 next.
+Phase 3 — tasks 01 (`House__c`), 02 (`Room__c`, `LocationHandler`) and 03 (`Bookcase__c`)
+done and owner-verified; task 04 (`Shelf__c`) of 5 next.
 Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Key decisions (durable)
@@ -55,5 +55,5 @@ Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Next steps
 
-- Execute task 03 (`tasks/03-bookcase-object.md`), then 04 → 05 following each task's `Next`.
+- Execute task 04 (`tasks/04-shelf-object.md`), then 05 following each task's `Next`.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

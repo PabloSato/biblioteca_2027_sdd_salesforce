@@ -74,3 +74,28 @@ classes/LocationHandler.cls, classes/LocationHandlerTest.cls, classes/RoomTrigge
 classes/HouseTriggerTest.cls, triggers/RoomTrigger.trigger, triggers/HouseTrigger.trigger,
 layouts/Room__c-Room Layout.layout-meta.xml, layouts/House__c-House Layout.layout-meta.xml,
 tabs/Room__c.tab-meta.xml, permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-10 — Tarea 03: `Bookcase__c` y bloqueo de borrado de Habitación
+
+Decisión: (1) `Bookcase__c` («Estantería») con lookup obligatorio `Room__c` (Restrict,
+relación `Bookcases`) y `Unique_Key__c` (texto 100, único), copiando el patrón de `Room__c`.
+(2) `BookcaseTrigger` (`before insert, before update`) solo llama a
+`LocationHandler.enforceUniqueNameInParent`; `LocationHandler` y `RecordNameUniqueness` no se
+han tocado. (3) `RoomTrigger` gana `before delete` y llama a `blockDeleteWithChildren` con el
+mensaje de estanterías; la rama de insert/update no cambia. (4) Sin `fieldPermissions` para
+`Bookcase__c.Room__c` en `LibraryManager`; el despliegue lo aceptó. (5) Pestaña con icono
+`Custom57: Building Block`; el layout de Habitación gana la lista relacionada «Estanterías».
+Motivo: reutilizar el manejador compartido para que la lógica de nombres únicos y de borrado
+viva en un solo sitio.
+Observaciones: no hubo fase roja real contra la org, porque cada ejecución del gate es un
+dry-run de todo el proyecto y los tests de `Room` no compilan sin `Bookcase__c`; solo se vio el
+verde (84/84 tests, cobertura ≥ 90 % por clase). En los tests de borrado llegó el mensaje en
+castellano con un único error, tanto individual como masivo (200), sin el de Restrict. Lint sin
+violaciones Critical ni High. Verificado por el propietario en el org: pestaña, layouts, lista
+relacionada y ambos mensajes en la interfaz.
+Alternativas descartadas: ninguna.
+Ficheros tocados: objects/Bookcase__c/ (objeto y campos `Room__c`, `Unique_Key__c`),
+classes/BookcaseTriggerTest.cls, classes/RoomTriggerTest.cls, triggers/BookcaseTrigger.trigger,
+triggers/RoomTrigger.trigger, layouts/Bookcase__c-Bookcase Layout.layout-meta.xml,
+layouts/Room__c-Room Layout.layout-meta.xml, tabs/Bookcase__c.tab-meta.xml,
+permissionsets/LibraryManager.permissionset-meta.xml
