@@ -5,6 +5,7 @@ Personal app to manage a home library. Salesforce DX project; the org is `biblio
 ## Instructions
 
 - When working with Git, read `.claude/instructions/git.md`.
+- Before running the quality gates, read `.claude/instructions/gates.md`.
 - Rules in `.claude/rules/` load by themselves when you touch matching files (Apex, LWC, journal, spec). Follow them.
 
 ## Environment (mandatory)
