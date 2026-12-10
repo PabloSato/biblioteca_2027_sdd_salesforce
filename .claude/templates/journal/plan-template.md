@@ -13,3 +13,4 @@ Status: In progress
 - [ ] 01 — <slug> → tasks/01-<slug>.md
 - [ ] 02 — <slug> → tasks/02-<slug>.md <!-- depends on: 01 -->
 - [ ] 03 — <slug> → tasks/03-<slug>.md
+- [ ] NN — documentation → tasks/NN-documentation.md <!-- always last; always present -->

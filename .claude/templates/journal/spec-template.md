@@ -36,6 +36,14 @@ sentence that, if a task ever contradicts it, the task is wrong.>
 
 - <constraint>
 
+## Impact on existing behaviour
+
+<!-- From docs/behaviour/<Object>.md of every object this feature touches. What already
+     happens on save/delete that this feature triggers, changes or must respect. Conflicts
+     go to Open questions. "None documented" is a valid answer — say it explicitly. -->
+
+- <Object> — <behaviour> → <effect on this feature>
+
 ## Acceptance (feature-level)
 
 <!-- How the owner knows the whole feature is done. Mark items only the owner can verify

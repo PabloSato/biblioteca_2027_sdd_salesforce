@@ -67,6 +67,16 @@ Read `NNN-spec.md`. Break it into ordered work orders:
   behaviour into a "metadata task", an "Apex task" and a "test task" — that produces tasks
   that fail the gates until a later task completes. If a change to one layer forces changes
   in another to keep the gates green, they are ONE task.
+- The **last task is always `NN-documentation`**, even if there turns out to be nothing to
+  document. It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create
+  or update and the exact entries to write (structure in
+  `.claude/templates/behaviour-template.md`; written in Spanish, API names and paths as
+  they are). Document what happens on save/delete that is not visible in the record:
+  automations, validations, delete constraints, uniqueness, cross-object formulas. An entry
+  that touches another object is repeated, summarised, in that object's file. The executor
+  checks every entry against the code and metadata it cites; if they differ, it stops. If
+  there is nothing to document, the task says so and closes at Gate B without touching
+  files.
 
 Closing Phase 2:
 
