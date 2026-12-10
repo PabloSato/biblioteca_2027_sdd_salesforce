@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/05-saga-tab-icon.md
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/06-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Replanned: tasks 01–04 done; next is 05 (Saga tab icon → `Custom8: Diamond`), then 06 (documentation).
+Tasks 01–05 done (05 owner-verified). Next is 06 (documentation, `docs/behaviour/`).
 
 ## Key decisions (durable)
 
@@ -51,6 +51,5 @@ Replanned: tasks 01–04 done; next is 05 (Saga tab icon → `Custom8: Diamond`)
 
 ## Next steps
 
-- Task 05: change the Saga tab icon to `Custom8: Diamond` (owner-verified).
 - Task 06: write `docs/behaviour/` per `.claude/templates/behaviour-template.md`.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

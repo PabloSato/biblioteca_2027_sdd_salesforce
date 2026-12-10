@@ -164,3 +164,12 @@ Ficheros tocados: force-app/main/default/triggers/UniverseTrigger.trigger,
 force-app/main/default/triggers/SagaTrigger.trigger,
 force-app/main/default/objects/Saga__c/fields/Universe__c.field-meta.xml,
 force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-10 — Tarea 05: icono de la pestaña Sagas `Custom8: Diamond`
+
+Decisión: la pestaña "Sagas" pasa de `Custom67: Gears` a `Custom8: Diamond` (elección del
+propietario en el replan; sustituye a la decisión de la tarea 04). Desplegado y recuperado del
+org con `motif` = `Custom8: Diamond`; verificado visualmente por el propietario.
+Motivo: el catálogo estándar no tiene icono de cadena y el propietario prefirió el diamante.
+Alternativas descartadas: `Custom67: Gears`, `Custom76: Keys`, `Custom57: Building Block`.
+Ficheros tocados: force-app/main/default/tabs/Saga__c.tab-meta.xml
