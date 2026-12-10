@@ -1,43 +1,100 @@
-# Journal 001 — feat/catalog-base-objects — Decisions
+# Diario 001 — feat/catalog-base-objects — Decisiones
 
-Branch: feat/catalog-base-objects
+Rama: feat/catalog-base-objects
 
-## Decisions log
+## Registro de decisiones
 
-<!-- Append-only. Add newest entries at the bottom. Never edit or delete past entries. -->
+<!-- Solo se añade. Las entradas nuevas van al final. Nunca se editan ni se borran entradas anteriores. -->
 
-### 2026-12-10 — Task 01: GVS XML generated from the task tables
+### 2026-12-10 — Tarea 01: XML de los GVS generado a partir de las tablas de la tarea
 
-Decision: The four `*.globalValueSet-meta.xml` files were produced by a throwaway script
-(scratchpad, not committed) that parses the value tables of `tasks/01-global-value-sets.md`
-and writes standard GlobalValueSet XML (UTF-8, `sorted=false`, defaults only on
-`Language.Spanish` and `ReadingStatus.Pending`).
-Why: avoid transcription errors in the 117 `Tag` values; no `sf` generator exists for GVS.
-Alternatives rejected: typing the 117 values by hand.
-Files touched: force-app/main/default/globalValueSets/{EditionType,Tag,Language,ReadingStatus}.globalValueSet-meta.xml
+Decisión: Los cuatro ficheros `*.globalValueSet-meta.xml` se generaron con un script
+desechable (en el scratchpad, sin commit) que lee las tablas de valores de
+`tasks/01-global-value-sets.md` y escribe XML estándar de GlobalValueSet (UTF-8,
+`sorted=false`, valores por defecto solo en `Language.Spanish` y `ReadingStatus.Pending`).
+Motivo: evitar errores de transcripción en los 117 valores de `Tag`; no existe generador `sf`
+para GVS.
+Alternativas descartadas: escribir a mano los 117 valores.
+Ficheros tocados: force-app/main/default/globalValueSets/{EditionType,Tag,Language,ReadingStatus}.globalValueSet-meta.xml
 
-### 2026-12-10 — Task 01: `__gvs` suffix in deploy warnings is not the API name
+### 2026-12-10 — Tarea 01: el sufijo `__gvs` de los avisos del despliegue no es el nombre API
 
-Decision: Keep the GVS API names without suffix (`EditionType`, `Tag`, `Language`,
-`ReadingStatus`). The dry-run and the real deploy (API v68.0) print warnings like
+Decisión: Se mantienen los nombres API de los GVS sin sufijo (`EditionType`, `Tag`,
+`Language`, `ReadingStatus`). El dry-run y el despliegue real (API v68.0) muestran avisos como
 `GlobalValueSet, EditionType__gvs, returned from org, but not found in the local project`,
-but `sf org list metadata --metadata-type GlobalValueSet` shows `fullName` = `EditionType`
-etc., and retrieve by `GlobalValueSet:<Name>` works. The warnings are harmless noise.
-Why: verified in the org after deploy (owner approved the deploy to check it).
-Alternatives rejected: renaming files to `<Name>__gvs` — not the real API name.
-Files touched: none.
+pero `sf org list metadata --metadata-type GlobalValueSet` muestra `fullName` = `EditionType`
+etc., y el retrieve por `GlobalValueSet:<Name>` funciona. Los avisos son ruido inofensivo.
+Motivo: comprobado en el org tras el despliegue (el propietario aprobó el despliegue para
+verificarlo).
+Alternativas descartadas: renombrar los ficheros a `<Name>__gvs`, que no es el nombre API real.
+Ficheros tocados: ninguno.
 
-### 2026-12-10 — Task 01: retrieve-for-verification command — `--output-dir` fails outside the project
+### 2026-12-10 — Tarea 01: comando de retrieve para verificar — `--output-dir` falla fuera del proyecto
 
-Decision: To retrieve metadata into the scratchpad for verification, use
+Decisión: Para recuperar metadata al scratchpad y verificarla, usar
 `sf project retrieve start --metadata <Type:Name> ... --target-org biblioteca --target-metadata-dir <scratchpad>/<dir> --unzip`
-(metadata format; files end up under `<dir>/unpackaged/unpackaged/<type folder>/`).
-The command written in the task, `... --output-dir <scratchpad>/gvs`, FAILED with
+(formato metadata; los ficheros quedan en `<dir>/unpackaged/unpackaged/<carpeta del tipo>/`).
+El comando escrito en la tarea, `... --output-dir <scratchpad>/gvs`, FALLÓ con
 `Error (OutputDirOutsideProjectError): The output directory must be inside the current
-project.` — `--output-dir` only accepts paths inside the project. Future tasks that verify
-by retrieve should use `--target-metadata-dir` (owner asked to record this).
-Why: keeps the repo clean (nothing retrieved into the project tree) while still comparing
-org vs local.
-Alternatives rejected: `--output-dir` to a folder inside the project (would pollute the
-working tree / risk being staged).
-Files touched: none.
+project.`: `--output-dir` solo acepta rutas dentro del proyecto. Las tareas futuras que
+verifiquen por retrieve deben usar `--target-metadata-dir` (el propietario pidió dejarlo
+anotado).
+Motivo: mantiene el repositorio limpio (no se recupera nada dentro del proyecto) y permite
+comparar org y local.
+Alternativas descartadas: `--output-dir` a una carpeta dentro del proyecto (ensuciaría el
+árbol de trabajo o podría acabar en el stage).
+Ficheros tocados: ninguno.
+
+### 2026-12-10 — Tarea 02: `Collection__c` sin `gender` — el idioma del org es inglés
+
+Decisión: Se quitó `<gender>Feminine</gender>` de `Collection__c.object-meta.xml`
+(desviación respecto a la tarea 02, que pedía `gender Feminine`). Se mantienen
+`startsWith Consonant` y las etiquetas en castellano. Decisión del propietario.
+Motivo: el org `biblioteca` tiene como idioma por defecto `en_US`; el despliegue falla con
+`Cannot specify a gender for a gender neutral language`. En un org en inglés el género no
+tiene efecto visible.
+Alternativas descartadas: que el propietario cambie por clics el idioma por defecto del org a
+castellano y mantener `gender Feminine`.
+Se aplica a: tareas 03/04 (`Saga__c`, `Universe__c`): mismo org, misma restricción.
+Ficheros tocados: force-app/main/default/objects/Collection__c/Collection__c.object-meta.xml
+
+### 2026-12-10 — Tarea 02: error propio para nombre vacío — «El nombre es obligatorio.»
+
+Decisión: `RecordNameUniqueness.enforce` añade `addError('Name', 'El nombre es obligatorio.')`
+a todo registro cuyo `Name`, ya recortado, sea nulo o vacío (en insert y en update). El
+mensaje es fijo en la clase compartida (el mismo para Colección, Saga y Universo); la firma de
+`enforce` no cambia. Desviación respecto al paso 1 de la tarea 02 («no añadir error propio»).
+Decisión del propietario; texto del mensaje elegido por el propietario.
+Motivo: el test en rojo demostró que la plataforma NO rechaza un registro de objeto
+personalizado con `Name` nulo o vacío por API o carga de datos: lo guarda con su Id como
+nombre. La especificación exige que «no se puede guardar un registro sin nombre», también
+desde cargas de datos o API.
+Alternativas descartadas: «Escribe un nombre.»; aceptar el hueco (la interfaz lo bloquea, la
+API no).
+Ficheros tocados: force-app/main/default/classes/RecordNameUniqueness.cls,
+RecordNameUniquenessTest.cls, CollectionTriggerTest.cls
+
+### 2026-12-10 — Tarea 02: registro de decisiones traducido al castellano
+
+Decisión: Se tradujo al castellano todo `001-decisions.md`, incluidas las entradas anteriores
+(excepción explícita a la regla de solo añadir). Se mantienen tal cual los nombres API, las
+rutas, los comandos y los mensajes literales de error de la plataforma.
+Motivo: el propietario cambió `.claude/rules/journal.md` para que el registro se escriba en
+castellano (lo lee él) y pidió traducir todo lo existente.
+Alternativas descartadas: traducir solo las entradas nuevas.
+Ficheros tocados: .claude/journal/001-feat-catalog-base-objects/001-decisions.md
+
+### 2026-12-10 — Tarea 02: interfaz en inglés con etiquetas en castellano — se acepta la mezcla
+
+Decisión: El org y el usuario del propietario siguen en inglés (Setup más fácil de usar en
+inglés). Las etiquetas de nuestra metadata siguen en castellano. Se acepta que los textos de
+la propia interfaz de Salesforce salgan en inglés junto a nuestras etiquetas (p. ej.
+"New Colección" en lugar de "Nueva Colección"). La tarea 02 queda verificada por el
+propietario en el org (pestaña con icono de libros, ficha y layout, error de duplicado en la
+interfaz y permission set asignado).
+Motivo: los textos estándar de la interfaz siguen el idioma del usuario y no hay forma de
+tener Setup en inglés y los botones en castellano a la vez.
+Alternativas descartadas: poner solo el usuario en castellano (Setup también saldría en
+castellano); etiquetas en inglés con traducciones al castellano como metadata (choca con la
+regla «labels en español» y obligaría a replanificar).
+Ficheros tocados: ninguno.

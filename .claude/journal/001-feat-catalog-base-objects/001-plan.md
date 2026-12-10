@@ -11,6 +11,6 @@ Status: In progress
      and status.md carries On review. -->
 
 - [x] 01 — global-value-sets → tasks/01-global-value-sets.md
-- [ ] 02 — collection-object → tasks/02-collection-object.md
+- [x] 02 — collection-object → tasks/02-collection-object.md
 - [ ] 03 — universe-object → tasks/03-universe-object.md <!-- depends on: 02 -->
 - [ ] 04 — saga-object → tasks/04-saga-object.md <!-- depends on: 02, 03 -->

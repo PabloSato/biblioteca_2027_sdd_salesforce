@@ -6,13 +6,14 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/02-collection-object.md
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/03-universe-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 01 (Global Value Sets) done and deployed; next is task 02 (Collection object).
+Task 02 (Collection object) done, deployed, owner-verified and committed; next is task 03
+(Universe object). `RecordNameUniqueness` and `LibraryManager` already exist — reuse/extend.
 
 ## Key decisions (durable)
 
@@ -31,6 +32,14 @@ Task 01 (Global Value Sets) done and deployed; next is task 02 (Collection objec
 - Approved Apex names: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
   `UniverseTrigger`, `SagaTrigger` (+ `…Test` each). No other classes without asking.
 - The owner talks in Spanish (castellano) in chat.
+- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails) —
+  omit it for `Saga__c` / `Universe__c` too (owner decision, task 02).
+- Platform does NOT reject a blank Name via API (saves the Id as Name):
+  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name` (owner decision, task 02).
+- Tab icon for books: `Custom55: Books` (`--icon 55`).
+- `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
+- Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
+  Spanish labels ("New Colección") — accepted by the owner, not a defect.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
@@ -40,4 +49,4 @@ Task 01 (Global Value Sets) done and deployed; next is task 02 (Collection objec
 
 ## Next steps
 
-- Task 02 → 03 → 04, one per session (`/start`).
+- Task 03 → 04, one per session (`/start`).
