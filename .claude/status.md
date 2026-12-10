@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/location-hierarchy
 Journal: .claude/journal/002-feat-location-hierarchy/
-Current task:
+Current task: .claude/journal/002-feat-location-hierarchy/tasks/01-house-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next — location hierarchy Casa → Habitación → Estantería →
-Balda (`002-spec.md`).
+Plan approved, Phase 3 — task 01 (`House__c`) of 5. Location hierarchy Casa → Habitación →
+Estantería → Balda.
 
 ## Key decisions (durable)
 
@@ -43,6 +43,8 @@ Balda (`002-spec.md`).
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
   Spanish labels ("New Colección") — accepted by the owner, not a defect.
+- `LocationHandler` signatures are fixed by the plan (tasks 02–04): `enforceUniqueNameInParent`,
+  `blockDeleteWithChildren`. No `fieldPermissions` on required lookups (owner-approved).
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
@@ -52,6 +54,5 @@ Balda (`002-spec.md`).
 
 ## Next steps
 
-- Phase 2: write `002-plan.md`, `tasks/` and `002-decisions.md` (log there the owner's
-  "Apex trigger + handler, not Flow" rationale from the spec's Constraints).
+- Execute task 01 (`tasks/01-house-object.md`), then 02 → 05 following each task's `Next`.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).
