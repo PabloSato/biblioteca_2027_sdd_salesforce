@@ -1,0 +1,16 @@
+# Plan — 001 feat/catalog-base-objects
+
+Status: In progress
+<!-- Pick exactly one: In definition | In progress | On review | Complete -->
+
+## Tasks
+
+<!-- Ordered. Each line links its self-contained work order in tasks/.
+     Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved AND, if
+     required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
+     and status.md carries On review. -->
+
+- [ ] 01 — global-value-sets → tasks/01-global-value-sets.md
+- [ ] 02 — collection-object → tasks/02-collection-object.md
+- [ ] 03 — universe-object → tasks/03-universe-object.md <!-- depends on: 02 -->
+- [ ] 04 — saga-object → tasks/04-saga-object.md <!-- depends on: 02, 03 -->

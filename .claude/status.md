@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task:
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/01-global-value-sets.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next.
+Plan approved; Phase 3 starts with task 01 (Global Value Sets).
 
 ## Key decisions (durable)
 
@@ -23,8 +23,15 @@ Spec approved, Phase 2 (plan) next.
   `ReadingStatus`) — so future `Book__c` / `Edition__c` fields reuse them.
 - Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
+  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (Phase 2).
 - User-facing messages are custom, in Spanish, non-technical — owner rule.
+- Metadata: use `sf` generators when they run non-interactively (apex class/trigger, tab);
+  otherwise hand-write the XML at its standard path/name and validate by deploy — owner
+  decision (Phase 2), because sobject/field generators are interactive.
+- Approved Apex names: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
+  `UniverseTrigger`, `SagaTrigger` (+ `…Test` each). No other classes without asking.
+- The owner talks in Spanish (castellano) in chat.
 
 ## Next steps
 
-- Phase 2: write 001-plan.md and tasks/ from 001-spec.md; owner approval.
+- Task 01 → 02 → 03 → 04, one per session (`/start`).
