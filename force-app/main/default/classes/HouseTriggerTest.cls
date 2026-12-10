@@ -181,4 +181,131 @@ private with sharing class HouseTriggerTest {
       'El índice 0 debe haberse guardado'
     );
   }
+
+  private static void assertSuccess(Database.DeleteResult result) {
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar correctamente: ' + result.getErrors()
+    );
+  }
+
+  private static final String DELETE_MESSAGE = 'No se puede borrar esta casa porque tiene habitaciones. Bórralas o muévelas a otra casa antes de borrarla.';
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Assert.areEqual(
+      DELETE_MESSAGE,
+      result.getErrors()[0].getMessage(),
+      'Mensaje de borrado inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteHouseWithRoomsIsBlocked() {
+    House__c house = insertOne('Piso Centro');
+    Room__c room = new Room__c(Name = 'Salón', House__c = house.Id);
+    insert room;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<House__c>{ house },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM House__c WHERE Id = :house.Id LIMIT 1],
+      'La casa debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Room__c WHERE Id = :room.Id LIMIT 1],
+      'La habitación debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteHouseWithoutRoomsSucceeds() {
+    House__c house = insertOne('Piso Centro');
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<House__c>{ house },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+  }
+
+  @IsTest
+  static void deleteSucceedsAfterRemovingRooms() {
+    House__c house = insertOne('Piso Centro');
+    Room__c room = new Room__c(Name = 'Salón', House__c = house.Id);
+    insert room;
+    delete room;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<House__c>{ house },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+  }
+
+  @IsTest
+  static void deleteSucceedsAfterMovingRooms() {
+    House__c house = insertOne('Piso Centro');
+    House__c other = insertOne('Chalet');
+    Room__c room = new Room__c(Name = 'Salón', House__c = house.Id);
+    insert room;
+    room.House__c = other.Id;
+    update room;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<House__c>{ house },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyHousesWithRooms() {
+    List<House__c> houses = buildDistinct(200);
+    insert houses;
+    List<Room__c> rooms = new List<Room__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      rooms.add(new Room__c(Name = 'Salón', House__c = houses[i].Id));
+    }
+    insert rooms;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(houses, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        assertSuccess(results[i]);
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM House__c LIMIT 1000],
+      'Deben quedar las 100 casas con habitaciones'
+    );
+  }
 }

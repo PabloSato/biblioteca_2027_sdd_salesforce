@@ -48,3 +48,29 @@ Alternativas descartadas: ninguna.
 Ficheros tocados: objects/House__c/House__c.object-meta.xml, triggers/HouseTrigger.trigger,
 classes/HouseTriggerTest.cls, layouts/House__c-House Layout.layout-meta.xml,
 tabs/House__c.tab-meta.xml, permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-10 — Tarea 02: `Room__c`, `LocationHandler` y bloqueo de borrado de Casa
+
+Decisión: (1) `Room__c` con lookup obligatorio `House__c` (Restrict) y `Unique_Key__c`
+(texto 100, único, `caseSensitive` true) calculada siempre por `LocationHandler`:
+Id de 18 caracteres + `|` + nombre recortado en minúsculas. (2) `LocationHandler` con las dos
+firmas fijadas en el plan; `RoomTrigger` solo llama a `enforceUniqueNameInParent`.
+(3) `HouseTrigger` gana `before delete` y llama a `blockDeleteWithChildren`; la rama de
+insert/update no cambia. (4) `blockDeleteWithChildren` usa una única consulta en modo usuario
+con `GROUP BY` sobre el lookup, que devuelve una fila por padre y no una por hijo; el resultado
+es el mismo que listar los hijos. (5) Sin `fieldPermissions` para `Room__c.House__c` en
+`LibraryManager`; el despliegue lo aceptó sin problemas. (6) Pestaña con icono
+`Custom33: Desk`; el layout de Casa gana la lista relacionada «Habitaciones».
+Motivo: un único manejador compartido para las tres entidades hijas, de modo que la
+normalización futura de nombres viva en un solo sitio.
+Observaciones: con el manejador vacío fallaban 14 de 71 tests (rojo), y en los de borrado salía
+el mensaje de Restrict; con la lógica implementada pasan 71/71 y llega el mensaje en castellano,
+con un único error, tanto en borrado individual como masivo (200). Prettier reformateó los
+triggers generados por `sf`. Verificado por el propietario en el org: pestaña, layouts, lista
+relacionada y ambos mensajes en la interfaz.
+Alternativas descartadas: ninguna.
+Ficheros tocados: objects/Room__c/ (objeto y campos `House__c`, `Unique_Key__c`),
+classes/LocationHandler.cls, classes/LocationHandlerTest.cls, classes/RoomTriggerTest.cls,
+classes/HouseTriggerTest.cls, triggers/RoomTrigger.trigger, triggers/HouseTrigger.trigger,
+layouts/Room__c-Room Layout.layout-meta.xml, layouts/House__c-House Layout.layout-meta.xml,
+tabs/Room__c.tab-meta.xml, permissionsets/LibraryManager.permissionset-meta.xml
