@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/01-global-value-sets.md
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/02-collection-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved; Phase 3 starts with task 01 (Global Value Sets).
+Task 01 (Global Value Sets) done and deployed; next is task 02 (Collection object).
 
 ## Key decisions (durable)
 
@@ -31,7 +31,13 @@ Plan approved; Phase 3 starts with task 01 (Global Value Sets).
 - Approved Apex names: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
   `UniverseTrigger`, `SagaTrigger` (+ `…Test` each). No other classes without asking.
 - The owner talks in Spanish (castellano) in chat.
+- Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
+  around it), or the hook blocks them.
+- Retrieve-to-verify: `--output-dir` fails outside the project; use
+  `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
+  `<Name>__gvs ... not found in the local project` are harmless (real API name has no
+  suffix).
 
 ## Next steps
 
-- Task 01 → 02 → 03 → 04, one per session (`/start`).
+- Task 02 → 03 → 04, one per session (`/start`).

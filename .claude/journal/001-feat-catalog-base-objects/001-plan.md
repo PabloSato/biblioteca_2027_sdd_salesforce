@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — global-value-sets → tasks/01-global-value-sets.md
+- [x] 01 — global-value-sets → tasks/01-global-value-sets.md
 - [ ] 02 — collection-object → tasks/02-collection-object.md
 - [ ] 03 — universe-object → tasks/03-universe-object.md <!-- depends on: 02 -->
 - [ ] 04 — saga-object → tasks/04-saga-object.md <!-- depends on: 02, 03 -->
