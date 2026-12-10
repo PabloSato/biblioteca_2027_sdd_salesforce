@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — house-object → tasks/01-house-object.md
+- [x] 01 — house-object → tasks/01-house-object.md
 - [ ] 02 — room-object → tasks/02-room-object.md <!-- depends on: 01 -->
 - [ ] 03 — bookcase-object → tasks/03-bookcase-object.md <!-- depends on: 02 -->
 - [ ] 04 — shelf-object → tasks/04-shelf-object.md <!-- depends on: 03 -->

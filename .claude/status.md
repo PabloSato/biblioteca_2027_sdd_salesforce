@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/location-hierarchy
 Journal: .claude/journal/002-feat-location-hierarchy/
-Current task: .claude/journal/002-feat-location-hierarchy/tasks/01-house-object.md
+Current task: .claude/journal/002-feat-location-hierarchy/tasks/02-room-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved, Phase 3 — task 01 (`House__c`) of 5. Location hierarchy Casa → Habitación →
-Estantería → Balda.
+Phase 3 — task 01 (`House__c`) done and owner-verified; task 02 (`Room__c`) of 5 next.
+Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Key decisions (durable)
 
@@ -54,5 +54,5 @@ Estantería → Balda.
 
 ## Next steps
 
-- Execute task 01 (`tasks/01-house-object.md`), then 02 → 05 following each task's `Next`.
+- Execute task 02 (`tasks/02-room-object.md`), then 03 → 05 following each task's `Next`.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

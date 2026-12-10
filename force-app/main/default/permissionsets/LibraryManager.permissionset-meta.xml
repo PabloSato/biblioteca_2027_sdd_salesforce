@@ -22,6 +22,15 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
+        <object>House__c</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <allowCreate>true</allowCreate>
+        <allowDelete>true</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
         <object>Saga__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
@@ -36,6 +45,10 @@
     </objectPermissions>
     <tabSettings>
         <tab>Collection__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>House__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

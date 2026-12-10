@@ -29,3 +29,22 @@ Motivo: dejar las tareas sin elecciones abiertas; cortes verticales por objeto, 
 bloqueo de borrado de cada contenedor en la tarea que crea a su hijo.
 Alternativas descartadas: tareas por capas (metadata / Apex / tests).
 Ficheros tocados: .claude/journal/002-feat-location-hierarchy/002-plan.md, tasks/01–05
+
+### 2026-12-10 — Tarea 01: `House__c` construido con las mismas convenciones que Universe
+
+Decisión: (1) `House__c` copia los ajustes de `Universe__c` (sin `gender`, sin campos propios);
+`startsWith` Consonant. (2) `HouseTrigger` (before insert / before update) solo llama a
+`RecordNameUniqueness.enforce` con el mensaje «Ya existe una casa con ese nombre.»; no se
+toca `RecordNameUniqueness`. (3) Layout solo con `Name` obligatorio y sin listas
+relacionadas (llegarán con la tarea 02). (4) Pestaña con icono `Custom24: Building`.
+(5) `LibraryManager` con Read/Create/Edit/Delete sobre `House__c`, sin View All / Modify All.
+Motivo: reutilizar la lógica de unicidad ya probada en la rama 001 en lugar de duplicarla.
+Observaciones: el test `nameIsStoredTrimmed` ya pasaba en rojo porque la plataforma recorta
+los espacios al guardar; se mantiene como garantía. El dry-run marca como `Changed` objetos y
+layouts existentes sin que se hayan tocado (ruido de normalización). Verificado por el
+propietario en el org: pestaña «Casas» con icono, registro «Casa»/«Nombre» y mensaje de
+duplicado en Nombre.
+Alternativas descartadas: ninguna.
+Ficheros tocados: objects/House__c/House__c.object-meta.xml, triggers/HouseTrigger.trigger,
+classes/HouseTriggerTest.cls, layouts/House__c-House Layout.layout-meta.xml,
+tabs/House__c.tab-meta.xml, permissionsets/LibraryManager.permissionset-meta.xml
