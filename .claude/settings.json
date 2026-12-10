@@ -42,6 +42,7 @@
       "Bash(rm -rf *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
+      "Bash(git push *)",
       "Edit(/.claude/settings.json)",
       "Edit(/code-analyzer.yml)",
       "Edit(/eslint.config.js)",
