@@ -1,5 +1,10 @@
 {
   "disableClaudeAiConnectors": true,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "language": "spanish",
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [

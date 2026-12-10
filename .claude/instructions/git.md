@@ -10,3 +10,4 @@
   `.gitignore`.
 - **Never `git push`.** The owner pushes and opens the PR. Never rewrite history.
 - For large changes, show the diff summary before committing.
+- No attribution in commits: no `Co-Authored-By:` trailer, no "Generated with Claude Code" line, no session URL. The commit message is only the Conventional Commit.

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GlobalValueSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customValue>
+        <fullName>Hardcover</fullName>
+        <default>false</default>
+        <label>Tapa Dura</label>
+    </customValue>
+    <customValue>
+        <fullName>Cartone</fullName>
+        <default>false</default>
+        <label>Cartoné</label>
+    </customValue>
+    <customValue>
+        <fullName>Pocket</fullName>
+        <default>false</default>
+        <label>Bolsillo</label>
+    </customValue>
+    <customValue>
+        <fullName>DeluxeEdition</fullName>
+        <default>false</default>
+        <label>Edición de Lujo</label>
+    </customValue>
+    <customValue>
+        <fullName>Ebook</fullName>
+        <default>false</default>
+        <label>Digital</label>
+    </customValue>
+    <masterLabel>Tipo de edición</masterLabel>
+    <sorted>false</sorted>
+</GlobalValueSet>

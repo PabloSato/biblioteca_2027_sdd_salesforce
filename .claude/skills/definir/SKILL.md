@@ -27,6 +27,13 @@ Distinguish two kinds of question:
 
 Hard rule: if the user's request contradicts the existing metadata or code, the request is the truth and what exists is legacy. A divergence between what they ask for and what exists is a signal to ASK, never to silently reconcile by trusting what exists. Example: if `Book__c` has a cover URL and the user says it "moves to Edition", do not assume `Edition__c` gets a different URL — ask what happens to the one on `Book__c` and confirm the move.
 
+## Existing behaviour
+
+- As soon as the spec names the objects the feature creates, changes or deletes, read `docs/behaviour/<ObjectApiName>.md` for each one that exists.
+- Fill `Impact on existing behaviour` in the spec: which documented behaviours this feature triggers, changes or must respect.
+- If a documented behaviour conflicts with what the owner asks, add it to `Open questions` — never resolve it silently.
+- These files are a starting point, not a complete impact analysis (CLAUDE.md § Project rules): if something in `force-app/` suggests an undocumented behaviour, ask.
+
 ## Write the spec as you go
 
 - As each point is settled, write it into `NNN-spec.md`. The file is the source of truth, not this conversation — do not let decisions live only in the chat.

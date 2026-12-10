@@ -50,7 +50,8 @@ patterns:
   `.claude/templates/journal/task-template.md`.
 - `NNN-decisions.md` — append-only `## Decisions log`. NOT read on start; consulted on
   demand, one entry at a time, only when the rationale behind a past decision is needed.
-  Structure in `.claude/templates/journal/decisions-template.md`.
+  **Write it in Spanish (Spain)**: the owner reads it. Keep API names, file paths and
+  commands as they are. Structure in `.claude/templates/journal/decisions-template.md`.
 
 ## `.claude/status.md`
 
