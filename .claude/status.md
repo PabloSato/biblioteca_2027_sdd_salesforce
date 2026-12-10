@@ -1,19 +1,19 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
 Branch: feat/location-hierarchy
 Journal: .claude/journal/002-feat-location-hierarchy/
-Current task: .claude/journal/002-feat-location-hierarchy/tasks/05-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3 — tasks 01 (`House__c`), 02 (`Room__c`, `LocationHandler`), 03 (`Bookcase__c`) and
-04 (`Shelf__c`) done and owner-verified; task 05 (documentation) of 5 next.
+Branch complete — all 5 tasks done (01 `House__c`, 02 `Room__c` + `LocationHandler`,
+03 `Bookcase__c`, 04 `Shelf__c`, 05 documentation). The owner pushes and opens the PR.
 Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Key decisions (durable)
@@ -55,5 +55,5 @@ Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Next steps
 
-- Execute task 05 (`tasks/05-documentation.md`), the last one; then mark the branch `Complete`.
+- Owner: push `feat/location-hierarchy` and open the PR. Nothing left to execute.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).

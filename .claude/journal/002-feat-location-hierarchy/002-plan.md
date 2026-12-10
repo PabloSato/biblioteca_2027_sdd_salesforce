@@ -1,6 +1,6 @@
 # Plan — 002 feat/location-hierarchy
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -14,4 +14,4 @@ Status: In progress
 - [x] 02 — room-object → tasks/02-room-object.md <!-- depends on: 01 -->
 - [x] 03 — bookcase-object → tasks/03-bookcase-object.md <!-- depends on: 02 -->
 - [x] 04 — shelf-object → tasks/04-shelf-object.md <!-- depends on: 03 -->
-- [ ] 05 — documentation → tasks/05-documentation.md <!-- always last; always present -->
+- [x] 05 — documentation → tasks/05-documentation.md <!-- always last; always present -->

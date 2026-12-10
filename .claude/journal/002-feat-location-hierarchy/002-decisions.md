@@ -124,3 +124,20 @@ classes/ShelfTriggerTest.cls, classes/BookcaseTriggerTest.cls, triggers/ShelfTri
 triggers/BookcaseTrigger.trigger, layouts/Shelf__c-Shelf Layout.layout-meta.xml,
 layouts/Bookcase__c-Bookcase Layout.layout-meta.xml, tabs/Shelf__c.tab-meta.xml,
 permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-10 — Tarea 05: documentación de comportamientos
+
+Decisión: se crean `docs/behaviour/House__c.md`, `Room__c.md`, `Bookcase__c.md` y `Shelf__c.md`
+con las entradas exactas de la tarea (nombre obligatorio y recortado, clave única calculada,
+nombre único, bloqueo de borrado y los resúmenes cruzados). Se documenta la diferencia
+conocida y aceptada: en Casa los acentos no cuentan y en Habitación, Estantería y Balda sí,
+hasta que llegue la normalización de texto.
+Motivo: dejar escrito lo que ocurre al guardar o borrar y no se ve en el registro.
+Observaciones: antes de escribir se comprobó cada entrada contra los triggers,
+`LocationHandler`, `RecordNameUniqueness` y los campos citados (eventos, mensajes carácter a
+carácter, formato de clave, plegado `ñ`/`ç`, primero gana en lote, Restrict); no hubo
+diferencias. Lint sin violaciones Critical ni High; 98/98 tests y cobertura ≥ 90 % por clase.
+Despliegue no aplicable: no se tocó `force-app/`.
+Alternativas descartadas: ninguna.
+Ficheros tocados: docs/behaviour/House__c.md, docs/behaviour/Room__c.md,
+docs/behaviour/Bookcase__c.md, docs/behaviour/Shelf__c.md
