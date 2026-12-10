@@ -98,3 +98,35 @@ Alternativas descartadas: poner solo el usuario en castellano (Setup también sa
 castellano); etiquetas en inglés con traducciones al castellano como metadata (choca con la
 regla «labels en español» y obligaría a replanificar).
 Ficheros tocados: ninguno.
+
+### 2026-12-10 — Tarea 03: `Universe__c` sin `gender`
+
+Decisión: `Universe__c` se crea sin el atributo `gender`, aunque la tarea decía `Masculine`.
+Motivo: el org tiene el idioma por defecto `en_US` y ahí los objetos personalizados no
+admiten `gender` (el despliegue falla); misma decisión que en la tarea 02 con `Collection__c`.
+Alternativas descartadas: cambiar el idioma por defecto del org.
+Ficheros tocados: force-app/main/default/objects/Universe__c/Universe__c.object-meta.xml
+
+### 2026-12-10 — Tarea 03: icono de la pestaña `Custom68: Globe`
+
+Decisión: la pestaña "Universos" usa `--icon 68` (`Custom68: Globe`). El número se identificó
+en la tabla de motivos del propio plugin de `sf` (`plugin-sobject`, `schema generate tab`),
+porque no se pudo consultar la página de iconos de Salesforce desde el proxy. Era el único
+motivo de globo/planeta; el resto de candidatos eran Luna, Estrella, Sol y Mapa. Verificado
+visualmente por el propietario.
+Motivo: la tarea pedía un icono de planeta/globo y no inventar el número.
+Alternativas descartadas: `Custom10: Moon`, `Custom11: Star`, `Custom3: Sun`, `Custom78: Map`.
+Ficheros tocados: force-app/main/default/tabs/Universe__c.tab-meta.xml
+
+### 2026-12-10 — Tarea 03: reutilización de `RecordNameUniqueness` y convenciones del test
+
+Decisión: `UniverseTrigger` solo llama a `RecordNameUniqueness.enforce(...)` con el mensaje
+«Ya existe un universo con ese nombre.»; no se tocó `RecordNameUniqueness`. El caso sin
+nombre devuelve «El nombre es obligatorio.» (decisión de la tarea 02). `UniverseTriggerTest`
+declara `with sharing` y todas las consultas `COUNT()` llevan `LIMIT 1000` (regla
+apex-safe-defaults). Los avisos de PMD (Moderate/Low, sin Critical ni High) son los mismos
+que ya existían en las otras clases de test, porque los asserts están en métodos auxiliares.
+Motivo: cumplir el alcance de la tarea y las reglas de Apex del proyecto.
+Alternativas descartadas: modificar `RecordNameUniqueness` para parametrizar mensajes.
+Ficheros tocados: force-app/main/default/triggers/UniverseTrigger.trigger,
+force-app/main/default/classes/UniverseTriggerTest.cls

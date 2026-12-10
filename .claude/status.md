@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-10
 Branch: feat/catalog-base-objects
 Journal: .claude/journal/001-feat-catalog-base-objects/
-Current task: .claude/journal/001-feat-catalog-base-objects/tasks/03-universe-object.md
+Current task: .claude/journal/001-feat-catalog-base-objects/tasks/04-saga-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 02 (Collection object) done, deployed, owner-verified and committed; next is task 03
-(Universe object). `RecordNameUniqueness` and `LibraryManager` already exist — reuse/extend.
+Task 03 (Universe object) done, deployed, owner-verified and committed; next is task 04
+(Saga object, lookup to Universe). `RecordNameUniqueness`, `UniverseTrigger` and
+`LibraryManager` already exist — reuse/extend.
 
 ## Key decisions (durable)
 
@@ -36,7 +37,9 @@ Task 02 (Collection object) done, deployed, owner-verified and committed; next i
   omit it for `Saga__c` / `Universe__c` too (owner decision, task 02).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
   `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name` (owner decision, task 02).
-- Tab icon for books: `Custom55: Books` (`--icon 55`).
+- Tab icon for books: `Custom55: Books` (`--icon 55`); universes: `Custom68: Globe`.
+  Icon names live in the `sf` plugin source (`plugin-sobject/.../schema/generate/tab.js`).
+- `sf schema generate tab --directory` must end in `/tabs`.
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
   Spanish labels ("New Colección") — accepted by the owner, not a defect.
@@ -49,4 +52,4 @@ Task 02 (Collection object) done, deployed, owner-verified and committed; next i
 
 ## Next steps
 
-- Task 03 → 04, one per session (`/start`).
+- Task 04, one per session (`/start`).
