@@ -4,15 +4,17 @@ Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-10
-Branch: feat/catalog-base-objects
-Journal: .claude/journal/001-feat-catalog-base-objects/
+Branch: feat/location-hierarchy
+Journal: .claude/journal/002-feat-location-hierarchy/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
+Branch complete — all 5 tasks done (01 `House__c`, 02 `Room__c` + `LocationHandler`,
+03 `Bookcase__c`, 04 `Shelf__c`, 05 documentation). The owner pushes and opens the PR.
+Location hierarchy Casa → Habitación → Estantería → Balda.
 
 ## Key decisions (durable)
 
@@ -42,6 +44,8 @@ All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
   Spanish labels ("New Colección") — accepted by the owner, not a defect.
+- `LocationHandler` (exists since task 02) signatures are fixed by the plan (tasks 03–04 reuse them): `enforceUniqueNameInParent`,
+  `blockDeleteWithChildren`. No `fieldPermissions` on required lookups (owner-approved).
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
@@ -51,5 +55,5 @@ All tasks 01–06 done. Branch complete: the owner pushes and opens the PR.
 
 ## Next steps
 
-- Push the branch and open the PR (owner; the agent never pushes).
+- Owner: push `feat/location-hierarchy` and open the PR. Nothing left to execute.
 - No custom Lightning app: the owner dropped it again in the replan (stays out of scope).
