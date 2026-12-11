@@ -43,6 +43,19 @@ and universe arrive in task 03, not here.
 Each error goes on the field shown. If a book breaks several rules at once, **all** its
 errors are shown together, not only the first.
 
+> **Amended in Phase 3 (owner-approved, 2026-12-11):** Salesforce keeps only **one error
+> per field** (the last `addError` on a field overwrites the earlier one). So: errors on
+> **different** fields are still all shown together; on the **same** field only one is
+> raised, the one the user must fix first:
+>
+> - Without saga, only «El número en la saga solo se puede indicar si el libro pertenece a
+>   una saga.» — the negative rule applies only to books **with** saga.
+> - A negative number is **not** checked for uniqueness (only «no puede ser negativo»).
+>
+> And: the platform does **not** round Nº en la saga to 2 decimals when saving from Apex
+> (2.555 was stored as 2.555). The handler rounds it itself (HALF_UP, 2 decimals) before
+> the rules and the key, so the stored number and the key always agree.
+
 | Rule                                                                                        | Error field      | Exact message                                                                         |
 | ------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
 | With saga, Nº en la saga is required.                                                       | `Saga_Number__c` | «Si el libro pertenece a una saga, indica su número en la saga.»                      |
@@ -56,8 +69,8 @@ errors are shown together, not only the first.
   tests: `StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION` on that field, with the exact
   message.
 - Values of Nº en la saga: 0 and decimals are allowed (0, 0.5, 1, 2.5, 7). With more than 2
-  decimals the platform rounds on save (2.555 → 2.56) without a custom error, and the key
-  uses the rounded value.
+  decimals the handler rounds on save (2.555 → 2.56, HALF_UP) without a custom error, and
+  the key uses the rounded value (amended: see the note above).
 - Uniqueness: before saving, the handler computes `Unique_Key__c` and checks whether
   another book already has the same key, in the org or in the same batch. In one batch with
   two books of the same saga and the same number, the first is saved and the next rejected.
@@ -165,10 +178,14 @@ object). Methods, one per criterion:
 - `severalBrokenRulesShowAllErrors`: (a) book with saga, no number and own universe →
   exactly two errors: «Si el libro pertenece a una saga, indica su número en la saga.» on
   `Saga_Number__c` and «Un libro de una saga toma el universo de su saga: deja vacío el
-  universo del libro.» on `Universe__c`; (b) book without saga and number -1 → exactly two
-  errors, both on `Saga_Number__c`: «El número en la saga solo se puede indicar si el libro
-  pertenece a una saga.» and «El número en la saga no puede ser negativo.». Assert the set
-  of messages, not their order.
+  universo del libro.» on `Universe__c`; (b) book without saga and number -1 → exactly
+  **one** error on `Saga_Number__c`: «El número en la saga solo se puede indicar si el libro
+  pertenece a una saga.» (amended: one error per field). Assert the set of messages, not
+  their order.
+- `negativeNumberIsNotCheckedForDuplicates` (added in amendment): in one batch, two books
+  in saga S, both with number -1 → both rejected, each with exactly one error «El número en
+  la saga no puede ser negativo.» on `Saga_Number__c` (`FIELD_CUSTOM_VALIDATION_EXCEPTION`);
+  none stored.
 - `uniqueKeyHasAgreedFormat`: in saga S, numbers 2.5, 0 and 7 → stored `Unique_Key__c` is
   exactly `String.valueOf(S.Id) + '|2.50'`, `… + '|0.00'`, `… + '|7.00'` (18-char Id).
 - `uniqueKeyUsesRoundedNumber`: saga S, number 2.555 → stored `Saga_Number__c` is 2.56 and
@@ -216,20 +233,22 @@ public static void enforceSagaRules(
 For each record, in this order (every rule is evaluated; one rule failing does not skip
 the others):
 
+0. (amended) `Saga_Number__c` not null → `Saga_Number__c = Saga_Number__c.setScale(2, System.RoundingMode.HALF_UP)`.
 1. `Saga__c` not null and `Saga_Number__c` null → `addError` on `Book__c.Saga_Number__c`
    «Si el libro pertenece a una saga, indica su número en la saga.».
 2. `Saga__c` null and `Saga_Number__c` not null → `addError` on `Saga_Number__c` «El número
    en la saga solo se puede indicar si el libro pertenece a una saga.».
 3. `Saga__c` not null and `Universe__c` not null → `addError` on `Book__c.Universe__c` «Un
    libro de una saga toma el universo de su saga: deja vacío el universo del libro.».
-4. `Saga_Number__c` not null and `< 0` → `addError` on `Saga_Number__c` «El número en la
+4. (amended) `Saga__c` not null, `Saga_Number__c` not null and `< 0` → `addError` on `Saga_Number__c` «El número en la
    saga no puede ser negativo.».
 5. Key: if `Saga__c` and `Saga_Number__c` are both not null →
    `String.valueOf(Saga__c) + '|' + Saga_Number__c.setScale(2, System.RoundingMode.HALF_UP).toPlainString()`;
    otherwise `null`. Always assign it to `Unique_Key__c` (overwrites whatever came in).
-6. A record is **checked** for uniqueness if its key is not null and it is an insert
-   (`oldMap == null`) or its key differs from the old record's `Unique_Key__c`. Checking
-   does not depend on rules 1–4.
+6. A record is **checked** for uniqueness if its key is not null, its `Saga_Number__c` is
+   not negative (amended), and it is an insert (`oldMap == null`) or its key differs from
+   the old record's `Unique_Key__c`. Apart from the negative number, checking does not
+   depend on rules 1–4.
 7. Within the batch: the first checked record with a key wins; each later one gets
    `addError` on `Saga_Number__c` «Ya existe un libro con ese número en esta saga.».
 8. Against the database: **one** user-mode query
@@ -260,7 +279,8 @@ not change the tests.
       (saga with or without universe) / a negative number, then it is rejected with
       exactly the message of that rule on its field (`FIELD_CUSTOM_VALIDATION_EXCEPTION`);
       0 and decimals save.
-- [ ] Given a book breaking several rules, then all its errors are returned together.
+- [ ] Given a book breaking several rules, then all its errors are returned together (one
+      per field — amended; see Save rules).
 - [ ] `Unique_Key__c` is `<18-char saga Id>|<number with 2 decimals>`, null without saga,
       uses the rounded number, is overwritten on every save, and does not change when the
       save fails.

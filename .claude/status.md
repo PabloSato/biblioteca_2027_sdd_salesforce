@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task: .claude/journal/004-feat-book-saga-universe/tasks/01-book-saga-rules.md
+Current task: .claude/journal/004-feat-book-saga-universe/tasks/02-book-page-effective-universe.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved — Phase 3, task 01 (`book-saga-rules`) next: Book fields Saga / Nº en la
-saga / Universo / Clave única + save rules and uniqueness in `BookHandler`.
+Task 01 (`book-saga-rules`) done and committed: Book fields Saga / Nº en la saga /
+Universo / Clave única deployed, save rules and uniqueness in
+`BookHandler.enforceSagaRules`. Next: task 02 (`book-page-effective-universe`).
 
 ## Key decisions (durable)
 
@@ -56,6 +57,13 @@ saga / Universo / Clave única + save rules and uniqueness in `BookHandler`.
   `LocationHandler.blockDeleteWithChildren` (unchanged); `UniverseTrigger` delete branch
   extended inline. Tests go into existing `BookTriggerTest`, `SagaTriggerTest`,
   `UniverseTriggerTest`.
+- Salesforce keeps only ONE error per field (the last `addError` wins, also with
+  `record.addError(SObjectField, …)`): never design two errors on the same field — owner
+  decision (branch 004, task 01).
+- Apex DML does NOT round Number fields to their scale: round in the handler if the value
+  feeds a key (`BookHandler` rounds `Saga_Number__c` HALF_UP, 2 decimals) — branch 004.
+- `guard-bash.py` blocks any shell command whose text mentions a test class name (even a
+  heredoc into the journal): write journal text that names tests with Edit/Write.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
@@ -64,5 +72,6 @@ saga / Universo / Clave única + save rules and uniqueness in `BookHandler`.
 
 ## Next steps
 
-- Phase 3: execute task 01, then 02, 03 and 04 (documentation).
+- Phase 3: execute task 02, then 03 and 04 (documentation). Task 04 must document the
+  rounding and the one-error-per-field amendment of task 01.
 - Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).

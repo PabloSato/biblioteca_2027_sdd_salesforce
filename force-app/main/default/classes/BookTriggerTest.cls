@@ -233,4 +233,634 @@ private with sharing class BookTriggerTest {
       'Los 100 libros válidos deben guardarse recortados'
     );
   }
+
+  // ---- Saga, número en la saga, universo propio y clave única ----
+
+  private static final String MSG_NUMBER_REQUIRED = 'Si el libro pertenece a una saga, indica su número en la saga.';
+  private static final String MSG_NUMBER_WITHOUT_SAGA = 'El número en la saga solo se puede indicar si el libro pertenece a una saga.';
+  private static final String MSG_OWN_UNIVERSE = 'Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.';
+  private static final String MSG_NEGATIVE = 'El número en la saga no puede ser negativo.';
+  private static final String MSG_DUPLICATE = 'Ya existe un libro con ese número en esta saga.';
+
+  private static Saga__c newSaga(String name) {
+    Saga__c saga = new Saga__c(Name = name);
+    insert saga;
+    return saga;
+  }
+
+  private static Universe__c newUniverse(String name) {
+    Universe__c universe = new Universe__c(Name = name);
+    insert universe;
+    return universe;
+  }
+
+  private static Book__c reloadSaga(Id recordId) {
+    return [
+      SELECT Id, Name, Saga__c, Saga_Number__c, Universe__c, Unique_Key__c
+      FROM Book__c
+      WHERE Id = :recordId
+      LIMIT 1
+    ];
+  }
+
+  private static void assertErrors(
+    Database.SaveResult result,
+    Map<String, String> fieldByMessage
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      fieldByMessage.size(),
+      result.getErrors().size(),
+      'Número de errores inesperado: ' + result.getErrors()
+    );
+    Set<String> found = new Set<String>();
+    for (Database.Error error : result.getErrors()) {
+      Assert.areEqual(
+        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+        error.getStatusCode(),
+        'Código de estado inesperado: ' + error.getMessage()
+      );
+      Assert.isTrue(
+        fieldByMessage.containsKey(error.getMessage()),
+        'Mensaje inesperado: ' + error.getMessage()
+      );
+      Assert.isTrue(
+        new Set<String>(error.getFields())
+          .contains(fieldByMessage.get(error.getMessage())),
+        'El error debe estar en el campo ' +
+        fieldByMessage.get(error.getMessage())
+      );
+      found.add(error.getMessage());
+    }
+    Assert.areEqual(
+      fieldByMessage.keySet(),
+      found,
+      'Deben devolverse todos los mensajes esperados'
+    );
+  }
+
+  private static void assertOneError(
+    Database.SaveResult result,
+    String message,
+    String field
+  ) {
+    assertErrors(result, new Map<String, String>{ message => field });
+  }
+
+  private static Integer countBooksInSaga(Id sagaId) {
+    return [SELECT COUNT() FROM Book__c WHERE Saga__c = :sagaId LIMIT 1000];
+  }
+
+  @IsTest
+  static void sagaWithoutNumberIsRejected() {
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new Book__c(Name = 'Libro', Saga__c = saga.Id),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_NUMBER_REQUIRED, 'Saga_Number__c');
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'El libro no debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void numberWithoutSagaIsRejected() {
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new Book__c(Name = 'Libro', Saga_Number__c = 1),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_NUMBER_WITHOUT_SAGA, 'Saga_Number__c');
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'El libro no debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void sagaBookWithOwnUniverseIsRejected() {
+    Universe__c universe = newUniverse('Universo A');
+    Saga__c withUniverse = new Saga__c(
+      Name = 'Saga con universo',
+      Universe__c = universe.Id
+    );
+    insert withUniverse;
+    Saga__c withoutUniverse = newSaga('Saga sin universo');
+
+    Test.startTest();
+    Database.SaveResult a = Database.insert(
+      new Book__c(
+        Name = 'Libro A',
+        Saga__c = withUniverse.Id,
+        Saga_Number__c = 1,
+        Universe__c = universe.Id
+      ),
+      false
+    );
+    Database.SaveResult b = Database.insert(
+      new Book__c(
+        Name = 'Libro B',
+        Saga__c = withoutUniverse.Id,
+        Saga_Number__c = 1,
+        Universe__c = universe.Id
+      ),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(a, MSG_OWN_UNIVERSE, 'Universe__c');
+    assertOneError(b, MSG_OWN_UNIVERSE, 'Universe__c');
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'Ningún libro debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void negativeNumberIsRejected() {
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new Book__c(Name = 'Libro', Saga__c = saga.Id, Saga_Number__c = -1),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_NEGATIVE, 'Saga_Number__c');
+    Assert.areEqual(0, countBooksInSaga(saga.Id), 'El libro no debe guardarse');
+  }
+
+  @IsTest
+  static void zeroAndDecimalsAreAllowed() {
+    Saga__c saga = newSaga('Saga A');
+    List<Decimal> numbers = new List<Decimal>{ 0, 0.5, 2.5, 7 };
+    List<Book__c> books = new List<Book__c>();
+    for (Decimal n : numbers) {
+      books.add(
+        new Book__c(Name = 'Libro ' + n, Saga__c = saga.Id, Saga_Number__c = n)
+      );
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual(
+      4,
+      countBooksInSaga(saga.Id),
+      'Deben guardarse los 4 libros'
+    );
+  }
+
+  @IsTest
+  static void bookWithoutSagaSaves() {
+    Universe__c universe = newUniverse('Universo A');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'Solo universo', Universe__c = universe.Id),
+        new Book__c(Name = 'Nada')
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    Book__c first = reloadSaga(results[0].getId());
+    Book__c second = reloadSaga(results[1].getId());
+    Assert.areEqual(
+      universe.Id,
+      first.Universe__c,
+      'Debe conservar el universo'
+    );
+    Assert.isNull(first.Unique_Key__c, 'Sin saga la clave debe ser nula');
+    Assert.isNull(second.Unique_Key__c, 'Sin saga la clave debe ser nula');
+  }
+
+  @IsTest
+  static void severalBrokenRulesShowAllErrors() {
+    Saga__c saga = newSaga('Saga A');
+    Universe__c universe = newUniverse('Universo A');
+
+    Test.startTest();
+    Database.SaveResult a = Database.insert(
+      new Book__c(
+        Name = 'Libro A',
+        Saga__c = saga.Id,
+        Universe__c = universe.Id
+      ),
+      false
+    );
+    Database.SaveResult b = Database.insert(
+      new Book__c(Name = 'Libro B', Saga_Number__c = -1),
+      false
+    );
+    Test.stopTest();
+
+    Assert.isFalse(a.isSuccess(), 'El libro A debe rechazarse');
+    Assert.areEqual(2, a.getErrors().size(), 'El libro A debe tener 2 errores');
+    Map<String, String> fieldsA = new Map<String, String>();
+    for (Database.Error error : a.getErrors()) {
+      Assert.areEqual(
+        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+        error.getStatusCode(),
+        'Código de estado inesperado'
+      );
+      Assert.areEqual(1, error.getFields().size(), 'Un solo campo por error');
+      fieldsA.put(error.getMessage(), error.getFields()[0]);
+    }
+    Assert.areEqual(
+      new Map<String, String>{
+        MSG_NUMBER_REQUIRED => 'Saga_Number__c',
+        MSG_OWN_UNIVERSE => 'Universe__c'
+      },
+      fieldsA,
+      'Errores del libro A inesperados'
+    );
+
+    assertOneError(b, MSG_NUMBER_WITHOUT_SAGA, 'Saga_Number__c');
+  }
+
+  @IsTest
+  static void negativeNumberIsNotCheckedForDuplicates() {
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'Libro 1', Saga__c = saga.Id, Saga_Number__c = -1),
+        new Book__c(Name = 'Libro 2', Saga__c = saga.Id, Saga_Number__c = -1)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(results[0], MSG_NEGATIVE, 'Saga_Number__c');
+    assertOneError(results[1], MSG_NEGATIVE, 'Saga_Number__c');
+    Assert.areEqual(
+      0,
+      countBooksInSaga(saga.Id),
+      'Ningún libro debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void uniqueKeyHasAgreedFormat() {
+    Saga__c saga = newSaga('Saga A');
+    Book__c b1 = new Book__c(
+      Name = 'L1',
+      Saga__c = saga.Id,
+      Saga_Number__c = 2.5
+    );
+    Book__c b2 = new Book__c(
+      Name = 'L2',
+      Saga__c = saga.Id,
+      Saga_Number__c = 0
+    );
+    Book__c b3 = new Book__c(
+      Name = 'L3',
+      Saga__c = saga.Id,
+      Saga_Number__c = 7
+    );
+
+    Test.startTest();
+    insert new List<Book__c>{ b1, b2, b3 };
+    Test.stopTest();
+
+    String prefix = String.valueOf(saga.Id);
+    Assert.areEqual(18, prefix.length(), 'El Id debe tener 18 caracteres');
+    Assert.areEqual(
+      prefix + '|2.50',
+      reloadSaga(b1.Id).Unique_Key__c,
+      'Clave 2.5'
+    );
+    Assert.areEqual(
+      prefix + '|0.00',
+      reloadSaga(b2.Id).Unique_Key__c,
+      'Clave 0'
+    );
+    Assert.areEqual(
+      prefix + '|7.00',
+      reloadSaga(b3.Id).Unique_Key__c,
+      'Clave 7'
+    );
+  }
+
+  @IsTest
+  static void uniqueKeyUsesRoundedNumber() {
+    Saga__c saga = newSaga('Saga A');
+    Book__c book = new Book__c(
+      Name = 'Libro',
+      Saga__c = saga.Id,
+      Saga_Number__c = 2.555
+    );
+
+    Test.startTest();
+    insert book;
+    Test.stopTest();
+
+    Book__c stored = reloadSaga(book.Id);
+    Assert.areEqual(2.56, stored.Saga_Number__c, 'El número debe redondearse');
+    Assert.areEqual(
+      String.valueOf(saga.Id) + '|2.56',
+      stored.Unique_Key__c,
+      'La clave debe usar el número redondeado'
+    );
+  }
+
+  @IsTest
+  static void uniqueKeyIsAlwaysOverwritten() {
+    Saga__c saga = newSaga('Saga A');
+    String expected = String.valueOf(saga.Id) + '|1.00';
+    Book__c book = new Book__c(
+      Name = 'Libro',
+      Saga__c = saga.Id,
+      Saga_Number__c = 1,
+      Unique_Key__c = 'manual'
+    );
+
+    Test.startTest();
+    insert book;
+    Assert.areEqual(
+      expected,
+      reloadSaga(book.Id).Unique_Key__c,
+      'La clave manual debe sobrescribirse al insertar'
+    );
+
+    book.Unique_Key__c = 'otro';
+    update book;
+    Assert.areEqual(
+      expected,
+      reloadSaga(book.Id).Unique_Key__c,
+      'La clave manual debe sobrescribirse al editar'
+    );
+
+    Book__c noSaga = new Book__c(Name = 'Sin saga', Unique_Key__c = 'manual');
+    insert noSaga;
+    Test.stopTest();
+
+    Assert.isNull(
+      reloadSaga(noSaga.Id).Unique_Key__c,
+      'Sin saga la clave debe quedar nula'
+    );
+  }
+
+  @IsTest
+  static void uniqueKeyFollowsChanges() {
+    Saga__c s1 = newSaga('Saga 1');
+    Saga__c s2 = newSaga('Saga 2');
+    Book__c book = new Book__c(
+      Name = 'Libro',
+      Saga__c = s1.Id,
+      Saga_Number__c = 1
+    );
+    insert book;
+
+    Test.startTest();
+    book.Saga_Number__c = 3;
+    update book;
+    Assert.areEqual(
+      String.valueOf(s1.Id) + '|3.00',
+      reloadSaga(book.Id).Unique_Key__c,
+      'La clave debe seguir al número'
+    );
+
+    book.Saga__c = s2.Id;
+    update book;
+    Assert.areEqual(
+      String.valueOf(s2.Id) + '|3.00',
+      reloadSaga(book.Id).Unique_Key__c,
+      'La clave debe seguir a la saga'
+    );
+
+    book.Saga__c = null;
+    book.Saga_Number__c = null;
+    update book;
+    Test.stopTest();
+
+    Assert.isNull(
+      reloadSaga(book.Id).Unique_Key__c,
+      'Sin saga la clave debe quedar nula'
+    );
+  }
+
+  @IsTest
+  static void failedSaveKeepsKey() {
+    Saga__c saga = newSaga('Saga A');
+    Universe__c universe = newUniverse('Universo A');
+    Book__c book = new Book__c(
+      Name = 'Libro',
+      Saga__c = saga.Id,
+      Saga_Number__c = 1
+    );
+    insert book;
+
+    Test.startTest();
+    book.Saga_Number__c = 2;
+    book.Universe__c = universe.Id;
+    Database.SaveResult result = Database.update(book, false);
+    Test.stopTest();
+
+    assertOneError(result, MSG_OWN_UNIVERSE, 'Universe__c');
+    Book__c stored = reloadSaga(book.Id);
+    Assert.areEqual(1, stored.Saga_Number__c, 'El número no debe cambiar');
+    Assert.areEqual(
+      String.valueOf(saga.Id) + '|1.00',
+      stored.Unique_Key__c,
+      'La clave no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void sameNumberInSameSagaIsRejected() {
+    Saga__c saga = newSaga('Saga A');
+    insert new Book__c(Name = 'A', Saga__c = saga.Id, Saga_Number__c = 1);
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new Book__c(Name = 'B', Saga__c = saga.Id, Saga_Number__c = 1),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_DUPLICATE, 'Saga_Number__c');
+    Assert.areNotEqual(
+      StatusCode.DUPLICATE_VALUE,
+      result.getErrors()[0].getStatusCode(),
+      'No debe surgir DUPLICATE_VALUE'
+    );
+    Assert.areEqual(1, countBooksInSaga(saga.Id), 'Solo A debe estar guardado');
+  }
+
+  @IsTest
+  static void changingToTakenNumberIsRejected() {
+    Saga__c saga = newSaga('Saga A');
+    Book__c a = new Book__c(Name = 'A', Saga__c = saga.Id, Saga_Number__c = 1);
+    Book__c b = new Book__c(Name = 'B', Saga__c = saga.Id, Saga_Number__c = 2);
+    insert new List<Book__c>{ a, b };
+
+    Test.startTest();
+    b.Saga_Number__c = 1;
+    Database.SaveResult result = Database.update(b, false);
+    Test.stopTest();
+
+    assertOneError(result, MSG_DUPLICATE, 'Saga_Number__c');
+    Assert.areNotEqual(
+      StatusCode.DUPLICATE_VALUE,
+      result.getErrors()[0].getStatusCode(),
+      'No debe surgir DUPLICATE_VALUE'
+    );
+    Assert.areEqual(
+      2,
+      reloadSaga(b.Id).Saga_Number__c,
+      'B debe seguir con el número 2'
+    );
+  }
+
+  @IsTest
+  static void sameNumberInDifferentSagasIsAllowed() {
+    Saga__c s1 = newSaga('Saga 1');
+    Saga__c s2 = newSaga('Saga 2');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'A', Saga__c = s1.Id, Saga_Number__c = 1),
+        new Book__c(Name = 'B', Saga__c = s2.Id, Saga_Number__c = 1)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    Assert.areEqual(1, countBooksInSaga(s1.Id), 'Un libro en la saga 1');
+    Assert.areEqual(1, countBooksInSaga(s2.Id), 'Un libro en la saga 2');
+  }
+
+  @IsTest
+  static void editingBookWithoutChangingNumberSaves() {
+    Saga__c saga = newSaga('Saga A');
+    Book__c book = new Book__c(
+      Name = 'Libro',
+      Saga__c = saga.Id,
+      Saga_Number__c = 1
+    );
+    insert book;
+
+    Test.startTest();
+    book.Name = 'Libro editado';
+    Database.SaveResult result = Database.update(book, false);
+    Test.stopTest();
+
+    assertSuccess(result);
+    Book__c stored = reloadSaga(book.Id);
+    Assert.areEqual('Libro editado', stored.Name, 'El título debe cambiar');
+    Assert.areEqual(
+      String.valueOf(saga.Id) + '|1.00',
+      stored.Unique_Key__c,
+      'La clave no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void bulkDistinctNumbersSave() {
+    Saga__c saga = newSaga('Saga A');
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 1; i <= 200; i++) {
+      books.add(
+        new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id, Saga_Number__c = i)
+      );
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual(200, countBooksInSaga(saga.Id), 'Deben guardarse los 200');
+    Set<String> keys = new Set<String>();
+    for (Book__c stored : [
+      SELECT Unique_Key__c
+      FROM Book__c
+      WHERE Saga__c = :saga.Id
+      LIMIT 1000
+    ]) {
+      keys.add(stored.Unique_Key__c);
+    }
+    for (Integer i = 1; i <= 200; i++) {
+      Assert.isTrue(
+        keys.contains(String.valueOf(saga.Id) + '|' + i + '.00'),
+        'Falta la clave del número ' + i
+      );
+    }
+  }
+
+  @IsTest
+  static void bulkRejectsLaterDuplicateOnly() {
+    Saga__c saga = newSaga('Saga A');
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      Integer n = i == 199 ? 1 : i + 1;
+      books.add(
+        new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id, Saga_Number__c = n)
+      );
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    for (Integer i = 1; i < 199; i++) {
+      assertSuccess(results[i]);
+    }
+    assertOneError(results[199], MSG_DUPLICATE, 'Saga_Number__c');
+    Assert.areEqual(199, countBooksInSaga(saga.Id), 'Deben guardarse 199');
+  }
+
+  @IsTest
+  static void bulkRejectsOnlyBrokenRules() {
+    Saga__c saga = newSaga('Saga A');
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      Book__c book = new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id);
+      if (Math.mod(i, 2) == 1) {
+        book.Saga_Number__c = i;
+      }
+      books.add(book);
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertOneError(results[i], MSG_NUMBER_REQUIRED, 'Saga_Number__c');
+      } else {
+        assertSuccess(results[i]);
+      }
+    }
+    Assert.areEqual(100, countBooksInSaga(saga.Id), 'Deben guardarse 100');
+  }
 }
