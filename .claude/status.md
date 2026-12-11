@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-author
 Journal: .claude/journal/003-feat-book-author/
-Current task: .claude/journal/003-feat-book-author/tasks/03-book-object.md
+Current task: .claude/journal/003-feat-book-author/tasks/04-book-author-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3 — tasks 01 and 02 done. Next: task 03 (book-object).
+Phase 3 — tasks 01, 02 and 03 done. Next: task 04 (book-author-object).
 
 ## Key decisions (durable)
 
@@ -57,6 +57,5 @@ Phase 3 — tasks 01 and 02 done. Next: task 03 (book-object).
 
 ## Next steps
 
-- Task 03 book-object → 04 book-author-object →
-  05 documentation.
+- Task 04 book-author-object → 05 documentation.
 - `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.

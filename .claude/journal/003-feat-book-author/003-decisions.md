@@ -63,3 +63,25 @@ Observaciones: el agente lanzó `run-lint.sh` antes de leer `gates.md` (orden in
 efecto en el resultado). Lint sin violaciones Critical/High; tests 107/107 y cobertura ≥ 90 %
 por clase. No hay cambios en `force-app/`, así que no hubo deploy.
 Ficheros tocados: data/seed/Author__c.json
+
+### 2026-12-11 — Tarea 03: objeto «Libro» (`Book__c`) con título obligatorio y recortado
+
+Decisión: (1) `sf-admin` creó el objeto y los 5 campos (`Subtitle__c`, `Synopsis__c`,
+`Is_Comic__c`, `Tags__c`, `Reading_Status__c`); el XML salió a mano (sin generadores) y se
+comparó con la asignación sin diferencias. (2) `BookHandler.trimAndRequireTitle` recorta el
+`Name` y, si queda en blanco, añade «El título es obligatorio.» sobre `Name`; sin unicidad,
+sin consultas ni DML. (3) `Reading_Status__c` no lleva Apex de valor por defecto: `Pending`
+viene del global value set `ReadingStatus` y el test lo confirmó. (4) `Reading_Status__c`
+(obligatorio) no tiene `fieldPermissions` en `LibraryManager`; el deploy lo aceptó. (5) Layout
+sin related lists (la lista «Autores» llega en la tarea 04).
+Motivo: es lo que fija la tarea; el veredicto de sf-admin de la tarea 01 era «yes».
+Alternativas descartadas: defaulting en Apex del estado de lectura; unicidad del título.
+Observaciones: en rojo fallaron los 3 tests de título en blanco; `titleIsStoredTrimmed` y
+`readingStatusDefaultsToPending` ya pasaban sin código (la plataforma recorta el `Name` y el
+value set aporta el valor por defecto), pero el handler recorta igualmente, como pide la
+tarea. Lint sin Critical/High; tests 117/117, cobertura ≥ 90 % por clase; deploy
+`Succeeded`. El propietario verificó en el org tab, formulario, mensaje y títulos repetidos.
+Ficheros tocados: objects/Book__c/ (6 ficheros), classes/BookHandler.cls y
+BookTriggerTest.cls (+meta), triggers/BookTrigger.trigger (+meta),
+layouts/Book__c-Book Layout.layout-meta.xml, tabs/Book__c.tab-meta.xml,
+permissionsets/LibraryManager.permissionset-meta.xml
