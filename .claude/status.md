@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-author
 Journal: .claude/journal/003-feat-book-author/
-Current task:
+Current task: .claude/journal/003-feat-book-author/tasks/01-author-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next — Libro (`Book__c`), Autor (`Author__c`), Libro-Autor
-(`Book_Author__c`); spec in `003-spec.md`.
+Plan approved, Phase 3 — task 01: sf-admin creates `Author__c`; main agent adds
+`AuthorTrigger`, tests, layout, tab, permissions; owner reviews sf-admin and gives verdict.
 
 ## Key decisions (durable)
 
@@ -34,7 +34,14 @@ Spec approved, Phase 2 (plan) next — Libro (`Book__c`), Autor (`Author__c`), L
   decision, because sobject/field generators are interactive.
 - Approved Apex names so far: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
   `UniverseTrigger`, `SagaTrigger`, `HouseTrigger`, `RoomTrigger`, `BookcaseTrigger`,
-  `ShelfTrigger`, `LocationHandler` (+ `…Test` each). No other classes without asking.
+  `ShelfTrigger`, `LocationHandler` (+ `…Test` each); branch 003: `AuthorTrigger`,
+  `BookTrigger`, `BookHandler`, `BookAuthorTrigger`, `BookAuthorHandler` (+ tests
+  `AuthorTriggerTest`, `BookTriggerTest`, `BookAuthorTriggerTest`). No other classes
+  without asking.
+- Branch 003 reuses `RecordNameUniqueness` (Author name) and
+  `LocationHandler.blockDeleteWithChildren` (Author delete block) unchanged — owner decision.
+- sf-admin verdict: recorded here after task 01 as `sf-admin verdict (task 01): yes|no`;
+  tasks 03–04 read it to decide who creates the metadata.
 - The owner talks in Spanish (castellano) in chat.
 - Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
@@ -52,7 +59,6 @@ Spec approved, Phase 2 (plan) next — Libro (`Book__c`), Autor (`Author__c`), L
 
 ## Next steps
 
-- Phase 2: write `003-plan.md` and tasks. Task 01 = sf-admin creates only `Author__c`
-  (owner reviews); see spec § Constraints. Last task = documentation.
-- New Apex class/trigger names must be approved by the owner in Phase 2.
+- Task 01 author-object → 02 seed-vvaa → 03 book-object → 04 book-author-object →
+  05 documentation.
 - `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.
