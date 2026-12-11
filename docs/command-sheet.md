@@ -46,6 +46,12 @@ Comandos usados en el proyecto, por dónde se ejecutan. Se amplía al cerrar cad
 | `sf project retrieve start --metadata <Tipo>:<Nombre> --target-org biblioteca` | Bajar de la org un componente concreto (p. ej. StandardValueSet:LeadSource)                                                       | 0.2   |
 | `sf project deploy start --source-dir force-app --target-org biblioteca`       | Subir a la org todo force-app. En la Developer Edition siempre hay que decir qué se sube                                          | 0.2   |
 
+### Datos
+
+| Comando                                      | Para qué                                                                                         | Punto |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----- |
+| `sf data import tree --files <fichero>.json` | Cargar en la org los datos semilla (el autor VV.AA.). Es una escritura de datos: pide aprobación | 1.5   |
+
 ### Código
 
 | Comando                                                                                                          | Para qué                                                                     | Punto |

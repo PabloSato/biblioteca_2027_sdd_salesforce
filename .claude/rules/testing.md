@@ -25,3 +25,9 @@ paths:
   test to satisfy it — an accepted trade for the safety net.
 - **Jest must pass** for every LWC touched.
 - **A task is not done until its test exists and passes.**
+- **Apex tests are written only by the `test-writer` subagent**, before the implementation,
+  when the task assigns them. A hook (`.claude/hooks/guard-tests.py`) blocks everyone else
+  from editing them, and `guard-bash.py` blocks them through the shell.
+- **Naming:** every Apex test class ends in `Test` (`BookTriggerHandlerTest`); the test data
+  factory is `TestDataFactory`. A test with another name is not protected: never create one.
+- **If a test looks wrong, stop and tell the owner.** Never work around it, never weaken it.
