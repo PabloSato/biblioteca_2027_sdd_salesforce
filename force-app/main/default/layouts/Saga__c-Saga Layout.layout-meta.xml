@@ -17,6 +17,14 @@
         </layoutColumns>
         <style>OneColumn</style>
     </layoutSections>
+    <relatedLists>
+        <fields>Saga_Number__c</fields>
+        <fields>NAME</fields>
+        <fields>Reading_Status__c</fields>
+        <relatedList>Book__c.Saga__c</relatedList>
+        <sortField>Saga_Number__c</sortField>
+        <sortOrder>Asc</sortOrder>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

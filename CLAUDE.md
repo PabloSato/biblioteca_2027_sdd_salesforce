@@ -21,7 +21,7 @@ Personal app to manage a home library. Salesforce DX project; the org is `biblio
 - **API names in English, labels in Spanish**: `Book__c` → "Libro". Never invent object, field or relationship names: if I have not given them, ask.
 - **Never invent picklist values or names.** If I have not given them, ask once and wait.
 - **Before creating metadata**, check `force-app/` for something equivalent. If it exists, ask whether to reuse, extend or create new, and stop until I answer.
-- **Create metadata with the `sf` generators** (`sf apex generate class`, `sf apex generate trigger`…), never by hand: a class without its `-meta.xml` does not deploy.
+- **Create metadata with the `sf` generators** (`sf apex generate class`, `sf apex generate trigger`…), never by hand: a class without its `-meta.xml` does not deploy. Exception: Apex tests, which only `test-writer` writes (see `.claude/rules/testing.md`).
 - **Never present a dependency or impact analysis as complete.**
 - The org has **no source tracking**: always deploy and retrieve with `--source-dir`, `--metadata` or `--manifest`.
 
@@ -67,6 +67,11 @@ Read `NNN-spec.md`. Break it into ordered work orders:
   behaviour into a "metadata task", an "Apex task" and a "test task" — that produces tasks
   that fail the gates until a later task completes. If a change to one layer forces changes
   in another to keep the gates green, they are ONE task.
+- **Every task with new or changed Apex logic assigns its tests to `test-writer`.** The task
+  states what it needs: the acceptance criteria, the API names involved and, if a test must
+  call a class directly, the signatures of a stub that the executor creates before the tests.
+  Within the task, the order is: metadata → stub (if any) → tests by `test-writer` →
+  implementation.
 - The **last task is always `NN-documentation`**, even if there turns out to be nothing to
   document. It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create
   or update and the exact entries to write (structure in
@@ -112,16 +117,22 @@ Otherwise:
 1. **Gate A — plan.** Before writing any code, tell the owner what you will do, which files
    you will create or change, and how you will verify each acceptance criterion. **Wait for
    the owner's approval.**
-2. Implement the current task, and nothing beyond its scope.
-3. Run the automatic checks, in order (see Definition of done).
-4. **Gate B — result.** Present what was done, the files touched, the output of each check
+2. **Tests first, if the task assigns them to `test-writer`.** Create the metadata and the
+   stub the task lists, then invoke `@agent-test-writer` with the task file path. It returns
+   the tests and their red. If it stops, or red is missing or not on assertions, stop and
+   report to the owner. You never write or edit Apex tests (a hook blocks it), and you never
+   ask `test-writer` to change a test so the code passes: if a test looks wrong, stop and
+   tell the owner.
+3. Implement the current task until the tests are green, and nothing beyond its scope.
+4. Run the automatic checks, in order (see Definition of done).
+5. **Gate B — result.** Present what was done, the files touched, the output of each check
    and any deviation from the task. **Wait for the owner's approval.**
-5. **If the task has an owner-verifiable part** (only visible in the org in the browser —
+6. **If the task has an owner-verifiable part** (only visible in the org in the browser —
    layouts, Lightning pages, app and tabs, LWC — or configured by clicks): leave the
    checkbox `[ ]`, set `status.md` to `On review`, stop, and ask the owner to verify. Only
    the owner's confirmation advances it. "No, more X" reopens the **same** task — never a
    new one.
-6. **When fully done** (Gate B approved AND owner-verified if it was required):
+7. **When fully done** (Gate B approved AND owner-verified if it was required):
    a. Tick the task `[ ]` → `[x]` in `NNN-plan.md`.
    b. Append every decision made to `NNN-decisions.md` — append-only; never rewrite past
    entries.
@@ -133,7 +144,7 @@ Otherwise:
 When the branch is `Complete`, stop and tell the owner. **Never push**: the owner pushes
 and opens the PR.
 
-Reading `NNN-plan.md` is allowed at step 6 only (end of turn, right before `/clear`) —
+Reading `NNN-plan.md` is allowed at step 7 only (end of turn, right before `/clear`) —
 never on start. Always build journal/status files by copying the templates in
 `.claude/templates/`. Never invent a different structure.
 
@@ -147,6 +158,12 @@ never on start. Always build journal/status files by copying the templates in
 
 - Before running any command that needs my approval, announce it in one sentence: the
   exact command, what it does, and why you need it now.
+- **Run every command exactly as you announced it, alone in its call.** You already are in
+  `/app/workspace`: no `cd`. No `&&`, `;`, pipes or redirections (`2>&1`, `| tail`,
+  `| head`, `| grep`). Read the full output; never cut it. If you need two commands, make
+  two calls.
+- A `--dry-run` deploy is still a deploy: announce it and wait for my approval like any
+  other. To validate your work, use the gate scripts.
 
 ## Definition of done (per task)
 

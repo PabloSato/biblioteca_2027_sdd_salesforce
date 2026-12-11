@@ -4,15 +4,18 @@ Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-11
-Branch: feat/book-author
-Journal: .claude/journal/003-feat-book-author/
+Branch: feat/book-saga-universe
+Journal: .claude/journal/004-feat-book-saga-universe/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3 — all tasks (01–05) done. Branch `feat/book-author` is Complete; the owner pushes and opens the PR.
+Branch complete (2026-12-11): all five tasks done. Task 05 (documentation) wrote the
+behaviours of this branch and the recycle-bin restore limitation into
+`docs/behaviour/Book__c.md`, `Saga__c.md` and `Universe__c.md`. Gates green (166/166
+tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -50,13 +53,30 @@ Phase 3 — all tasks (01–05) done. Branch `feat/book-author` is Complete; the
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
   Spanish labels — accepted by the owner, not a defect.
+- Branch 004 (owner-approved plan): no new Apex classes or triggers. `BookHandler` gains
+  `enforceSagaRules`; `SagaTrigger` adds before delete via
+  `LocationHandler.blockDeleteWithChildren` (unchanged); `UniverseTrigger` delete branch
+  extended inline. Tests go into existing `BookTriggerTest`, `SagaTriggerTest`,
+  `UniverseTriggerTest`.
+- Salesforce keeps only ONE error per field (the last `addError` wins, also with
+  `record.addError(SObjectField, …)`): never design two errors on the same field — owner
+  decision (branch 004, task 01).
+- Apex DML does NOT round Number fields to their scale: round in the handler if the value
+  feeds a key (`BookHandler` rounds `Saga_Number__c` HALF_UP, 2 decimals) — branch 004.
+- `guard-bash.py` blocks any shell command whose text mentions a test class name (even a
+  heredoc into the journal): write journal text that names tests with Edit/Write.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
+- Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
+  (Cmd + Shift + R) before verifying — branch 004, task 02.
+- Book labels (owner, re-planning): `Universe__c` = «Universo propio», `Effective_Universe__c`
+  = «Universo»; both fields stay. A Lightning record page with conditional fields is left
+  for later, together with the other objects' pages — not in branch 004.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
 
 ## Next steps
 
-- Owner: push `feat/book-author` and open the PR (the agent never pushes).
-- `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.
+- Owner: push `feat/book-saga-universe` and open the PR (the agent never pushes).
+- Later (owner): Lightning record pages with conditional fields for all objects.
