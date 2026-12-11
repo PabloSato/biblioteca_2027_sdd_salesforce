@@ -61,3 +61,10 @@ Decision: se mantienen los dos campos; `Book__c.Universe__c` pasa a «Universo p
 Why: tener «Universo» y «Universo efectivo» a la vez en la página no convencía al propietario. La fórmula ya hacía lo que quería (universo de la saga, si no el del libro, si no vacío); el problema era solo de presentación, y quitar `Universe__c` del diseño impediría asignar el universo propio desde la interfaz.
 Alternatives rejected: página Lightning con campos condicionales (se hará más adelante, junto con las páginas de los demás objetos); mostrar solo la fórmula (el universo propio no se podría editar desde la interfaz).
 Files touched: .claude/journal/004-feat-book-saga-universe/004-spec.md, 004-plan.md, tasks/03-book-universe-labels.md, tasks/04-saga-universe-delete-block.md, tasks/05-documentation.md, .claude/status.md
+
+### 2026-12-11 — Tarea 03 completada
+
+Decision: `Book__c.Universe__c` pasa a «Universo propio» con `inlineHelpText` «Solo para libros sin saga: un libro de una saga toma el universo de su saga» (sin punto final, colocado entre `deleteConstraint` y `label`) y `Book__c.Effective_Universe__c` pasa a «Universo», sin ayuda y con la fórmula intacta. Cambios hechos por `sf-admin` sin diferencias con el encargo (los dos diffs coinciden elemento a elemento). Desplegado en `biblioteca` sin errores; el despliegue no rechazó la etiqueta «Universo» en el campo de fórmula. Gates verdes: lint sin Critical/High; 157/157 tests y cobertura ≥ 90 % por clase. Gate B aprobada y verificación en la org confirmada por el propietario (sin Apex nuevo, sin tests nuevos).
+Why: cumplimiento de la tarea 03, a raíz de la replanificación: «Universo» y «Universo efectivo» juntos confundían.
+Alternatives rejected: —
+Files touched: force-app/main/default/objects/Book__c/fields/Universe__c.field-meta.xml, force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml

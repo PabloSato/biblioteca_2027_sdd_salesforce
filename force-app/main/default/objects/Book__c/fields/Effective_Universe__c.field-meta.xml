@@ -16,7 +16,7 @@
   )
 )</formula>
     <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
-    <label>Universo efectivo</label>
+    <label>Universo</label>
     <required>false</required>
     <trackTrending>false</trackTrending>
     <type>Text</type>
