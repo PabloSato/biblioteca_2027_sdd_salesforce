@@ -118,3 +118,15 @@ BookAuthorTriggerTest.cls (+meta), classes/AuthorTriggerTest.cls,
 triggers/BookAuthorTrigger.trigger (+meta), triggers/AuthorTrigger.trigger,
 layouts/Book_Author__c-Book Author Layout.layout-meta.xml, layouts/Book__c-Book Layout y
 Author__c-Author Layout, permissionsets/LibraryManager.permissionset-meta.xml
+
+### Tarea 05 — documentation (2026-12-11)
+
+Decisión: se documentan en `docs/behaviour/` tres ficheros nuevos (`Book__c.md`, `Author__c.md`,
+`Book_Author__c.md`) con las entradas literales de la tarea. Las entradas que tocan otro objeto
+(borrado en cascada del libro y bloqueo de borrado del autor) se repiten resumidas en
+`Book_Author__c.md` con enlace al detalle. No se documentan pestañas, layouts, permisos ni el
+seed «VV.AA.».
+Observaciones: antes de escribir se comprobó cada entrada contra triggers, handlers,
+`RecordNameUniqueness`, `LocationHandler`, campos y `ReadingStatus`: sin diferencias. Lint sin
+Critical/High; tests 137/137, cobertura ≥ 90 % por clase; deploy no aplica (nada en `force-app/`).
+Ficheros tocados: docs/behaviour/Book__c.md, Author__c.md, Book_Author__c.md

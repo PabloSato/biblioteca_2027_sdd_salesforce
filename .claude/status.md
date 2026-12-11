@@ -1,18 +1,18 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-11
 Branch: feat/book-author
 Journal: .claude/journal/003-feat-book-author/
-Current task: .claude/journal/003-feat-book-author/tasks/05-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3 — tasks 01, 02, 03 and 04 done. Next: task 05 (documentation).
+Phase 3 — all tasks (01–05) done. Branch `feat/book-author` is Complete; the owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -58,5 +58,5 @@ Phase 3 — tasks 01, 02, 03 and 04 done. Next: task 05 (documentation).
 
 ## Next steps
 
-- Task 05 documentation.
+- Owner: push `feat/book-author` and open the PR (the agent never pushes).
 - `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.
