@@ -48,3 +48,18 @@ Ficheros tocados: force-app/main/default/objects/Author__c/ (3 ficheros),
 classes/AuthorTriggerTest.cls (+meta), triggers/AuthorTrigger.trigger (+meta),
 layouts/Author__c-Author Layout.layout-meta.xml, tabs/Author__c.tab-meta.xml,
 permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-11 — Tarea 02: «VV.AA.» cargado como dato semilla
+
+Decisión: (1) El autor «VV.AA.» vive en `data/seed/Author__c.json` (un único registro, sin
+`Alias__c` ni `Biography__c`) y se cargó en `biblioteca` con
+`sf data import tree --files data/seed/Author__c.json --target-org biblioteca`, con la
+aprobación expresa del propietario del comando. (2) Antes de la carga la consulta devolvió 0
+registros; después, exactamente uno (Id `a07fj00001SqnN4AAJ`). (3) `data/sample/` no se crea.
+Motivo: es un dato que la app necesita, no configuración; por eso no es una excepción manual a
+«todo como metadatos».
+Alternativas descartadas: fichero de plan (`--plan`) o script alrededor de la importación.
+Observaciones: el agente lanzó `run-lint.sh` antes de leer `gates.md` (orden incumplido, sin
+efecto en el resultado). Lint sin violaciones Critical/High; tests 107/107 y cobertura ≥ 90 %
+por clase. No hay cambios en `force-app/`, así que no hubo deploy.
+Ficheros tocados: data/seed/Author__c.json
