@@ -6,14 +6,13 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-author
 Journal: .claude/journal/003-feat-book-author/
-Current task: .claude/journal/003-feat-book-author/tasks/01-author-object.md
+Current task: .claude/journal/003-feat-book-author/tasks/02-seed-vvaa.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved, Phase 3 — task 01: sf-admin creates `Author__c`; main agent adds
-`AuthorTrigger`, tests, layout, tab, permissions; owner reviews sf-admin and gives verdict.
+Phase 3 — task 01 done and verified. Next: task 02 (seed «VV.AA.»).
 
 ## Key decisions (durable)
 
@@ -40,8 +39,7 @@ Plan approved, Phase 3 — task 01: sf-admin creates `Author__c`; main agent add
   without asking.
 - Branch 003 reuses `RecordNameUniqueness` (Author name) and
   `LocationHandler.blockDeleteWithChildren` (Author delete block) unchanged — owner decision.
-- sf-admin verdict: recorded here after task 01 as `sf-admin verdict (task 01): yes|no`;
-  tasks 03–04 read it to decide who creates the metadata.
+- sf-admin verdict (task 01): yes
 - The owner talks in Spanish (castellano) in chat.
 - Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
@@ -59,6 +57,6 @@ Plan approved, Phase 3 — task 01: sf-admin creates `Author__c`; main agent add
 
 ## Next steps
 
-- Task 01 author-object → 02 seed-vvaa → 03 book-object → 04 book-author-object →
+- Task 02 seed-vvaa → 03 book-object → 04 book-author-object →
   05 documentation.
 - `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.

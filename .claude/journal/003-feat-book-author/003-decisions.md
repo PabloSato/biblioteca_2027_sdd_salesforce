@@ -28,3 +28,23 @@ Alternativas descartadas: clase nueva para el bloqueo de borrado; campo clave ú
 Libro-Autor; tareas por capas.
 Ficheros tocados: .claude/journal/003-feat-book-author/003-plan.md, 003-decisions.md,
 tasks/01–05
+
+### 2026-12-11 — Tarea 01: Autor creado por sf-admin; veredicto del propietario
+
+Decisión: (1) `Author__c`, `Alias__c` y `Biography__c` los creó sf-admin; el agente principal
+comparó sus tres ficheros con el encargo y no encontró diferencias. (2) El agente principal
+añadió `AuthorTrigger` (una sola llamada a `RecordNameUniqueness.enforce` con el mensaje
+«Ya existe un autor con ese nombre.»), `AuthorTriggerTest` (9 métodos), el layout, la pestaña
+(`Custom83: Pencil`) y los permisos en `LibraryManager`. (3) El propietario verificó en el org
+la pestaña, la página del autor y el mensaje de duplicado: todo correcto. (4) Veredicto del
+propietario: `sf-admin verdict (task 01): yes`; sf-admin crea también los objetos y campos de
+las tareas 03 y 04.
+Motivo: el trabajo de sf-admin salió sin diferencias y el propietario lo dio por bueno.
+Alternativas descartadas: que el agente principal cree el resto de metadatos declarativos.
+Observaciones: el test no pudo ejecutarse en rojo con aserciones (sin `Author__c` no compila);
+se escribió antes que el trigger. El dry-run marca como «Changed» objetos y layouts ya
+existentes sin que se hayan tocado; no se investigó.
+Ficheros tocados: force-app/main/default/objects/Author__c/ (3 ficheros),
+classes/AuthorTriggerTest.cls (+meta), triggers/AuthorTrigger.trigger (+meta),
+layouts/Author__c-Author Layout.layout-meta.xml, tabs/Author__c.tab-meta.xml,
+permissionsets/LibraryManager.permissionset-meta.xml

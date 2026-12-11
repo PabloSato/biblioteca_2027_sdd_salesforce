@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — author-object → tasks/01-author-object.md
+- [x] 01 — author-object → tasks/01-author-object.md
 - [ ] 02 — seed-vvaa → tasks/02-seed-vvaa.md <!-- depends on: 01 -->
 - [ ] 03 — book-object → tasks/03-book-object.md <!-- depends on: 01 (sf-admin verdict) -->
 - [ ] 04 — book-author-object → tasks/04-book-author-object.md <!-- depends on: 01, 03 -->
