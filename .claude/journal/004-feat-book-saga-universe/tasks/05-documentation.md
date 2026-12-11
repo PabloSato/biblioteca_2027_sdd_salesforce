@@ -1,7 +1,7 @@
-# Task 04 — Documentation of behaviours
+# Task 05 — Documentation of behaviours
 
 Branch: feat/book-saga-universe
-Depends on: 01, 02, 03 (documents their behaviour)
+Depends on: 01, 02, 03, 04 (documents their behaviour)
 Next: none
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
@@ -15,24 +15,31 @@ below.
 
 ## Context (spec slice)
 
-- `Book__c` (tasks 01–02): `BookTrigger` (before insert/update) → `BookHandler`:
+- `Book__c` (tasks 01–03): `BookTrigger` (before insert/update) → `BookHandler`:
   `trimAndRequireTitle` (unchanged) and `enforceSagaRules`. Rules, each `addError` on its
   field: with saga and no number → «Si el libro pertenece a una saga, indica su número en
   la saga.» (`Saga_Number__c`); without saga and with number → «El número en la saga solo
   se puede indicar si el libro pertenece a una saga.» (`Saga_Number__c`); with saga and own
   universe → «Un libro de una saga toma el universo de su saga: deja vacío el universo del
-  libro.» (`Universe__c`); negative number → «El número en la saga no puede ser negativo.»
-  (`Saga_Number__c`); same number in the same saga → «Ya existe un libro con ese número en
-  esta saga.» (`Saga_Number__c`), first wins in a load. All errors of a book shown
-  together. `Unique_Key__c` = 18-char saga Id + `|` + number with dot and 2 decimals,
-  null without saga, overwritten on every save; field Unique as safety net. 0 and decimals
-  allowed; more than 2 decimals rounded by the platform (2.555 → 2.56).
+  libro.» (`Universe__c`); negative number, only checked when the book has a saga → «El
+  número en la saga no puede ser negativo.» (`Saga_Number__c`); same number in the same
+  saga → «Ya existe un libro con ese número en esta saga.» (`Saga_Number__c`), first wins
+  in a load; a negative number is not checked for duplicates. Errors on different fields
+  are shown together; at most one error per field (Salesforce keeps only one per field —
+  owner decision, task 01). `Unique_Key__c` = 18-char saga Id + `|` + number with dot and 2
+  decimals, null without saga, overwritten on every save; field Unique as safety net. 0 and
+  decimals allowed; more than 2 decimals rounded by `BookHandler` to 2 decimals HALF_UP on
+  every save, also via API (2.555 → 2.56), because the platform does not round on Apex
+  saves (owner decision, task 01).
   `Effective_Universe__c`: formula, saga's universe if the book has a saga (empty if the
   saga has none), else own universe, else empty; HYPERLINK with the universe name, `_self`.
-- `Saga__c` (task 03): `SagaTrigger` before delete → `LocationHandler.blockDeleteWithChildren`
+- Field labels since task 03 (owner decision): `Universe__c` = «Universo propio» (help text
+  «Solo para libros sin saga: un libro de una saga toma el universo de su saga»);
+  `Effective_Universe__c` = «Universo». The entries below name fields by these labels.
+- `Saga__c` (task 04): `SagaTrigger` before delete → `LocationHandler.blockDeleteWithChildren`
   on `Book__c.Saga__c`, message «No se puede borrar esta saga porque tiene libros asociados.
   Quítale los libros o asígnalos a otra saga antes de borrarla.»; lookup Restrict.
-- `Universe__c` (task 03): `UniverseTrigger` before delete, one message per case: sagas only
+- `Universe__c` (task 04): `UniverseTrigger` before delete, one message per case: sagas only
   (existing message), books only («…tiene libros asociados…»), sagas and books
   («…tiene sagas y libros asociados…»); books = own universe only (`Book__c.Universe__c`);
   lookup `Book__c.Universe__c` Restrict.
@@ -54,9 +61,11 @@ below.
    `UniverseTrigger.trigger`; `force-app/main/default/classes/BookHandler.cls`,
    `LocationHandler.cls`; under `force-app/main/default/objects/Book__c/fields/` the files
    `Saga__c`, `Saga_Number__c`, `Universe__c`, `Unique_Key__c`, `Effective_Universe__c`:
-   trigger events, messages (character by character), error fields, key format and
-   rounding, first-wins in a load, the formula, delete constraints, absence of an
-   `after undelete` event. **If any entry differs from the code or metadata, STOP and
+   trigger events, messages (character by character), error fields, one error per field
+   (negative only with saga, negative not checked for duplicates), key format, rounding in
+   `BookHandler` (HALF_UP, 2 decimals), first-wins in a load, the formula, the labels
+   «Universo propio» / «Universo», delete constraints, absence of an `after undelete`
+   event. **If any entry differs from the code or metadata, STOP and
    report it to the owner; do not adjust either side.**
 2. Overwrite the three files with exactly the content below (verbatim). Existing sections
    are kept as they are, except: in `Universe__c.md` the section «No se puede borrar si
@@ -99,7 +108,7 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** trigger (before insert/update)
 - **Se dispara:** al crear o editar un libro, desde la interfaz o por API/cargas de datos.
-- **Hace:** impide guardar el libro si tiene saga (`Saga__c`) y no tiene número (`Saga_Number__c`), con «Si el libro pertenece a una saga, indica su número en la saga.» en el campo Nº en la saga; si no tiene saga y sí número, con «El número en la saga solo se puede indicar si el libro pertenece a una saga.» en Nº en la saga; si tiene saga y universo propio (`Universe__c`), aunque la saga no tenga universo, con «Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.» en Universo; y si el número es negativo, con «El número en la saga no puede ser negativo.» en Nº en la saga. El 0 y los decimales se admiten; con más de 2 decimales la plataforma redondea al guardar (2,555 → 2,56). Si el libro incumple varias reglas, se muestran todos sus errores a la vez.
+- **Hace:** impide guardar el libro si tiene saga (`Saga__c`) y no tiene número (`Saga_Number__c`), con «Si el libro pertenece a una saga, indica su número en la saga.» en el campo Nº en la saga; si no tiene saga y sí número, con «El número en la saga solo se puede indicar si el libro pertenece a una saga.» en Nº en la saga; si tiene saga y universo propio (`Universe__c`), aunque la saga no tenga universo, con «Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.» en el campo Universo propio; y si tiene saga y el número es negativo, con «El número en la saga no puede ser negativo.» en Nº en la saga. El 0 y los decimales se admiten; con más de 2 decimales el sistema redondea el número a 2 decimales al guardar, también por API (la mitad hacia arriba: 2,555 → 2,56). Si el libro incumple reglas en campos distintos, se muestran todos esos errores a la vez; en un mismo campo sale solo uno, porque Salesforce solo conserva un error por campo: sin saga solo se avisa de que el número sobra, y un número negativo no se comprueba como repetido.
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`)
 - **Desde:** 004-feat-book-saga-universe
 
@@ -115,7 +124,7 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** fórmula (entre objetos)
 - **Se dispara:** cada vez que se muestra o se consulta el libro; no hace falta guardarlo.
-- **Hace:** `Effective_Universe__c` muestra el nombre del universo del libro, enlazado a su registro (se abre en la misma pestaña): si el libro tiene saga, el universo de la saga (vacío si la saga no tiene universo); si no tiene saga, su universo propio (`Universe__c`); si no hay ninguno, vacío. Si cambia el universo de la saga o el nombre del universo, el libro lo muestra ya cambiado sin editarlo.
+- **Hace:** `Effective_Universe__c` (campo «Universo») muestra el nombre del universo del libro, enlazado a su registro (se abre en la misma pestaña): si el libro tiene saga, el universo de la saga (vacío si la saga no tiene universo); si no tiene saga, su universo propio (`Universe__c`, campo «Universo propio»); si no hay ninguno, vacío. Si cambia el universo de la saga o el nombre del universo, el libro lo muestra ya cambiado sin editarlo.
 - **Código:** `force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
 
@@ -187,7 +196,7 @@ Lo que pasa al guardar o borrar un registro de `Saga__c` y no se ve en el propio
 
 - **Tipo:** fórmula (en `Book__c`)
 - **Se dispara:** cada vez que se muestra o se consulta un libro de esta saga.
-- **Hace:** los libros de la saga muestran como universo efectivo el universo de la saga (vacío si no tiene); si se cambia el universo de la saga, sus libros lo muestran ya cambiado sin editarlos. Detalle en [Book__c — Universo efectivo](Book__c.md#universo-efectivo).
+- **Hace:** los libros de la saga muestran en su campo «Universo» (`Effective_Universe__c`, el universo efectivo) el universo de la saga (vacío si no tiene); si se cambia el universo de la saga, sus libros lo muestran ya cambiado sin editarlos. Detalle en [Book__c — Universo efectivo](Book__c.md#universo-efectivo).
 - **Código:** `force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
 ```
@@ -219,7 +228,7 @@ Lo que pasa al guardar o borrar un registro de `Universe__c` y no se ve en el pr
 
 - **Tipo:** restricción de borrado (trigger before delete; para los libros, además, lookup Restrict)
 - **Se dispara:** al borrar un universo, desde la interfaz o por API/cargas de datos.
-- **Hace:** impide el borrado con un único mensaje según lo que tenga el universo. Si solo tiene sagas (alguna `Saga__c` con este universo en su campo `Universe__c`): «No se puede borrar este universo porque tiene sagas asociadas. Quítale las sagas o asígnalas a otro universo antes de borrarlo.». Si solo tiene libros (algún `Book__c` con este universo en su campo `Universe__c`): «No se puede borrar este universo porque tiene libros asociados. Quítale los libros o asígnalos a otro universo antes de borrarlo.». Si tiene sagas y libros a la vez: «No se puede borrar este universo porque tiene sagas y libros asociados. Quítaselos o asígnalos a otro universo antes de borrarlo.». Solo cuentan como libros los que tienen este universo como universo propio; los que llegan a él a través de una saga ya los cubre el bloqueo por sagas. Un universo sin sagas ni libros se borra con normalidad.
+- **Hace:** impide el borrado con un único mensaje según lo que tenga el universo. Si solo tiene sagas (alguna `Saga__c` con este universo en su campo `Universe__c`): «No se puede borrar este universo porque tiene sagas asociadas. Quítale las sagas o asígnalas a otro universo antes de borrarlo.». Si solo tiene libros (algún `Book__c` con este universo en su campo `Universe__c`, «Universo propio»): «No se puede borrar este universo porque tiene libros asociados. Quítale los libros o asígnalos a otro universo antes de borrarlo.». Si tiene sagas y libros a la vez: «No se puede borrar este universo porque tiene sagas y libros asociados. Quítaselos o asígnalos a otro universo antes de borrarlo.». Solo cuentan como libros los que tienen este universo como universo propio; los que llegan a él a través de una saga ya los cubre el bloqueo por sagas. Un universo sin sagas ni libros se borra con normalidad.
 - **Código:** `force-app/main/default/triggers/UniverseTrigger.trigger`; `force-app/main/default/objects/Book__c/fields/Universe__c.field-meta.xml`
 - **Desde:** 001-feat-catalog-base-objects (sagas); 004-feat-book-saga-universe (libros)
 
@@ -227,7 +236,7 @@ Lo que pasa al guardar o borrar un registro de `Universe__c` y no se ve en el pr
 
 - **Tipo:** fórmula (en `Book__c`)
 - **Se dispara:** cada vez que se muestra o se consulta un libro.
-- **Hace:** un libro muestra este universo como universo efectivo si es su universo propio o el universo de su saga; si cambia el nombre del universo, los libros lo muestran ya cambiado sin editarlos. Detalle en [Book__c — Universo efectivo](Book__c.md#universo-efectivo).
+- **Hace:** un libro muestra este universo en su campo «Universo» (`Effective_Universe__c`, el universo efectivo) si es su universo propio o el universo de su saga; si cambia el nombre del universo, los libros lo muestran ya cambiado sin editarlos. Detalle en [Book__c — Universo efectivo](Book__c.md#universo-efectivo).
 - **Código:** `force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
 ```
@@ -237,9 +246,9 @@ Lo que pasa al guardar o borrar un registro de `Universe__c` y no se ve en el pr
 **Automatic checks (agent verifies, in order):**
 
 - [ ] Every entry was checked against the code/metadata it cites and matches (trigger
-      events, messages character by character, error fields, key format and rounding,
-      first-wins in a load, formula, Restrict, no `after undelete`); any mismatch was
-      reported and the task stopped.
+      events, messages character by character, error fields, one error per field, key
+      format, rounding in `BookHandler`, first-wins in a load, formula, labels, Restrict,
+      no `after undelete`); any mismatch was reported and the task stopped.
 - [ ] The three files have exactly the content above; nothing under `force-app/` and no
       other `docs/` file changed (`git status`).
 - [ ] Every cross-file link points to an existing heading (`Saga__c.md`,

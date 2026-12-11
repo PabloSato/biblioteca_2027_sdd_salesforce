@@ -1,8 +1,8 @@
-# Task 03 — Saga and Universo cannot be deleted while they have books; «Libros» related lists
+# Task 04 — Saga and Universo cannot be deleted while they have books; «Libros» related lists
 
 Branch: feat/book-saga-universe
 Depends on: 01 (`Book__c.Saga__c` and `Book__c.Universe__c`, both lookups with Restrict)
-Next: 04
+Next: 05
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -16,7 +16,8 @@ case (including the combined «sagas y libros» one for universes), tests first,
 
 - Task 01 delivered `Book__c.Saga__c` (lookup to `Saga__c`, relationship `Books`, label
   «Libros», delete constraint Restrict) and `Book__c.Universe__c` (lookup to `Universe__c`,
-  relationship `Books`, label «Libros», Restrict). A book with a saga can never have an own
+  field label «Universo propio» since task 03, relationship `Books`, relationship label
+  «Libros», Restrict). A book with a saga can never have an own
   universe. `Book__c.Saga_Number__c` («Nº en la saga») and `Reading_Status__c` («Estado de
   lectura») exist. Book `Name` label is «Título».
 - Existing today (keep working exactly as now):
@@ -199,6 +200,6 @@ and report to the owner. Do not change `deleteConstraint` or work around it.**
 - Any other change to `Saga__c` or `Universe__c` (fields, name rules, Saga «Información»
   section).
 - Showing on the Universo page the books that belong to it through their sagas.
-- Behaviour on restore from the recycle bin (known limitation, documented in task 04).
-- `Book__c` fields, rules or layout (tasks 01–02).
-- `docs/behaviour/` (task 04).
+- Behaviour on restore from the recycle bin (known limitation, documented in task 05).
+- `Book__c` fields, labels, rules or layout (tasks 01–03).
+- `docs/behaviour/` (task 05).

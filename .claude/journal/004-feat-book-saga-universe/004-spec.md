@@ -12,9 +12,9 @@ universos que tengan libros.
 
 ## In scope
 
-- Campos nuevos en `Book__c`: Saga, Nº en la saga, Universo, Universo efectivo y la clave
-  única interna.
-- Reglas de coherencia entre Saga, Nº en la saga y Universo del libro.
+- Campos nuevos en `Book__c`: Saga, Nº en la saga, Universo propio, Universo (el universo
+  efectivo) y la clave única interna.
+- Reglas de coherencia entre Saga, Nº en la saga y Universo propio del libro.
 - Unicidad del Nº en la saga dentro de la misma saga.
 - Bloqueo del borrado de una saga o de un universo que tengan libros.
 - Diseño de página de Libro (sección «Saga y universo») y listas relacionadas «Libros» en los
@@ -31,6 +31,9 @@ universos que tengan libros.
 - Ediciones (`Edition__c`) y cualquier otro objeto no citado.
 - Mostrar en la página de Universo los libros que le pertenecen a través de sus sagas.
 - Comprobar las reglas al restaurar un libro desde la papelera (ver «Limitación conocida»).
+- Página de registro Lightning con campos condicionales para Libro (mostrar un solo
+  «Universo» según tenga o no saga): decisión del owner, se hará más adelante junto con las
+  páginas de los demás objetos, no en esta rama.
 
 ## Requirements — observable behaviour
 
@@ -40,10 +43,14 @@ universos que tengan libros.
   en la saga.
 - **Nº en la saga** (`Saga_Number__c`) — número con 2 decimales y hasta 4 cifras enteras
   (Number(6,2)). Posición del libro en su saga; admite saltos y decimales (1, 2, 2.5, 7).
-- **Universo** (`Universe__c`) — lookup opcional a `Universe__c`. Relación `Books`,
+- **Universo propio** (`Universe__c`) — lookup opcional a `Universe__c`. Relación `Books`,
   etiqueta «Libros» en el universo. Solo para libros sin saga: un libro con saga toma el
-  universo de su saga.
-- **Universo efectivo** (`Effective_Universe__c`) — fórmula de texto con HYPERLINK que
+  universo de su saga. Etiqueta «Universo propio» y texto de ayuda exacto: «Solo para
+  libros sin saga: un libro de una saga toma el universo de su saga» (decisión del owner en
+  la replanificación; antes se llamaba «Universo» y no tenía texto de ayuda).
+- **Universo** (`Effective_Universe__c`) — el universo efectivo del libro. Etiqueta
+  «Universo» (decisión del owner en la replanificación; antes «Universo efectivo»). El API
+  name no cambia. Sin texto de ayuda (decisión del owner). Fórmula de texto con HYPERLINK que
   muestra el nombre del universo y enlaza a su registro. Si el libro tiene saga: el universo de la saga (vacío si la saga no
   tiene universo). Si no tiene saga: el universo del propio libro. Si no hay ninguno: vacía.
   El texto visible es solo el nombre del universo; el enlace lleva al registro del universo y
@@ -62,14 +69,17 @@ universos que tengan libros.
 ### Reglas al guardar un libro
 
 Se aplican al crear o editar un libro, desde la interfaz o por API/cargas de datos. Cada
-error sale en el campo indicado. Si un libro incumple varias reglas a la vez, se muestran
-todos sus errores juntos, no solo el primero.
+error sale en el campo indicado. Si un libro incumple reglas en campos distintos, se
+muestran todos esos errores juntos, no solo el primero. En un mismo campo sale como mucho
+un error, porque Salesforce solo conserva uno por campo (decisión del owner, tarea 01): sin
+saga solo se comprueba «El número en la saga solo se puede indicar…» (la regla del número
+negativo solo se aplica con saga), y un número negativo no se comprueba como repetido.
 
 | Regla                                                                                      | Campo del error | Mensaje exacto                                                                        |
 | ------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------- |
 | Con saga, el Nº en la saga es obligatorio.                                                 | Nº en la saga   | «Si el libro pertenece a una saga, indica su número en la saga.»                      |
 | Sin saga, el Nº en la saga tiene que estar vacío.                                          | Nº en la saga   | «El número en la saga solo se puede indicar si el libro pertenece a una saga.»        |
-| Con saga, el libro no puede tener universo propio, aunque su saga no tenga universo.       | Universo        | «Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.» |
+| Con saga, el libro no puede tener universo propio, aunque su saga no tenga universo.       | Universo propio | «Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.» |
 | El Nº en la saga no puede ser negativo (el 0 sí se admite).                                | Nº en la saga   | «El número en la saga no puede ser negativo.»                                         |
 | Dos libros de la misma saga no pueden tener el mismo Nº en la saga; en sagas distintas sí. | Nº en la saga   | «Ya existe un libro con ese número en esta saga.»                                     |
 
@@ -79,8 +89,10 @@ Mecanismo (aprobado por el owner): todas estas reglas son `addError` en el handl
 validation rules.
 
 Valores del Nº en la saga: se admiten el 0 y los decimales (0, 0.5, 1, 2.5, 7). Si se
-introduce con más de 2 decimales, la plataforma lo redondea al guardar (2.555 → 2.56) sin
-error propio, y la clave única usa el valor ya redondeado.
+introduce con más de 2 decimales, el sistema lo redondea a 2 decimales al guardar (la mitad
+hacia arriba: 2.555 → 2.56), también por API, sin error propio, y la clave única usa el
+valor ya redondeado. Lo redondea el handler de `Book__c`, porque la plataforma no redondea
+al guardar desde Apex (decisión del owner, tarea 01).
 
 ### Unicidad del Nº en la saga — cómo se detecta y qué error se espera
 
@@ -130,8 +142,10 @@ por sagas.
 
 - Sección nueva **«Saga y universo»**, a una columna, justo debajo de la sección
   «Información», con estos campos en este orden: Saga (editable), Nº en la saga (editable),
-  Universo (editable), Universo efectivo (solo lectura). Ninguno es obligatorio en el
-  diseño: la obligatoriedad del Nº en la saga la ponen las reglas al guardar.
+  Universo propio (`Universe__c`, editable), Universo (`Effective_Universe__c`, solo
+  lectura). Ninguno es obligatorio en el diseño: la obligatoriedad del Nº en la saga la
+  ponen las reglas al guardar. Con las etiquetas nuevas el orden no cambia (decisión del
+  owner en la replanificación).
 - La Clave única (`Unique_Key__c`) no aparece en el diseño (como en `Room__c`).
 - El resto del diseño no cambia.
 
@@ -202,7 +216,8 @@ la papelera. Decisión del owner: queda fuera de alcance y se documenta como lim
 - Un libro con saga y sin número da error; un libro sin saga y con número, también; un
   número negativo, también; el 0 se admite. Cada uno con su mensaje exacto en su campo.
 - Un libro con saga no acepta universo propio, aunque la saga no tenga universo.
-- Un libro que incumple varias reglas muestra todos sus errores a la vez.
+- Un libro que incumple reglas en campos distintos muestra todos esos errores a la vez; en
+  un mismo campo, uno solo.
 - La Clave única tiene el formato acordado (`<Id de saga de 18>|<número con 2 decimales>`),
   vacía sin saga, y se sobrescribe en cada guardado.
 - El universo efectivo se ve bien en los tres casos: libro con saga que tiene universo,
@@ -210,6 +225,8 @@ la papelera. Decisión del owner: queda fuera de alcance y se documenta como lim
   misma pestaña. (owner-verified)
 - Una saga o un universo con libros no se pueden borrar, con el mensaje exacto de cada caso
   (incluido el combinado «sagas y libros»); el bloqueo actual por sagas sigue igual.
+- En Libro, `Universe__c` se llama «Universo propio» con su texto de ayuda y
+  `Effective_Universe__c` se llama «Universo», sin texto de ayuda. (owner-verified)
 - Diseño de Libro con la sección «Saga y universo» y la etiqueta «Cómic»; listas «Libros» en
   Saga y en Universo con sus columnas y orden. (owner-verified)
 - Los campos nuevos tienen el acceso acordado en `LibraryManager`.

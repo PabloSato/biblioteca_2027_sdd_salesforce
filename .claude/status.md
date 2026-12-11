@@ -6,17 +6,16 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task: .claude/journal/004-feat-book-saga-universe/tasks/03-saga-universe-delete-block.md
+Current task: .claude/journal/004-feat-book-saga-universe/tasks/03-book-universe-labels.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 02 (`book-page-effective-universe`) done and committed: `Effective_Universe__c`
-formula, «Cómic» label, «Saga y universo» section on the Libro page, `LibraryManager`
-read permission; owner-verified in the org. **Before task 03 the owner will open a
-redefinition session:** having both «Universo» and «Universo efectivo» on the Libro page
-does not convince them. Do not start task 03 until the owner says how to proceed.
+Plan re-done and approved by the owner (2026-12-11): new task 03 (`book-universe-labels`)
+relabels `Book__c.Universe__c` to «Universo propio» (+ help text) and
+`Book__c.Effective_Universe__c` to «Universo». The delete-block task is now 04 and the
+documentation task 05. Phase 3 next: task 03.
 
 ## Key decisions (durable)
 
@@ -70,13 +69,16 @@ does not convince them. Do not start task 03 until the owner says how to proceed
   around it), or the hook blocks them.
 - Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
   (Cmd + Shift + R) before verifying — branch 004, task 02.
+- Book labels (owner, re-planning): `Universe__c` = «Universo propio», `Effective_Universe__c`
+  = «Universo»; both fields stay. A Lightning record page with conditional fields is left
+  for later, together with the other objects' pages — not in branch 004.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
 
 ## Next steps
 
-- Owner: redefinition session about «Universo» / «Universo efectivo» on Book. Then
-  Phase 3: task 03 and 04 (documentation), unless the redefinition changes the plan. Task 04 must document the
-  rounding and the one-error-per-field amendment of task 01.
+- Phase 3: task 03 (labels), then 04 (delete blocks + related lists), then 05
+  (documentation, already carrying the rounding and one-error-per-field amendments of
+  task 01).
 - Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).

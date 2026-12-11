@@ -54,3 +54,10 @@ Decision: fórmula `Book__c.Effective_Universe__c` («Universo efectivo», HYPER
 Why: cumplimiento de la tarea 02. El propietario no está convencido de mostrar a la vez «Universo» y «Universo efectivo» y lo replanteará en otra sesión antes de seguir.
 Alternatives rejected: —
 Files touched: force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml, force-app/main/default/objects/Book__c/fields/Is_Comic__c.field-meta.xml, force-app/main/default/layouts/Book__c-Book Layout.layout-meta.xml, force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-11 — Replanificación: etiquetas «Universo propio» y «Universo»
+
+Decision: se mantienen los dos campos; `Book__c.Universe__c` pasa a «Universo propio» con el texto de ayuda «Solo para libros sin saga: un libro de una saga toma el universo de su saga» (sin punto final) y `Book__c.Effective_Universe__c` pasa a «Universo», sin texto de ayuda. El orden de la sección «Saga y universo» no cambia. Nueva tarea 03 (`book-universe-labels`); la de bloqueos de borrado pasa a 04 y la de documentación a 05. En la spec se recogen además las dos enmiendas ya aprobadas en la tarea 01 (un error por campo; redondeo en `BookHandler`), y la tarea 05 las documenta.
+Why: tener «Universo» y «Universo efectivo» a la vez en la página no convencía al propietario. La fórmula ya hacía lo que quería (universo de la saga, si no el del libro, si no vacío); el problema era solo de presentación, y quitar `Universe__c` del diseño impediría asignar el universo propio desde la interfaz.
+Alternatives rejected: página Lightning con campos condicionales (se hará más adelante, junto con las páginas de los demás objetos); mostrar solo la fórmula (el universo propio no se podría editar desde la interfaz).
+Files touched: .claude/journal/004-feat-book-saga-universe/004-spec.md, 004-plan.md, tasks/03-book-universe-labels.md, tasks/04-saga-universe-delete-block.md, tasks/05-documentation.md, .claude/status.md
