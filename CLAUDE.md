@@ -158,6 +158,12 @@ never on start. Always build journal/status files by copying the templates in
 
 - Before running any command that needs my approval, announce it in one sentence: the
   exact command, what it does, and why you need it now.
+- **Run every command exactly as you announced it, alone in its call.** You already are in
+  `/app/workspace`: no `cd`. No `&&`, `;`, pipes or redirections (`2>&1`, `| tail`,
+  `| head`, `| grep`). Read the full output; never cut it. If you need two commands, make
+  two calls.
+- A `--dry-run` deploy is still a deploy: announce it and wait for my approval like any
+  other. To validate your work, use the gate scripts.
 
 ## Definition of done (per task)
 
