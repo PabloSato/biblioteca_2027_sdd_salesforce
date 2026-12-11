@@ -13,7 +13,7 @@ Status: In progress
 - [x] 01 — author-object → tasks/01-author-object.md
 - [x] 02 — seed-vvaa → tasks/02-seed-vvaa.md <!-- depends on: 01 -->
 - [x] 03 — book-object → tasks/03-book-object.md <!-- depends on: 01 (sf-admin verdict) -->
-- [ ] 04 — book-author-object → tasks/04-book-author-object.md <!-- depends on: 01, 03 -->
+- [x] 04 — book-author-object → tasks/04-book-author-object.md <!-- depends on: 01, 03 -->
 - [ ] 05 — documentation → tasks/05-documentation.md <!-- always last; always present -->
 
 <!-- Spec item "align sf-admin's picklist rule (PascalCase)" was already delivered in commit

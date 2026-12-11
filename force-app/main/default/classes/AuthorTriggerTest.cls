@@ -207,4 +207,131 @@ private with sharing class AuthorTriggerTest {
       'El índice 0 debe haberse guardado'
     );
   }
+
+  private static final String DELETE_MESSAGE = 'No se puede borrar este autor porque participa en algún libro. Quítalo de esos libros antes de borrarlo.';
+
+  private static Book_Author__c linkToNewBook(Id authorId) {
+    Book__c book = new Book__c(Name = 'Libro ' + authorId);
+    insert book;
+    Book_Author__c link = new Book_Author__c(
+      Book__c = book.Id,
+      Author__c = authorId
+    );
+    insert link;
+    return link;
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Assert.areEqual(
+      DELETE_MESSAGE,
+      result.getErrors()[0].getMessage(),
+      'Mensaje de error inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteAuthorInSomeBookIsBlocked() {
+    Author__c author = insertOne('Tolkien');
+    Book_Author__c link = linkToNewBook(author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(author, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
+      'El autor debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Author__c WHERE Id = :link.Id LIMIT 1],
+      'El vínculo debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteAuthorWithoutBooksSucceeds() {
+    Author__c author = insertOne('Tolkien');
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(author, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
+      'El autor debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void deleteSucceedsAfterRemovingLinks() {
+    Author__c author = insertOne('Tolkien');
+    Book_Author__c link = linkToNewBook(author.Id);
+    delete link;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(author, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
+      'El autor debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyAuthorsInBooks() {
+    List<Author__c> authors = buildDistinct(200);
+    insert authors;
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      books.add(new Book__c(Name = 'Libro ' + i));
+    }
+    insert books;
+    List<Book_Author__c> links = new List<Book_Author__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      links.add(
+        new Book_Author__c(Book__c = books[i / 2].Id, Author__c = authors[i].Id)
+      );
+    }
+    insert links;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(authors, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Se esperaba borrar el índice ' + i + ': ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Author__c LIMIT 1000],
+      'Deben quedar los 100 autores con libro'
+    );
+  }
 }

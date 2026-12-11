@@ -85,3 +85,36 @@ Ficheros tocados: objects/Book__c/ (6 ficheros), classes/BookHandler.cls y
 BookTriggerTest.cls (+meta), triggers/BookTrigger.trigger (+meta),
 layouts/Book__c-Book Layout.layout-meta.xml, tabs/Book__c.tab-meta.xml,
 permissionsets/LibraryManager.permissionset-meta.xml
+
+### 2026-12-11 — Tarea 04: vínculo «Libro-Autor» (`Book_Author__c`), un vínculo por pareja y bloqueo de borrado de Autor
+
+Decisión: (1) `sf-admin` creó el objeto (maestro-detalle con `Book__c`, `sharingModel`
+ControlledByParent) y los campos `Book__c`, `Author__c` (Lookup, Restrict) y `Role__c`
+(picklist restringido, `Author` por defecto); XML a mano y comparado con la asignación sin
+diferencias. (2) `BookAuthorHandler.enforceOneLinkPerAuthorAndBook` rechaza con «Este autor
+ya está en este libro.» sobre `Author__c`, dentro del lote (gana el primero) y contra la base
+de datos con una sola consulta en user mode. (3) `AuthorTrigger` gana `before delete` y
+reutiliza `LocationHandler.blockDeleteWithChildren` sin cambios: el mensaje en español llega
+en un solo error, en lote y de uno en uno. (4) Layouts: lista «Autores» (Autor, Rol) en Libro,
+lista «Libros» (Libro, Rol) en Autor y layout propio de Libro-Autor; `LibraryManager` con CRED
+sobre `Book_Author__c` y sin permisos de campo (campos obligatorios).
+Motivo: es lo que fija la tarea; el veredicto de sf-admin de la tarea 01 era «yes».
+Desviaciones: (a) El auto number de `Name` empieza en `LA-0000` en la org, no en `LA-0001`
+como decía la spec. El propietario decidió dejarlo así (opción 1). El test `nameIsAutoNumber`
+acepta `LA-\d{4,}` (en el contexto de test salía `LA-100000`). (b) En los tests, las
+actualizaciones usan un registro nuevo con `Id` y el campo cambiado, porque Apex no deja
+reenviar `Book__c` (maestro-detalle no reparentable); `bookCannotBeChanged` simula la
+llamada de API con `JSON.deserialize` porque Apex lanza `Field is not writeable`. (c) Las
+consultas de comprobación de los tests de borrado de `AuthorTriggerTest` usan `LIMIT 1`.
+Alternativas descartadas: `startingNumber` 1 en el `nameField` (riesgo de que la plataforma no
+lo permita con registros existentes).
+Observaciones: en rojo fallaron 10 de 137 tests (entre ellos los de borrado, que mostraban el
+mensaje de Restrict de la plataforma antes de añadir `before delete`). Lint sin Critical/High;
+tests 137/137, cobertura ≥ 90 % por clase; deploy `Succeeded` (77/77). `LocationHandler` y
+`RecordNameUniqueness` sin cambios. El propietario verificó en el org listas relacionadas,
+página Libro-Autor, mensajes y permisos.
+Ficheros tocados: objects/Book_Author__c/ (4 ficheros), classes/BookAuthorHandler.cls y
+BookAuthorTriggerTest.cls (+meta), classes/AuthorTriggerTest.cls,
+triggers/BookAuthorTrigger.trigger (+meta), triggers/AuthorTrigger.trigger,
+layouts/Book_Author__c-Book Author Layout.layout-meta.xml, layouts/Book__c-Book Layout y
+Author__c-Author Layout, permissionsets/LibraryManager.permissionset-meta.xml
