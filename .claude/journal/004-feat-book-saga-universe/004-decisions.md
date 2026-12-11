@@ -75,3 +75,10 @@ Decision: `SagaTrigger` añade `before delete` y reutiliza `LocationHandler.bloc
 Why: cumplimiento de la tarea 04.
 Alternatives rejected: —
 Files touched: force-app/main/default/triggers/SagaTrigger.trigger, force-app/main/default/triggers/UniverseTrigger.trigger, force-app/main/default/classes/SagaTriggerTest.cls, force-app/main/default/classes/UniverseTriggerTest.cls, force-app/main/default/layouts/Saga__c-Saga Layout.layout-meta.xml, force-app/main/default/layouts/Universe__c-Universe Layout.layout-meta.xml
+
+### 2026-12-11 — Tarea 05 completada: la rama queda `Complete`
+
+Decision: documentados en `docs/behaviour/Book__c.md`, `Saga__c.md` y `Universe__c.md` los comportamientos de esta rama (reglas de saga, número y universo; unicidad del número con `Unique_Key__c`; universo efectivo; bloqueos de borrado de saga y universo) y la limitación conocida de la restauración desde la papelera. En `Universe__c.md` la sección «No se puede borrar si tiene sagas» pasa a «…sagas o libros»; en `Saga__c.md` se actualiza el enlace del resumen del universo. Antes de escribir se comprobó cada entrada contra el código y la metadata citados (eventos de los triggers, mensajes carácter a carácter, campos de error, un error por campo, formato de la clave, redondeo HALF_UP, primero gana en una carga, fórmula, etiquetas, Restrict y ausencia de `after undelete`) sin ninguna diferencia. Gates verdes: lint sin Critical/High; 166/166 tests y cobertura ≥ 90 % por clase. Sin cambios en `force-app/`, por lo que no hubo despliegue. Gate B aprobada; sin parte verificable por el propietario.
+Why: cumplimiento de la tarea 05.
+Alternatives rejected: —
+Files touched: docs/behaviour/Book__c.md, docs/behaviour/Saga__c.md, docs/behaviour/Universe__c.md

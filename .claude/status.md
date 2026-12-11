@@ -1,21 +1,21 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task: .claude/journal/004-feat-book-saga-universe/tasks/05-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 04 (`saga-universe-delete-block`) done and verified by the owner (2026-12-11): delete
-blocks on Saga (books) and Universo (books / sagas / both, one message) and «Libros»
-related lists on both pages. Gates green (166/166 tests, coverage ≥ 90 % per class),
-deployed. Phase 3 next: task 05 (documentation), the last one.
+Branch complete (2026-12-11): all five tasks done. Task 05 (documentation) wrote the
+behaviours of this branch and the recycle-bin restore limitation into
+`docs/behaviour/Book__c.md`, `Saga__c.md` and `Universe__c.md`. Gates green (166/166
+tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -78,6 +78,5 @@ deployed. Phase 3 next: task 05 (documentation), the last one.
 
 ## Next steps
 
-- Phase 3: task 05 (documentation, already carrying the rounding and one-error-per-field
-  amendments of task 01).
-- Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).
+- Owner: push `feat/book-saga-universe` and open the PR (the agent never pushes).
+- Later (owner): Lightning record pages with conditional fields for all objects.
