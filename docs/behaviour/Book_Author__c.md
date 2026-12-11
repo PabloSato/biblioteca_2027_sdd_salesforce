@@ -1,0 +1,43 @@
+# Book_Author__c — comportamientos
+
+Lo que pasa al guardar o borrar un registro de `Book_Author__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
+
+## Un autor solo una vez en cada libro
+
+- **Tipo:** unicidad
+- **Se dispara:** al crear un Libro-Autor o al cambiarle el autor, desde la interfaz o por API/cargas de datos.
+- **Hace:** impide guardar si otro Libro-Autor ya une el mismo libro con el mismo autor, sea cual sea el rol, con «Este autor ya está en este libro.» en el campo Autor. El mismo autor en libros distintos sí se permite. Cambiar solo el rol no vuelve a comprobarlo. Si una misma carga trae dos veces el mismo par libro–autor, se guarda el primero y se rechaza el siguiente.
+- **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`)
+- **Desde:** 003-feat-book-author
+
+## Rol obligatorio, «Autor» por defecto y solo valores de la lista
+
+- **Tipo:** campo obligatorio con valor por defecto (lista restringida)
+- **Se dispara:** al crear o editar un Libro-Autor, desde la interfaz o por API/cargas de datos.
+- **Hace:** si se crea sin `Role__c`, se guarda con «Autor» (`Author`), también por API. La plataforma impide guardarlo con el campo vacío o con un valor distinto de `Author`, `Illustrator` o `AuthorAndIllustrator`.
+- **Código:** `force-app/main/default/objects/Book_Author__c/fields/Role__c.field-meta.xml`
+- **Desde:** 003-feat-book-author
+
+## El libro no se puede cambiar
+
+- **Tipo:** restricción de edición (master-detail no reasignable)
+- **Se dispara:** al editar un Libro-Autor, desde la interfaz o por API/cargas de datos.
+- **Hace:** el campo `Book__c` no se puede cambiar después de crear el registro; para corregirlo hay que borrar el Libro-Autor y crearlo en el libro correcto. El autor y el rol sí se pueden cambiar.
+- **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
+- **Desde:** 003-feat-book-author
+
+## Se borra al borrar su libro (resumen)
+
+- **Tipo:** borrado en cascada (en `Book__c`)
+- **Se dispara:** al borrar el libro al que apunta el campo `Book__c`.
+- **Hace:** todos los Libro-Autor de ese libro se borran con él; los autores no cambian. Detalle en [Book__c — Al borrar el libro se borran sus Libro-Autor](Book__c.md#al-borrar-el-libro-se-borran-sus-libro-autor).
+- **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
+- **Desde:** 003-feat-book-author
+
+## Su autor no se puede borrar (resumen)
+
+- **Tipo:** restricción de borrado (en `Author__c`)
+- **Se dispara:** al intentar borrar el autor al que apunta el campo `Author__c`.
+- **Hace:** mientras al menos un Libro-Autor tenga ese autor, el autor no se puede borrar. Detalle en [Author__c — No se puede borrar si participa en algún libro](Author__c.md#no-se-puede-borrar-si-participa-en-algún-libro).
+- **Código:** `force-app/main/default/triggers/AuthorTrigger.trigger` (→ `LocationHandler`)
+- **Desde:** 003-feat-book-author
