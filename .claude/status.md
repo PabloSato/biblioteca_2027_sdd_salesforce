@@ -6,13 +6,14 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task:
+Current task: .claude/journal/004-feat-book-saga-universe/tasks/01-book-saga-rules.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next — `feat/book-saga-universe` (`004-spec.md`).
+Plan approved — Phase 3, task 01 (`book-saga-rules`) next: Book fields Saga / Nº en la
+saga / Universo / Clave única + save rules and uniqueness in `BookHandler`.
 
 ## Key decisions (durable)
 
@@ -50,6 +51,11 @@ Spec approved, Phase 2 (plan) next — `feat/book-saga-universe` (`004-spec.md`)
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
   Spanish labels — accepted by the owner, not a defect.
+- Branch 004 (owner-approved plan): no new Apex classes or triggers. `BookHandler` gains
+  `enforceSagaRules`; `SagaTrigger` adds before delete via
+  `LocationHandler.blockDeleteWithChildren` (unchanged); `UniverseTrigger` delete branch
+  extended inline. Tests go into existing `BookTriggerTest`, `SagaTriggerTest`,
+  `UniverseTriggerTest`.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
@@ -58,5 +64,5 @@ Spec approved, Phase 2 (plan) next — `feat/book-saga-universe` (`004-spec.md`)
 
 ## Next steps
 
-- Phase 2: write `004-plan.md` and the tasks from `004-spec.md`.
+- Phase 3: execute task 01, then 02, 03 and 04 (documentation).
 - Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).
