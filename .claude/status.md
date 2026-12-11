@@ -6,15 +6,17 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task: .claude/journal/004-feat-book-saga-universe/tasks/02-book-page-effective-universe.md
+Current task: .claude/journal/004-feat-book-saga-universe/tasks/03-saga-universe-delete-block.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 01 (`book-saga-rules`) done and committed: Book fields Saga / Nº en la saga /
-Universo / Clave única deployed, save rules and uniqueness in
-`BookHandler.enforceSagaRules`. Next: task 02 (`book-page-effective-universe`).
+Task 02 (`book-page-effective-universe`) done and committed: `Effective_Universe__c`
+formula, «Cómic» label, «Saga y universo» section on the Libro page, `LibraryManager`
+read permission; owner-verified in the org. **Before task 03 the owner will open a
+redefinition session:** having both «Universo» and «Universo efectivo» on the Libro page
+does not convince them. Do not start task 03 until the owner says how to proceed.
 
 ## Key decisions (durable)
 
@@ -66,12 +68,15 @@ Universo / Clave única deployed, save rules and uniqueness in
   heredoc into the journal): write journal text that names tests with Edit/Write.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
+- Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
+  (Cmd + Shift + R) before verifying — branch 004, task 02.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
 
 ## Next steps
 
-- Phase 3: execute task 02, then 03 and 04 (documentation). Task 04 must document the
+- Owner: redefinition session about «Universo» / «Universo efectivo» on Book. Then
+  Phase 3: task 03 and 04 (documentation), unless the redefinition changes the plan. Task 04 must document the
   rounding and the one-error-per-field amendment of task 01.
 - Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).

@@ -26,3 +26,31 @@ Decision: campos `Book__c.Saga__c`, `Saga_Number__c`, `Universe__c`, `Unique_Key
 Why: cumplimiento de la tarea 01.
 Alternatives rejected: —
 Files touched: force-app/main/default/objects/Book__c/fields/{Saga__c,Saga_Number__c,Universe__c,Unique_Key__c}.field-meta.xml, force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml, force-app/main/default/classes/BookHandler.cls, force-app/main/default/classes/BookTriggerTest.cls, force-app/main/default/triggers/BookTrigger.trigger
+
+### 2026-12-11 — Tarea 02: valor de `Reading_Status__c` en el script de comprobación
+
+Decision: el script anónimo de comprobación de `Effective_Universe__c` crea los libros con `Reading_Status__c = 'Pending'`, valor existente del Global Value Set `ReadingStatus`.
+Why: `Reading_Status__c` es obligatorio a nivel de campo y la tarea no indicaba valor; es solo para datos de prueba que se deshacen con rollback. Comunicado al propietario en la Gate A, que la aprobó.
+Alternatives rejected: —
+Files touched: — (script en el scratchpad, fuera del repositorio)
+
+### 2026-12-11 — Tarea 02: la caché de Lightning ocultaba los cambios
+
+Decision: tras desplegar cambios de layout o etiquetas, el propietario recarga la página forzando la recarga (Cmd + Shift + R) antes de verificar.
+Why: en la primera verificación la página de detalle de un Libro mostraba el layout y la etiqueta antiguos («Es cómic», sin la sección «Saga y universo») aunque la org ya tenía los cambios; tras la recarga forzada se veía todo bien.
+Alternatives rejected: —
+Files touched: .claude/journal/004-feat-book-saga-universe/tasks/02-book-page-effective-universe.md
+
+### 2026-12-11 — Tarea 02: comandos tal cual se anuncian
+
+Decision: el propietario añadió a `CLAUDE.md` que cada comando se lanza exactamente como se anuncia, solo en su llamada (sin `cd`, `&&`, `;`, pipes ni redirecciones), y que un despliegue `--dry-run` también necesita anuncio y aprobación.
+Why: en esta tarea el agente añadió `| tail`, `| grep` y `2>&1` a comandos aprobados y lanzó un `--dry-run` de los dos campos sin anunciarlo. No cambió nada en la org, pero los comandos no eran los aprobados.
+Alternatives rejected: —
+Files touched: CLAUDE.md
+
+### 2026-12-11 — Tarea 02 completada
+
+Decision: fórmula `Book__c.Effective_Universe__c` («Universo efectivo», HYPERLINK con `_self`) y etiqueta de `Is_Comic__c` cambiada a «Cómic», creadas por `sf-admin` sin diferencias con el encargo; sección «Saga y universo» en `Book__c-Book Layout`; lectura sin edición en `LibraryManager`. Desplegado en `biblioteca`; comprobación anónima 6/6 correcta y sin datos residuales; gates verdes (157/157 tests, cobertura ≥ 90 % por clase; lint sin Critical/High). Gate B aprobada y verificación en la org confirmada por el propietario.
+Why: cumplimiento de la tarea 02. El propietario no está convencido de mostrar a la vez «Universo» y «Universo efectivo» y lo replanteará en otra sesión antes de seguir.
+Alternatives rejected: —
+Files touched: force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml, force-app/main/default/objects/Book__c/fields/Is_Comic__c.field-meta.xml, force-app/main/default/layouts/Book__c-Book Layout.layout-meta.xml, force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml

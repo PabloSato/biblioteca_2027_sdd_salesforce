@@ -153,3 +153,16 @@ Paste the script output at Gate B. If any assertion fails, STOP and report to th
 - Showing on the Universo page the books that belong to it through their sagas.
 - Any other change to the Libro layout, to `Saga__c` or `Universe__c`.
 - `docs/behaviour/` (task 04).
+
+## Owner verification — feedback
+
+- 2026-12-11 (round 1): **NOT OK.** On the Libro detail page (record «Demo2») only the
+  «Información» section shows; no «Saga y universo» section, and the checkbox still reads
+  «Es cómic». The new-record form DOES show Saga and Universo. Screenshot:
+  `Captura de pantalla 2026-12-11 a las 13.06.30.png` (project root, not committed).
+  Task reopened; cause not yet diagnosed.
+- 2026-12-11 (round 2): **OK.** Cause of round 1 was the Lightning browser cache: after a
+  hard reload (Cmd + Shift + R) the page shows the «Saga y universo» section and the
+  «Cómic» label as specified. The owner confirmed the task. The owner is not convinced by
+  having both «Universo» and «Universo efectivo» on the page and will redefine it in a new
+  session; that is outside this task.

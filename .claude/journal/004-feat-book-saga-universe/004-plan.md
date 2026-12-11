@@ -11,6 +11,6 @@ Status: In progress
      and status.md carries On review. -->
 
 - [x] 01 — book-saga-rules → tasks/01-book-saga-rules.md
-- [ ] 02 — book-page-effective-universe → tasks/02-book-page-effective-universe.md <!-- depends on: 01 -->
+- [x] 02 — book-page-effective-universe → tasks/02-book-page-effective-universe.md <!-- depends on: 01 -->
 - [ ] 03 — saga-universe-delete-block → tasks/03-saga-universe-delete-block.md <!-- depends on: 01 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- always last; always present; depends on: 01, 02, 03 -->
