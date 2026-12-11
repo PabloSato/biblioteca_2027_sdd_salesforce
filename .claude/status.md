@@ -6,15 +6,16 @@ Status: In progress
 Date: 2026-12-11
 Branch: feat/book-saga-universe
 Journal: .claude/journal/004-feat-book-saga-universe/
-Current task: .claude/journal/004-feat-book-saga-universe/tasks/04-saga-universe-delete-block.md
+Current task: .claude/journal/004-feat-book-saga-universe/tasks/05-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 03 (`book-universe-labels`) done and verified by the owner (2026-12-11):
-`Book__c.Universe__c` → «Universo propio» (+ help text), `Book__c.Effective_Universe__c` →
-«Universo». Phase 3 next: task 04 (delete blocks + related lists), then 05 (documentation).
+Task 04 (`saga-universe-delete-block`) done and verified by the owner (2026-12-11): delete
+blocks on Saga (books) and Universo (books / sagas / both, one message) and «Libros»
+related lists on both pages. Gates green (166/166 tests, coverage ≥ 90 % per class),
+deployed. Phase 3 next: task 05 (documentation), the last one.
 
 ## Key decisions (durable)
 
@@ -77,7 +78,6 @@ Task 03 (`book-universe-labels`) done and verified by the owner (2026-12-11):
 
 ## Next steps
 
-- Phase 3: task 04 (delete blocks + related lists), then 05
-  (documentation, already carrying the rounding and one-error-per-field amendments of
-  task 01).
+- Phase 3: task 05 (documentation, already carrying the rounding and one-error-per-field
+  amendments of task 01).
 - Owner: push `feat/book-author` and open the PR if not done yet (the agent never pushes).

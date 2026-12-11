@@ -68,3 +68,10 @@ Decision: `Book__c.Universe__c` pasa a «Universo propio» con `inlineHelpText` 
 Why: cumplimiento de la tarea 03, a raíz de la replanificación: «Universo» y «Universo efectivo» juntos confundían.
 Alternatives rejected: —
 Files touched: force-app/main/default/objects/Book__c/fields/Universe__c.field-meta.xml, force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml
+
+### 2026-12-11 — Tarea 04 completada
+
+Decision: `SagaTrigger` añade `before delete` y reutiliza `LocationHandler.blockDeleteWithChildren` sin cambios (mensaje de saga con libros). `UniverseTrigger`, en su rama de borrado, consulta además `Book__c.Universe__c` (`WITH USER_MODE`) y lanza como máximo un `addError` por universo: sagas y libros → mensaje combinado; solo sagas → mensaje anterior; solo libros → mensaje de libros. Un libro que llega al universo por su saga no cuenta aparte (lo cubre el bloqueo por sagas). Listas relacionadas «Libros» en `Saga__c-Saga Layout` (Nº en la saga, Título, Estado de lectura; orden por Nº en la saga asc.) y en `Universe__c-Universe Layout` (Título, Estado de lectura; orden por Título asc.), tras «Sagas». Tests nuevos escritos por `test-writer` (4 en `SagaTriggerTest`, 5 en `UniverseTriggerTest`); rojo previo: 5 fallos en aserciones (4 con `DELETE_FAILED`, 1 con el mensaje de sagas en vez del combinado). Ningún test ve `DELETE_FAILED` tras la implementación. `LocationHandler` y `RecordNameUniqueness` sin cambios. Gates verdes: lint sin Critical/High; 166/166 tests y cobertura ≥ 90 % por clase. Desplegado en `biblioteca` (Deploy ID `0Affj00000dTugHCAS`). Gate B aprobada y verificación en la org confirmada por el propietario.
+Why: cumplimiento de la tarea 04.
+Alternatives rejected: —
+Files touched: force-app/main/default/triggers/SagaTrigger.trigger, force-app/main/default/triggers/UniverseTrigger.trigger, force-app/main/default/classes/SagaTriggerTest.cls, force-app/main/default/classes/UniverseTriggerTest.cls, force-app/main/default/layouts/Saga__c-Saga Layout.layout-meta.xml, force-app/main/default/layouts/Universe__c-Universe Layout.layout-meta.xml
