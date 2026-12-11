@@ -1,20 +1,19 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-10
-Branch: feat/location-hierarchy
-Journal: .claude/journal/002-feat-location-hierarchy/
+Date: 2026-12-11
+Branch: feat/book-author
+Journal: .claude/journal/003-feat-book-author/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch complete — all 5 tasks done (01 `House__c`, 02 `Room__c` + `LocationHandler`,
-03 `Bookcase__c`, 04 `Shelf__c`, 05 documentation). The owner pushes and opens the PR.
-Location hierarchy Casa → Habitación → Estantería → Balda.
+Spec approved, Phase 2 (plan) next — Libro (`Book__c`), Autor (`Author__c`), Libro-Autor
+(`Book_Author__c`); spec in `003-spec.md`.
 
 ## Key decisions (durable)
 
@@ -23,37 +22,37 @@ Location hierarchy Casa → Habitación → Estantería → Balda.
 
 - Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,
   `ReadingStatus`) — so future `Book__c` / `Edition__c` fields reuse them.
-- Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule.
+- Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
+  (also written into `.claude/agents/sf-admin.md` in this branch).
+- Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
+  owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
-  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (Phase 2).
+  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
 - User-facing messages are custom, in Spanish, non-technical — owner rule.
 - Metadata: use `sf` generators when they run non-interactively (apex class/trigger, tab);
   otherwise hand-write the XML at its standard path/name and validate by deploy — owner
-  decision (Phase 2), because sobject/field generators are interactive.
-- Approved Apex names: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
-  `UniverseTrigger`, `SagaTrigger` (+ `…Test` each). No other classes without asking.
+  decision, because sobject/field generators are interactive.
+- Approved Apex names so far: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
+  `UniverseTrigger`, `SagaTrigger`, `HouseTrigger`, `RoomTrigger`, `BookcaseTrigger`,
+  `ShelfTrigger`, `LocationHandler` (+ `…Test` each). No other classes without asking.
 - The owner talks in Spanish (castellano) in chat.
-- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails) —
-  omit it for `Saga__c` / `Universe__c` too (owner decision, task 02).
+- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
-  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name` (owner decision, task 02).
-- Tab icon for books: `Custom55: Books` (`--icon 55`); universes: `Custom68: Globe`;
-  sagas: `Custom8: Diamond` (owner's choice in replan, replaces `Custom67: Gears`).
-  Icon names live in the `sf` plugin source (`plugin-sobject/.../schema/generate/tab.js`).
-- `sf schema generate tab --directory` must end in `/tabs`.
+  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name`.
+- `sf schema generate tab --directory` must end in `/tabs`; tab icon names live in the `sf`
+  plugin source (`plugin-sobject/.../schema/generate/tab.js`).
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
-  Spanish labels ("New Colección") — accepted by the owner, not a defect.
-- `LocationHandler` (exists since task 02) signatures are fixed by the plan (tasks 03–04 reuse them): `enforceUniqueNameInParent`,
-  `blockDeleteWithChildren`. No `fieldPermissions` on required lookups (owner-approved).
+  Spanish labels — accepted by the owner, not a defect.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
-  `<Name>__gvs ... not found in the local project` are harmless (real API name has no
-  suffix).
+  `<Name>__gvs ... not found in the local project` are harmless.
 
 ## Next steps
 
-- Owner: push `feat/location-hierarchy` and open the PR. Nothing left to execute.
-- No custom Lightning app: the owner dropped it again in the replan (stays out of scope).
+- Phase 2: write `003-plan.md` and tasks. Task 01 = sf-admin creates only `Author__c`
+  (owner reviews); see spec § Constraints. Last task = documentation.
+- New Apex class/trigger names must be approved by the owner in Phase 2.
+- `feat/location-hierarchy` was complete; the owner pushes it / it is merged into `develop`.
