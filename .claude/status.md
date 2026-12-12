@@ -6,15 +6,15 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/06-book-author-unique-key.md
+Current task: .claude/journal/005-feat-book-edition/tasks/07-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01–05 done and owner-verified (task 05: `BookTrigger` before delete blocks books with
-editions via `LocationHandler.blockDeleteWithChildren`; Deploy ID 0Affj00000df1mTCAQ).
-Next: task 06 (book-author-unique-key), which has its own expected-red table.
+Tasks 01–06 done and owner-verified (task 06: `Book_Author__c.Unique_Key__c` filled by
+`BookAuthorHandler` as `Book__c|Author__c`, existing link backfilled; Deploy ID
+0Affj00000df5uvCAA). Next: task 07 (documentation, last task of the branch).
 
 ## Key decisions (durable)
 

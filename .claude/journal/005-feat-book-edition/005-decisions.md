@@ -218,3 +218,24 @@ Why: se cumplen la Definition of done y la verificación del dueño. No se invoc
 Alternatives rejected: —
 Files touched: `force-app/main/default/triggers/BookTrigger.trigger` y los 5 tests nuevos de
 `BookTriggerTest` (del primer intento, sin cambios en esta sesión).
+
+### 2026-12-12 — Tarea 06 cerrada
+
+Decision: `Book_Author__c.Unique_Key__c` («Clave única», Text 100, Unique, case sensitive)
+se crea idéntico al de `Room__c` y `LibraryManager` lo recibe en solo lectura.
+`BookAuthorHandler.enforceOneLinkPerAuthorAndBook` rellena la clave `Book__c|Author__c` en
+todos los registros al principio (siempre sobrescribe; `null` si falta alguno de los dos);
+el resto de la clase y `BookAuthorTrigger` no cambian. El rojo fue el de la tabla: los 4
+tests nuevos fallaron en aserción y ninguno pasó antes de implementar. Tras implementar:
+211/211 en verde, cobertura ≥ 90 % por clase, lint sin Critical ni High, desplegado en
+`biblioteca` (Deploy ID 0Affj00000df5uvCAA). Backfill: 0 pares duplicados antes, 1 enlace
+sin clave (`LA-0000`) actualizado, 0 sin clave después, clave de muestra correcta. Gate B
+aprobada y verificación en el org confirmada por el dueño.
+Why: se cumplen la Definition of done y la verificación del dueño. La consulta de
+duplicados contra la base de datos se queda con la query por pares (decisión de Fase 2), por
+lo que sigue funcionando con enlaces guardados antes del backfill.
+Alternatives rejected: —
+Files touched: `force-app/main/default/objects/Book_Author__c/fields/Unique_Key__c.field-meta.xml`,
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`,
+`force-app/main/default/classes/BookAuthorHandler.cls`, 4 tests nuevos y el helper
+`storedKey(Id)` en `BookAuthorTriggerTest`.

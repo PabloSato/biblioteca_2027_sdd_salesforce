@@ -15,5 +15,5 @@ Status: In progress
 - [x] 03 — collection-delete-block → tasks/03-collection-delete-block.md <!-- depends on: 02 -->
 - [x] 04 — book-edition-object → tasks/04-book-edition-object.md <!-- depends on: 02 -->
 - [x] 05 — book-delete-block → tasks/05-book-delete-block.md <!-- depends on: 04 -->
-- [ ] 06 — book-author-unique-key → tasks/06-book-author-unique-key.md
+- [x] 06 — book-author-unique-key → tasks/06-book-author-unique-key.md
 - [ ] 07 — documentation → tasks/07-documentation.md <!-- always last; always present; depends on: 01–06 -->
