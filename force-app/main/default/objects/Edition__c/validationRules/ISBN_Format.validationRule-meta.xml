@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ISBN_Format</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >AND(NOT(ISBLANK(ISBN__c)), NOT(REGEX(ISBN__c, "([0-9]{9}[0-9X])|([0-9]{13})")))</errorConditionFormula>
+    <errorDisplayField>ISBN__c</errorDisplayField>
+    <errorMessage
+  >El ISBN debe tener 10 caracteres (9 dígitos y un dígito o una X al final) o 13 dígitos, sin guiones ni espacios.</errorMessage>
+</ValidationRule>

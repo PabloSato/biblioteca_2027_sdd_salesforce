@@ -1,0 +1,43 @@
+# Book_Edition__c — comportamientos
+
+Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
+
+## Un libro solo una vez en cada edición
+
+- **Tipo:** unicidad
+- **Se dispara:** al crear un Libro-Edición o al cambiarle el libro, desde la interfaz o por API/cargas de datos.
+- **Hace:** impide guardar si otro Libro-Edición de la misma edición ya tiene ese libro, con «Este libro ya está en esta edición.» en el campo Libro. El mismo libro en ediciones distintas sí se permite. Si una misma carga trae dos veces el mismo par edición–libro, se guarda el primero y se rechaza el siguiente. Para comprobarlo, en cada guardado el sistema rellena el campo interno `Unique_Key__c` (Clave única) con el Id de la edición, `|` y el Id del libro (18 caracteres cada uno); cualquier valor escrito a mano o cargado por API se sobrescribe. La marca de único de `Unique_Key__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`); `force-app/main/default/objects/Book_Edition__c/fields/Unique_Key__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## La edición no se puede cambiar
+
+- **Tipo:** restricción de edición (master-detail no reasignable)
+- **Se dispara:** al editar un Libro-Edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** el campo `Edition__c` no se puede cambiar después de crear el registro; para corregirlo hay que borrar el Libro-Edición y crearlo en la edición correcta. El libro sí se puede cambiar (vuelve a comprobar que no esté ya en la edición).
+- **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Se borra al borrar su edición (resumen)
+
+- **Tipo:** borrado en cascada (en `Edition__c`)
+- **Se dispara:** al borrar la edición a la que apunta el campo `Edition__c`.
+- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no cambian. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición).
+- **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Su libro no se puede borrar (resumen)
+
+- **Tipo:** restricción de borrado (en `Book__c`)
+- **Se dispara:** al intentar borrar el libro al que apunta el campo `Book__c`.
+- **Hace:** mientras al menos un Libro-Edición tenga ese libro, el libro no se puede borrar. Detalle en [Book__c — No se puede borrar si tiene ediciones](Book__c.md#no-se-puede-borrar-si-tiene-ediciones).
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `LocationHandler`)
+- **Desde:** 005-feat-book-edition
+
+## Limitación conocida: restaurar un Libro-Edición desde la papelera
+
+- **Tipo:** limitación conocida
+- **Se dispara:** al restaurar un Libro-Edición desde la papelera.
+- **Hace:** la regla «un libro solo una vez en cada edición» se comprueba al crear y al editar, no al restaurar. Si al restaurar un Libro-Edición su edición ya tiene ese libro, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio.
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Book_Edition__c/fields/Unique_Key__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition

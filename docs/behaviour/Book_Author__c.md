@@ -6,9 +6,9 @@ Lo que pasa al guardar o borrar un registro de `Book_Author__c` y no se ve en el
 
 - **Tipo:** unicidad
 - **Se dispara:** al crear un Libro-Autor o al cambiarle el autor, desde la interfaz o por API/cargas de datos.
-- **Hace:** impide guardar si otro Libro-Autor ya une el mismo libro con el mismo autor, sea cual sea el rol, con «Este autor ya está en este libro.» en el campo Autor. El mismo autor en libros distintos sí se permite. Cambiar solo el rol no vuelve a comprobarlo. Si una misma carga trae dos veces el mismo par libro–autor, se guarda el primero y se rechaza el siguiente.
-- **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`)
-- **Desde:** 003-feat-book-author
+- **Hace:** impide guardar si otro Libro-Autor ya une el mismo libro con el mismo autor, sea cual sea el rol, con «Este autor ya está en este libro.» en el campo Autor. El mismo autor en libros distintos sí se permite. Cambiar solo el rol no vuelve a comprobarlo. Si una misma carga trae dos veces el mismo par libro–autor, se guarda el primero y se rechaza el siguiente. En cada guardado el sistema rellena el campo interno `Unique_Key__c` (Clave única) con el Id del libro, `|` y el Id del autor (18 caracteres cada uno); cualquier valor escrito a mano o cargado por API se sobrescribe. La marca de único de `Unique_Key__c` es solo una red de seguridad. Los Libro-Autor que ya existían se rellenaron con una actualización puntual.
+- **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`); `force-app/main/default/objects/Book_Author__c/fields/Unique_Key__c.field-meta.xml`
+- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition
 
 ## Rol obligatorio, «Autor» por defecto y solo valores de la lista
 
@@ -30,9 +30,9 @@ Lo que pasa al guardar o borrar un registro de `Book_Author__c` y no se ve en el
 
 - **Tipo:** borrado en cascada (en `Book__c`)
 - **Se dispara:** al borrar el libro al que apunta el campo `Book__c`.
-- **Hace:** todos los Libro-Autor de ese libro se borran con él; los autores no cambian. Detalle en [Book__c — Al borrar el libro se borran sus Libro-Autor](Book__c.md#al-borrar-el-libro-se-borran-sus-libro-autor).
+- **Hace:** todos los Libro-Autor de ese libro se borran con él; los autores no cambian. Detalle en [Book__c — Al borrar el libro se borran sus Libro-Autor](Book__c.md#al-borrar-el-libro-se-borran-sus-libro-autor). Si el libro tiene algún Libro-Edición, el libro no se puede borrar y sus Libro-Autor se quedan (ver [Book__c — No se puede borrar si tiene ediciones](Book__c.md#no-se-puede-borrar-si-tiene-ediciones)).
 - **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
-- **Desde:** 003-feat-book-author
+- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition
 
 ## Su autor no se puede borrar (resumen)
 

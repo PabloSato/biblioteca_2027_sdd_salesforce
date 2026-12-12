@@ -3,19 +3,18 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-11
-Branch: feat/book-saga-universe
-Journal: .claude/journal/004-feat-book-saga-universe/
+Date: 2026-12-12
+Branch: feat/book-edition
+Journal: .claude/journal/005-feat-book-edition/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch complete (2026-12-11): all five tasks done. Task 05 (documentation) wrote the
-behaviours of this branch and the recycle-bin restore limitation into
-`docs/behaviour/Book__c.md`, `Saga__c.md` and `Universe__c.md`. Gates green (166/166
-tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes and opens the PR.
+Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the branch in
+`docs/behaviour/`: new `Edition__c.md` and `Book_Edition__c.md`, updated `Book__c.md`,
+`Collection__c.md` and `Book_Author__c.md`). Owner: push and open the PR.
 
 ## Key decisions (durable)
 
@@ -76,7 +75,38 @@ tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes a
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
 
+- Branch 005 (owner, Phase 2): `default.jpeg` is really a PNG → `Default_Cover.png`,
+  `image/png`. Validation rule names on `Edition__c`: `ISBN_Format`,
+  `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
+  `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
+  duplicates; it only adds the `Unique_Key__c` computation.
+- Branch 005 re-plan (owner, 2026-12-12): `LibraryManager` object/field permissions go
+  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab. Reason:
+  tests failed with «fields being inaccessible» on new optional fields (hypothesis, not yet
+  confirmed). Detail in `005-decisions.md`.
+- Confirmed in task 02: object/field permissions in `LibraryManager` before the tests fix
+  «fields being inaccessible» / `tmpVar…` on new optional fields — keep that order.
+- Platform already trims leading/trailing spaces of `Name` on DML: a «name is trimmed»
+  test is green before any handler; list it as «expected to pass at red» in plans.
+- Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
+- Approved Apex names branch 005: `EditionTrigger`, `EditionHandler`, `EditionTriggerTest`.
+- `CollectionTrigger` has `before delete` → `LocationHandler.blockDeleteWithChildren` on
+  `Edition__c.Collection__c` (task 03).
+- A test that does the "remove children, then delete" path is green before any handler
+  (Restrict already allows it): list it as «expected to pass at red» — task 03.
+- Approved Apex names (task 04): `BookEditionTrigger`, `BookEditionHandler`,
+  `BookEditionTriggerTest`. `Book_Edition__c` auto number `LE-{0000}` with
+  `startingNumber` 1 deploys fine.
+- «fields being inaccessible» also appears when an update writes a non-reparentable
+  master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
+  — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
+  not writeable».
+
+- Every task with tests carries an expected-red table (red on assertion / expected to
+  pass, and why); decisions that change a pending task are applied to its file in the same
+  commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
+
 ## Next steps
 
-- Owner: push `feat/book-saga-universe` and open the PR (the agent never pushes).
+- Owner: push `feat/book-edition` and open the PR (the agent never pushes).
 - Later (owner): Lightning record pages with conditional fields for all objects.

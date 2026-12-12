@@ -1,0 +1,75 @@
+# Edition__c — comportamientos
+
+Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
+
+## Nombre obligatorio y sin espacios en los extremos
+
+- **Tipo:** trigger (before insert/update)
+- **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** quita los espacios del principio y del final de `Name` (Nombre) antes de guardar. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre. No comprueba que el nombre sea único: dos ediciones pueden llamarse igual.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`)
+- **Desde:** 005-feat-book-edition
+
+## Formato del ISBN
+
+- **Tipo:** validación (`ISBN_Format`)
+- **Se dispara:** al crear o editar una edición con ISBN, desde la interfaz o por API/cargas de datos.
+- **Hace:** si `ISBN__c` tiene valor, solo admite 10 caracteres (9 dígitos y un dígito o una `X` mayúscula al final) o 13 dígitos, sin guiones ni espacios; si no, impide guardar con «El ISBN debe tener 10 caracteres (9 dígitos y un dígito o una X al final) o 13 dígitos, sin guiones ni espacios.» en el campo ISBN. No comprueba el dígito de control. Una `x` minúscula da este error y no se convierte. El sistema nunca modifica el ISBN escrito. Una edición sin ISBN se guarda.
+- **Código:** `force-app/main/default/objects/Edition__c/validationRules/ISBN_Format.validationRule-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## ISBN único
+
+- **Tipo:** unicidad
+- **Se dispara:** al crear una edición o al cambiarle el ISBN, desde la interfaz o por API/cargas de datos.
+- **Hace:** impide guardar si otra edición ya tiene el mismo ISBN, con «Ya existe una edición con ese ISBN.» en el campo ISBN. Editar otros campos no lo vuelve a comprobar. Las ediciones sin ISBN no se comparan con nada: puede haber varias. Solo se comprueba un ISBN bien formado: uno mal formado da solo el error de formato, porque Salesforce solo conserva un error por campo. Si una misma carga trae dos ediciones con el mismo ISBN, se guarda la primera y se rechaza la siguiente. La marca de único de `ISBN__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`); `force-app/main/default/objects/Edition__c/fields/ISBN__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Páginas obligatorias y número entero mayor que 0
+
+- **Tipo:** campo obligatorio y validación (`Pages_Positive_Integer`)
+- **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** la plataforma impide guardar sin `Pages__c` (Páginas), también por API. Si vale 0, es negativo o tiene decimales (estos solo pueden llegar por API), impide guardar con «Las páginas deben ser un número entero mayor que 0.» en el campo Páginas. El sistema no redondea nada.
+- **Código:** `force-app/main/default/objects/Edition__c/fields/Pages__c.field-meta.xml`; `force-app/main/default/objects/Edition__c/validationRules/Pages_Positive_Integer.validationRule-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Tipo de edición obligatorio e Idiomas «Español» por defecto
+
+- **Tipo:** campo obligatorio y valor por defecto
+- **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** la plataforma impide guardar sin `Edition_Type__c` (Tipo de edición), que no tiene valor por defecto. Si se crea una edición sin `Languages__c` (Idiomas), se guarda con «Español» (`Spanish`), el valor por defecto del global value set `Language`, también por API.
+- **Código:** `force-app/main/default/objects/Edition__c/fields/Edition_Type__c.field-meta.xml`; `force-app/main/default/objects/Edition__c/fields/Languages__c.field-meta.xml`; `force-app/main/default/globalValueSets/Language.globalValueSet-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Nº en la colección: solo con colección y número entero mayor que 0
+
+- **Tipo:** validación (`Collection_Number_Requires_Collection`, `Collection_Number_Positive_Integer`)
+- **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** sin colección (`Collection__c`), `Collection_Number__c` (Nº en la colección) tiene que estar vacío: si no, impide guardar con «El nº en la colección solo se puede indicar si la edición pertenece a una colección.». Con colección es opcional; si tiene valor y vale 0, es negativo o tiene decimales (estos solo por API), impide guardar con «El nº en la colección debe ser un número entero mayor que 0.». Las dos reglas nunca coinciden; ambos errores salen en el campo Nº en la colección. No es único y admite saltos (1, 2, 7). El sistema no redondea nada.
+- **Código:** `force-app/main/default/objects/Edition__c/validationRules/Collection_Number_Requires_Collection.validationRule-meta.xml`; `force-app/main/default/objects/Edition__c/validationRules/Collection_Number_Positive_Integer.validationRule-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Al borrar la edición se borran sus Libro-Edición
+
+- **Tipo:** borrado en cascada (master-detail)
+- **Se dispara:** al borrar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** una edición se puede borrar siempre; se borran con ella todos los registros de `Book_Edition__c` cuyo campo `Edition__c` apunta a ella. Los libros (`Book__c`) no cambian.
+- **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
+
+## Su colección no se puede borrar (resumen)
+
+- **Tipo:** restricción de borrado (en `Collection__c`)
+- **Se dispara:** al intentar borrar la colección a la que apunta el campo `Collection__c` de la edición.
+- **Hace:** mientras al menos una edición tenga esa colección, la colección no se puede borrar. Detalle en [Collection__c — No se puede borrar si tiene ediciones](Collection__c.md#no-se-puede-borrar-si-tiene-ediciones).
+- **Código:** `force-app/main/default/triggers/CollectionTrigger.trigger` (→ `LocationHandler`)
+- **Desde:** 005-feat-book-edition
+
+## Limitación conocida: restaurar una edición desde la papelera
+
+- **Tipo:** limitación conocida
+- **Se dispara:** al restaurar una edición desde la papelera.
+- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Edition__c/fields/ISBN__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition

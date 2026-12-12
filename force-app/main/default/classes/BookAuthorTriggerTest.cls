@@ -451,4 +451,119 @@ private with sharing class BookAuthorTriggerTest {
       'El índice 0 debe haberse guardado'
     );
   }
+
+  private static String storedKey(Id recordId) {
+    return [
+      SELECT Unique_Key__c
+      FROM Book_Author__c
+      WHERE Id = :recordId
+      LIMIT 1
+    ]
+    .Unique_Key__c;
+  }
+
+  @IsTest
+  static void uniqueKeyIsBookPipeAuthor() {
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+
+    Test.startTest();
+    Book_Author__c link = newLink(book.Id, author.Id, null);
+    Test.stopTest();
+
+    String expected = String.valueOf(book.Id) + '|' + String.valueOf(author.Id);
+    String actual = storedKey(link.Id);
+    Assert.areEqual(
+      expected,
+      actual,
+      'La clave debe ser Id del libro | Id del autor'
+    );
+    Assert.areEqual(37, actual.length(), 'Dos Ids de 18 caracteres y un |');
+  }
+
+  @IsTest
+  static void manualUniqueKeyIsOverwritten() {
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    String expected = String.valueOf(book.Id) + '|' + String.valueOf(author.Id);
+
+    Test.startTest();
+    Book_Author__c link = new Book_Author__c(
+      Book__c = book.Id,
+      Author__c = author.Id,
+      Unique_Key__c = 'manual'
+    );
+    insert link;
+    String afterInsert = storedKey(link.Id);
+    update new Book_Author__c(Id = link.Id, Unique_Key__c = 'otro');
+    String afterUpdate = storedKey(link.Id);
+    Test.stopTest();
+
+    Assert.areEqual(
+      expected,
+      afterInsert,
+      'El valor manual del alta debe sustituirse por la clave calculada'
+    );
+    Assert.areEqual(
+      expected,
+      afterUpdate,
+      'El valor manual de la edición debe sustituirse por la clave calculada'
+    );
+  }
+
+  @IsTest
+  static void uniqueKeyRecomputedWhenAuthorChanges() {
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    Book_Author__c link = newLink(book.Id, first.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryUpdate(
+      new Book_Author__c(Id = link.Id, Author__c = second.Id)
+    );
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.areEqual(
+      String.valueOf(book.Id) + '|' + String.valueOf(second.Id),
+      storedKey(link.Id),
+      'La clave debe recalcularse con el nuevo autor'
+    );
+  }
+
+  @IsTest
+  static void bulkUniqueKeysAreSet() {
+    Book__c book = newBook('Libro');
+    List<Author__c> authors = new List<Author__c>();
+    for (Integer i = 0; i < 200; i++) {
+      authors.add(new Author__c(Name = 'Autor ' + i));
+    }
+    insert authors;
+    List<Book_Author__c> links = new List<Book_Author__c>();
+    for (Author__c author : authors) {
+      links.add(new Book_Author__c(Book__c = book.Id, Author__c = author.Id));
+    }
+
+    Test.startTest();
+    insert links;
+    Test.stopTest();
+
+    Map<Id, Book_Author__c> stored = new Map<Id, Book_Author__c>(
+      [
+        SELECT Author__c, Unique_Key__c
+        FROM Book_Author__c
+        WHERE Book__c = :book.Id
+        LIMIT 1000
+      ]
+    );
+    Assert.areEqual(200, stored.size(), 'Deben existir los 200 vínculos');
+    for (Book_Author__c link : links) {
+      Assert.areEqual(
+        String.valueOf(book.Id) + '|' + String.valueOf(link.Author__c),
+        stored.get(link.Id).Unique_Key__c,
+        'Cada clave debe ser libro|autor'
+      );
+    }
+  }
 }

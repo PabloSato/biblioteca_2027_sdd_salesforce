@@ -17,3 +17,11 @@ Lo que pasa al guardar o borrar un registro de `Collection__c` y no se ve en el 
 - **Hace:** impide guardar si otra colección ya tiene el mismo nombre, con «Ya existe una colección con ese nombre.» en el campo Nombre. Al comparar no cuentan mayúsculas ni acentos (la `ñ` sí es distinta de la `n`; la `ç` equivale a `c`) ni los espacios de los extremos; los espacios interiores sí cuentan. Solo compara con otras colecciones: una saga o un universo pueden llamarse igual. Si una misma carga trae dos nombres iguales, se guarda el primero y se rechaza el siguiente.
 - **Código:** `force-app/main/default/triggers/CollectionTrigger.trigger` (→ `RecordNameUniqueness`)
 - **Desde:** 001-feat-catalog-base-objects
+
+## No se puede borrar si tiene ediciones
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al intentar borrar una colección, desde la interfaz o por API/cargas de datos.
+- **Hace:** si al menos una edición (`Edition__c`) tiene en `Collection__c` esta colección, impide borrarla con «No se puede borrar esta colección porque tiene ediciones. Quítale las ediciones o asígnalas a otra colección antes de borrarla.», como error del registro (no de un campo). Una colección sin ediciones se borra con normalidad. La restricción de borrado del campo `Edition__c.Collection__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/CollectionTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Edition__c/fields/Collection__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition

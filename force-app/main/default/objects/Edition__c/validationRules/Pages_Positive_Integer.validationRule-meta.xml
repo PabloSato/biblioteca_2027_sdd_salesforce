@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Pages_Positive_Integer</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >AND(NOT(ISBLANK(Pages__c)), OR(Pages__c &lt;= 0, Pages__c &lt;&gt; FLOOR(Pages__c)))</errorConditionFormula>
+    <errorDisplayField>Pages__c</errorDisplayField>
+    <errorMessage
+  >Las páginas deben ser un número entero mayor que 0.</errorMessage>
+</ValidationRule>

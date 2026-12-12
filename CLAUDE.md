@@ -70,8 +70,15 @@ Read `NNN-spec.md`. Break it into ordered work orders:
 - **Every task with new or changed Apex logic assigns its tests to `test-writer`.** The task
   states what it needs: the acceptance criteria, the API names involved and, if a test must
   call a class directly, the signatures of a stub that the executor creates before the tests.
-  Within the task, the order is: metadata → stub (if any) → tests by `test-writer` →
-  implementation.
+  Within the task, the order is: metadata (including the `LibraryManager` object and field
+  permissions for every new object and optional field the tests write or query) → stub (if
+  any) → tests by `test-writer` → implementation. A `tabSettings` entry goes with its tab,
+  not before it: a permission set that points to a missing tab fails the deploy.
+- **Every task with tests states the expected red per test**, in a table: red on assertion
+  or expected to pass, and why, answering "without the new code, what does the platform
+  already do?". Typical "expected to pass": a delete after removing the children (Restrict
+  allows it), `Name` trimming (the platform trims it). Check the decisions log for known
+  cases before writing the table.
 - The **last task is always `NN-documentation`**, even if there turns out to be nothing to
   document. It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create
   or update and the exact entries to write (structure in
@@ -135,7 +142,9 @@ Otherwise:
 7. **When fully done** (Gate B approved AND owner-verified if it was required):
    a. Tick the task `[ ]` → `[x]` in `NNN-plan.md`.
    b. Append every decision made to `NNN-decisions.md` — append-only; never rewrite past
-   entries.
+   entries. If a decision changes how a pending task must be executed (for example, it
+   reclassifies an expected red), fix that pending task file in the same commit, or stop
+   and ask the owner. A lesson only written in the log or in `status.md` is not applied.
    c. Update `.claude/status.md` to point to the next task (or mark the branch `Complete`
    if none remain).
    d. Commit per `.claude/instructions/git.md`, e.g.

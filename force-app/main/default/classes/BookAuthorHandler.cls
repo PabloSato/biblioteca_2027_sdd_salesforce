@@ -11,6 +11,13 @@ public with sharing class BookAuthorHandler {
     List<Book_Author__c> newRecords,
     Map<Id, Book_Author__c> oldMap
   ) {
+    for (Book_Author__c record : newRecords) {
+      record.Unique_Key__c = (record.Book__c == null ||
+        record.Author__c == null)
+        ? null
+        : pairKey(record);
+    }
+
     List<Book_Author__c> checked = new List<Book_Author__c>();
     for (Book_Author__c record : newRecords) {
       if (record.Book__c == null || record.Author__c == null) {

@@ -319,4 +319,159 @@ private class CollectionTriggerTest {
       'El índice 10 debe haberse guardado'
     );
   }
+
+  private static final String DELETE_MESSAGE = 'No se puede borrar esta colección porque tiene ediciones. Quítale las ediciones o asígnalas a otra colección antes de borrarla.';
+
+  private static Edition__c buildEdition(String name, Id collectionId) {
+    return new Edition__c(
+      Name = name,
+      Pages__c = 300,
+      Edition_Type__c = 'Pocket',
+      Collection__c = collectionId
+    );
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(
+      result.isSuccess(),
+      'Se esperaba rechazo al borrar la colección con ediciones'
+    );
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'El código debe ser FIELD_CUSTOM_VALIDATION_EXCEPTION, no DELETE_FAILED'
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser a nivel de registro, sin campo'
+    );
+    Assert.areEqual(
+      DELETE_MESSAGE,
+      error.getMessage(),
+      'Mensaje de error inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteCollectionWithEditionIsBlocked() {
+    Collection__c collection = insertOne('Austral');
+    insert buildEdition('Rayuela', collection.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Collection__c>{ collection },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection.Id],
+      'La colección debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Collection__c = :collection.Id],
+      'La edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteCollectionWithoutEditionsSucceeds() {
+    Collection__c collection = insertOne('Contemporánea');
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Collection__c>{ collection },
+      false
+    )[0];
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar correctamente: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection.Id],
+      'La colección debe haberse borrado'
+    );
+  }
+
+  @IsTest
+  static void deleteCollectionSucceedsAfterRemovingEditions() {
+    Collection__c collection = insertOne('Austral');
+    Edition__c edition = buildEdition('Rayuela', collection.Id);
+    edition.Collection_Number__c = 3;
+    insert edition;
+
+    edition.Collection__c = null;
+    edition.Collection_Number__c = null;
+    update edition;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Collection__c>{ collection },
+      false
+    )[0];
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar correctamente: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection.Id],
+      'La colección debe haberse borrado'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'La edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyCollectionsWithEditions() {
+    List<Collection__c> collections = buildDistinct(200);
+    insert collections;
+    List<Edition__c> editions = new List<Edition__c>();
+    for (Integer i = 0; i < collections.size(); i += 2) {
+      editions.add(buildEdition('Edición ' + i, collections[i].Id));
+    }
+    insert editions;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(collections, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'El índice ' + i + ' debe borrarse: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Collection__c],
+      'Deben quedar 100 colecciones'
+    );
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Edition__c WHERE Collection__c != NULL],
+      'Las 100 ediciones deben seguir existiendo'
+    );
+  }
 }
