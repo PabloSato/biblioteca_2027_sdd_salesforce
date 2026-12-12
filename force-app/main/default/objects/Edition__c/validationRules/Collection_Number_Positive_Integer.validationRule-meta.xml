@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Collection_Number_Positive_Integer</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >AND(NOT(ISBLANK(Collection__c)), NOT(ISBLANK(Collection_Number__c)), OR(Collection_Number__c &lt;= 0, Collection_Number__c &lt;&gt; FLOOR(Collection_Number__c)))</errorConditionFormula>
+    <errorDisplayField>Collection_Number__c</errorDisplayField>
+    <errorMessage
+  >El nº en la colección debe ser un número entero mayor que 0.</errorMessage>
+</ValidationRule>

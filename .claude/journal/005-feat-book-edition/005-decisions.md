@@ -50,3 +50,58 @@ la hipótesis falla). Cambiar a editable el permiso de solo lectura de `Unique_K
 (es decisión del dueño; si `manualUniqueKeyIsOverwritten` choca con él, la tarea para).
 Files touched: `tasks/02-edition-object.md`, `tasks/04-book-edition-object.md`,
 `tasks/06-book-author-unique-key.md`.
+
+### 2026-12-12 — Tarea 02: confirmada la causa del primer rojo (permisos de campo)
+
+Decision: con los permisos de objeto y de campo de `Edition__c` en `LibraryManager` antes
+de los tests, el rojo salió limpio: 9 tests fallan en assertions, sin `fields being
+inaccessible` ni `Variable does not exist: tmpVar…`, y ningún test de fuera de
+`EditionTriggerTest` falla. La hipótesis del re-planning queda confirmada.
+Why: es el resultado observado de `run-tests.sh` en la tarea 02.
+Alternatives rejected: el plan B (`System.runAs` con un usuario de prueba) no hace falta.
+Files touched: `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`.
+
+### 2026-12-12 — Tarea 02: la plataforma ya recorta el `Name`; `nameIsTrimmed` verde en el rojo
+
+Decision: `nameIsTrimmed` pasó antes de que existiera `EditionHandler`. Se leyó el test sin
+modificarlo (con permiso del dueño): inserta `'  Cien años de soledad  '`, vuelve a
+consultar y compara exacto con `'Cien años de soledad'`. El test es correcto: Salesforce
+quita los espacios del principio y del final del `Name` en el DML. El dueño aprobó corregir
+la tarea 02 para poner `nameIsTrimmed` en «Expected to pass already at red».
+`trimAndRequireName` se mantiene (rechaza el nombre en blanco con «El nombre es
+obligatorio.»; el recorte es redundante pero inofensivo).
+Why: la tarea mandaba parar si un test «que debía fallar» salía verde; era un defecto de
+Fase 2, no del test.
+Alternatives rejected: pedir a `test-writer` que cambiara el test (prohibido, y el test
+estaba bien).
+Files touched: `.claude/journal/005-feat-book-edition/tasks/02-edition-object.md`.
+
+### 2026-12-12 — Tarea 02: `equals()` para detectar el cambio de ISBN
+
+Decision: en `EditionHandler.isChecked`, «el ISBN ha cambiado» se compara con
+`String.equals()` y no con `!=`.
+Why: en Apex `!=` entre Strings ignora mayúsculas y minúsculas; la tarea pide revisar si el
+ISBN «differs from the old record's», y `equals()` lo hace de forma exacta.
+Alternatives rejected: `!=` (trataría `x` y `X` como iguales).
+Files touched: `force-app/main/default/classes/EditionHandler.cls`.
+
+### 2026-12-12 — Tarea 02: cabecera XML sin espacio en ficheros generados
+
+Decision: se aceptan tal cual las reglas de validación (sf-admin) y la pestaña (generador
+`sf`) con `<?xml version="1.0" encoding="UTF-8"?>`, sin el espacio antes de `?>` que
+llevan los demás ficheros. Si Prettier lo cambia o lo marca en el commit, se informa al
+dueño.
+Why: no cambia el contenido; la tarea no pide reformatear lo que entregan sf-admin y el
+generador.
+Alternatives rejected: corregirlo a mano (fuera del alcance).
+Files touched: `objects/Edition__c/validationRules/*.validationRule-meta.xml`,
+`tabs/Edition__c.tab-meta.xml`.
+
+### 2026-12-12 — Tarea 02 cerrada
+
+Decision: Gate B aprobada y verificación en el org confirmada por el dueño («ok, todo
+bien»). Desplegado en `biblioteca` (Deploy ID 0Affj00000deTeNCAU).
+Why: se cumplen la Definition of done y la verificación del dueño.
+Alternatives rejected: —
+Files touched: los de la tarea 02 (objeto `Edition__c`, campos, reglas, `EditionHandler`,
+`EditionTrigger`, `EditionTriggerTest`, pestaña, layout, `LibraryManager`).

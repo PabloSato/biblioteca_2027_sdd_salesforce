@@ -6,15 +6,14 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/02-edition-object.md
+Current task: .claude/journal/005-feat-book-edition/tasks/03-collection-delete-block.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 01 (static resource `Default_Cover`) done and owner-verified. Task 02 (`Edition__c`)
-re-planned after its first red failed on field access: restart task 02 from the top; the
-task file says how to reuse the uncommitted files of the first attempt.
+Tasks 01 and 02 done and owner-verified (`Edition__c` deployed, Deploy ID
+0Affj00000deTeNCAU). Next: task 03 (collection delete block), from the top.
 
 ## Key decisions (durable)
 
@@ -84,6 +83,12 @@ task file says how to reuse the uncommitted files of the first attempt.
   BEFORE the tests (right after the metadata); `tabSettings` goes with its tab. Reason:
   tests failed with «fields being inaccessible» on new optional fields (hypothesis, not yet
   confirmed). Detail in `005-decisions.md`.
+- Confirmed in task 02: object/field permissions in `LibraryManager` before the tests fix
+  «fields being inaccessible» / `tmpVar…` on new optional fields — keep that order.
+- Platform already trims leading/trailing spaces of `Name` on DML: a «name is trimmed»
+  test is green before any handler; list it as «expected to pass at red» in plans.
+- Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
+- Approved Apex names branch 005: `EditionTrigger`, `EditionHandler`, `EditionTriggerTest`.
 
 ## Next steps
 

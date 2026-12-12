@@ -220,11 +220,15 @@ one; check stored values by re-querying. A valid edition needs `Name`, `Pages__c
 
 **Expected to pass already at red** (platform behaviour delivered by the metadata of steps
 1–2):
-`sameNameIsAllowed`, `validIsbnsSave`, `editionsWithoutIsbnAreAllowed`,
+`nameIsTrimmed`, `sameNameIsAllowed`, `validIsbnsSave`, `editionsWithoutIsbnAreAllowed`,
 `editingOtherFieldsSaves`, `pagesAreRequired`, `editionTypeIsRequired`,
 `languagesDefaultToSpanish`, `collectionNumberIsOptionalAndNotUnique`,
 `bulkDistinctIsbnsSave`. Every other new test must be red on assertions; if any of them is
 green, STOP and report.
+
+Note (owner, 2026-12-12, confirmed at the red): Salesforce already removes leading/trailing
+spaces from `Name` on DML, so `nameIsTrimmed` is green before `EditionHandler` exists.
+`trimAndRequireName` is still required (blank Name → «El nombre es obligatorio.»).
 
 ### 4. Validation rules — sf-admin (assignment B), after the red
 
