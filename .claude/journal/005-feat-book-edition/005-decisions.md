@@ -135,3 +135,47 @@ borra.
 Why: se cumplen la Definition of done y la verificación del dueño.
 Alternatives rejected: —
 Files touched: los de la tarea 03.
+
+### 2026-12-12 — Tarea 04: «fields being inaccessible» venía del maestro-detalle no reparentable
+
+Decision: se registra que, en el primer rojo de la tarea 04, el error
+`CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible» lo provocó el propio test
+al actualizar registros completos que llevaban `Edition__c` (maestro-detalle con
+`reparentableMasterDetail` false), no la falta de permiso de campo. test-writer lo corrigió
+actualizando con `new Book_Edition__c(Id=…, Book__c=…)`. Matiza la conclusión de la tarea 02:
+el orden «permisos antes de los tests» se mantiene, pero ese error también aparece al
+escribir un maestro-detalle no reparentable en un update.
+Why: hallazgo durante la ejecución; evita diagnósticos erróneos en tareas futuras.
+Alternatives rejected: —
+Files touched: `force-app/main/default/classes/BookEditionTriggerTest.cls` (test-writer).
+
+### 2026-12-12 — Tarea 04: `editionCannotBeChanged` acepta `SObjectException`
+
+Decision: el test acepta como rechazo tanto un `SaveResult` con error como la
+`SObjectException` «Field is not writeable: Book_Edition__c.Edition__c» que lanza la
+plataforma al asignar el campo en un registro con Id; en ambos casos comprueba que el
+vínculo sigue en E1.
+Why: la tarea no exige mensaje y la plataforma rechaza el cambio antes del DML.
+Alternatives rejected: —
+Files touched: `force-app/main/default/classes/BookEditionTriggerTest.cls` (test-writer).
+
+### 2026-12-12 — Tarea 04: objeto escrito a mano por sf-admin
+
+Decision: sf-admin escribió a mano el XML de `Book_Edition__c` y sus campos (los
+generadores de objeto/campo son interactivos), según la decisión del dueño ya vigente;
+comparado elemento a elemento con el encargo, sin diferencias. `startingNumber` 1 desplegó
+sin error.
+Why: regla del proyecto para metadata sin generador no interactivo.
+Alternatives rejected: —
+Files touched: `force-app/main/default/objects/Book_Edition__c/**`.
+
+### 2026-12-12 — Tarea 04 cerrada
+
+Decision: Gate B aprobada y verificación en el org confirmada por el dueño («verificado,
+todo ok»). Desplegado en `biblioteca` (Deploy ID 0Affj00000deGlyCAE); gates en verde
+(202/202, cobertura ≥ 90 % por clase).
+Why: se cumplen la Definition of done y la verificación del dueño.
+Alternatives rejected: —
+Files touched: objeto `Book_Edition__c` y campos, `BookEditionHandler`,
+`BookEditionTrigger`, `BookEditionTriggerTest`, `Book_Edition__c-Book Edition Layout`,
+`Edition__c-Edition Layout`, `Book__c-Book Layout`, `LibraryManager`.

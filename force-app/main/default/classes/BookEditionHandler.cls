@@ -1,0 +1,63 @@
+public with sharing class BookEditionHandler {
+  private static final String DUPLICATE_MESSAGE = 'Este libro ya está en esta edición.';
+
+  /**
+   * @description Fills Unique_Key__c (edition Id|book Id) on every record and
+   * rejects a Libro-Edición whose book is already in that edition, in the same
+   * batch or in the database.
+   * @param newRecords Trigger.new (before insert / before update).
+   * @param oldMap Trigger.oldMap (null on insert).
+   */
+  public static void enforceOneLinkPerBookAndEdition(
+    List<Book_Edition__c> newRecords,
+    Map<Id, Book_Edition__c> oldMap
+  ) {
+    Set<String> keys = new Set<String>();
+    Set<Id> checkedIds = new Set<Id>();
+    List<Book_Edition__c> winners = new List<Book_Edition__c>();
+    for (Book_Edition__c record : newRecords) {
+      record.Unique_Key__c = (record.Edition__c != null &&
+        record.Book__c != null)
+        ? String.valueOf(record.Edition__c) +
+          '|' +
+          String.valueOf(record.Book__c)
+        : null;
+      if (record.Unique_Key__c == null || !isChecked(record, oldMap)) {
+        continue;
+      }
+      if (!keys.add(record.Unique_Key__c)) {
+        record.Book__c.addError(DUPLICATE_MESSAGE);
+        continue;
+      }
+      winners.add(record);
+      if (record.Id != null) {
+        checkedIds.add(record.Id);
+      }
+    }
+    if (winners.isEmpty()) {
+      return;
+    }
+
+    Set<String> existingKeys = new Set<String>();
+    for (Book_Edition__c row : [
+      SELECT Unique_Key__c
+      FROM Book_Edition__c
+      WHERE Unique_Key__c IN :keys AND Id NOT IN :checkedIds
+      WITH USER_MODE
+    ]) {
+      existingKeys.add(row.Unique_Key__c);
+    }
+    for (Book_Edition__c record : winners) {
+      if (existingKeys.contains(record.Unique_Key__c)) {
+        record.Book__c.addError(DUPLICATE_MESSAGE);
+      }
+    }
+  }
+
+  private static Boolean isChecked(
+    Book_Edition__c record,
+    Map<Id, Book_Edition__c> oldMap
+  ) {
+    return oldMap == null || record.Book__c != oldMap.get(record.Id).Book__c;
+  }
+}

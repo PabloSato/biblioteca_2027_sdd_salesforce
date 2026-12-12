@@ -63,6 +63,10 @@
         <fields>Role__c</fields>
         <relatedList>Book_Author__c.Book__c</relatedList>
     </relatedLists>
+    <relatedLists>
+        <fields>Edition__c</fields>
+        <relatedList>Book_Edition__c.Book__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

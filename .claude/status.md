@@ -6,15 +6,14 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/04-book-edition-object.md
+Current task: .claude/journal/005-feat-book-edition/tasks/05-book-delete-block.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01–03 done and owner-verified (task 03: collection delete block + «Ediciones»
-related list, Deploy ID 0Affj00000deh6ECAQ). Next: task 04 (book-edition object), from
-the top.
+Tasks 01–04 done and owner-verified (task 04: `Book_Edition__c` N:M link, Deploy ID
+0Affj00000deGlyCAE). Next: task 05 (book-delete-block), from the top.
 
 ## Key decisions (durable)
 
@@ -94,6 +93,13 @@ the top.
   `Edition__c.Collection__c` (task 03).
 - A test that does the "remove children, then delete" path is green before any handler
   (Restrict already allows it): list it as «expected to pass at red» — task 03.
+- Approved Apex names (task 04): `BookEditionTrigger`, `BookEditionHandler`,
+  `BookEditionTriggerTest`. `Book_Edition__c` auto number `LE-{0000}` with
+  `startingNumber` 1 deploys fine.
+- «fields being inaccessible» also appears when an update writes a non-reparentable
+  master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
+  — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
+  not writeable».
 
 ## Next steps
 
