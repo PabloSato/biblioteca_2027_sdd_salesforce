@@ -19,6 +19,8 @@ PROTECTED = [
 
 # Running a gate script on its own is allowed, so the agent can check its work.
 GATE_RUN = re.compile(r"^\s*(\./)?scripts/gates/[\w-]+\.sh\s*$")
+# Apex tests: guard-tests.py protects them from Edit/Write; nobody touches them through the shell.
+TEST_NAME = re.compile(r"\b(\w*Test|TestDataFactory)\b")
 
 RULES = [
     (re.compile(r"--no-verify"), "skipping git hooks (--no-verify)"),
@@ -41,6 +43,9 @@ def main():
         hits = [path for path in PROTECTED if path in command]
         if hits:
             reasons.append("touching protected gate files through the shell: " + ", ".join(hits))
+        tests = sorted(set(TEST_NAME.findall(command)))
+        if tests:
+            reasons.append("touching protected Apex tests through the shell: " + ", ".join(tests))
 
     if reasons:
         print(

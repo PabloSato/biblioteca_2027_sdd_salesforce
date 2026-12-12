@@ -3,18 +3,18 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-10
-Branch: feat/location-hierarchy
-Journal: .claude/journal/002-feat-location-hierarchy/
+Date: 2026-12-12
+Branch: feat/book-edition
+Journal: .claude/journal/005-feat-book-edition/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch complete — all 5 tasks done (01 `House__c`, 02 `Room__c` + `LocationHandler`,
-03 `Bookcase__c`, 04 `Shelf__c`, 05 documentation). The owner pushes and opens the PR.
-Location hierarchy Casa → Habitación → Estantería → Balda.
+Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the branch in
+`docs/behaviour/`: new `Edition__c.md` and `Book_Edition__c.md`, updated `Book__c.md`,
+`Collection__c.md` and `Book_Author__c.md`). Owner: push and open the PR.
 
 ## Key decisions (durable)
 
@@ -23,37 +23,90 @@ Location hierarchy Casa → Habitación → Estantería → Balda.
 
 - Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,
   `ReadingStatus`) — so future `Book__c` / `Edition__c` fields reuse them.
-- Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule.
+- Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
+  (also written into `.claude/agents/sf-admin.md` in this branch).
+- Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
+  owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
-  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (Phase 2).
+  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
 - User-facing messages are custom, in Spanish, non-technical — owner rule.
 - Metadata: use `sf` generators when they run non-interactively (apex class/trigger, tab);
   otherwise hand-write the XML at its standard path/name and validate by deploy — owner
-  decision (Phase 2), because sobject/field generators are interactive.
-- Approved Apex names: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
-  `UniverseTrigger`, `SagaTrigger` (+ `…Test` each). No other classes without asking.
+  decision, because sobject/field generators are interactive.
+- Approved Apex names so far: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
+  `UniverseTrigger`, `SagaTrigger`, `HouseTrigger`, `RoomTrigger`, `BookcaseTrigger`,
+  `ShelfTrigger`, `LocationHandler` (+ `…Test` each); branch 003: `AuthorTrigger`,
+  `BookTrigger`, `BookHandler`, `BookAuthorTrigger`, `BookAuthorHandler` (+ tests
+  `AuthorTriggerTest`, `BookTriggerTest`, `BookAuthorTriggerTest`). No other classes
+  without asking.
+- Branch 003 reuses `RecordNameUniqueness` (Author name) and
+  `LocationHandler.blockDeleteWithChildren` (Author delete block) unchanged — owner decision.
+- sf-admin verdict (task 01): yes
 - The owner talks in Spanish (castellano) in chat.
-- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails) —
-  omit it for `Saga__c` / `Universe__c` too (owner decision, task 02).
+- `Book_Author__c` auto number starts at `LA-0000` (not `LA-0001`): accepted by the owner.
+- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails).
 - Platform does NOT reject a blank Name via API (saves the Id as Name):
-  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name` (owner decision, task 02).
-- Tab icon for books: `Custom55: Books` (`--icon 55`); universes: `Custom68: Globe`;
-  sagas: `Custom8: Diamond` (owner's choice in replan, replaces `Custom67: Gears`).
-  Icon names live in the `sf` plugin source (`plugin-sobject/.../schema/generate/tab.js`).
-- `sf schema generate tab --directory` must end in `/tabs`.
+  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name`.
+- `sf schema generate tab --directory` must end in `/tabs`; tab icon names live in the `sf`
+  plugin source (`plugin-sobject/.../schema/generate/tab.js`).
 - `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
 - Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
-  Spanish labels ("New Colección") — accepted by the owner, not a defect.
-- `LocationHandler` (exists since task 02) signatures are fixed by the plan (tasks 03–04 reuse them): `enforceUniqueNameInParent`,
-  `blockDeleteWithChildren`. No `fieldPermissions` on required lookups (owner-approved).
+  Spanish labels — accepted by the owner, not a defect.
+- Branch 004 (owner-approved plan): no new Apex classes or triggers. `BookHandler` gains
+  `enforceSagaRules`; `SagaTrigger` adds before delete via
+  `LocationHandler.blockDeleteWithChildren` (unchanged); `UniverseTrigger` delete branch
+  extended inline. Tests go into existing `BookTriggerTest`, `SagaTriggerTest`,
+  `UniverseTriggerTest`.
+- Salesforce keeps only ONE error per field (the last `addError` wins, also with
+  `record.addError(SObjectField, …)`): never design two errors on the same field — owner
+  decision (branch 004, task 01).
+- Apex DML does NOT round Number fields to their scale: round in the handler if the value
+  feeds a key (`BookHandler` rounds `Saga_Number__c` HALF_UP, 2 decimals) — branch 004.
+- `guard-bash.py` blocks any shell command whose text mentions a test class name (even a
+  heredoc into the journal): write journal text that names tests with Edit/Write.
 - Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
   around it), or the hook blocks them.
+- Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
+  (Cmd + Shift + R) before verifying — branch 004, task 02.
+- Book labels (owner, re-planning): `Universe__c` = «Universo propio», `Effective_Universe__c`
+  = «Universo»; both fields stay. A Lightning record page with conditional fields is left
+  for later, together with the other objects' pages — not in branch 004.
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
-  `<Name>__gvs ... not found in the local project` are harmless (real API name has no
-  suffix).
+  `<Name>__gvs ... not found in the local project` are harmless.
+
+- Branch 005 (owner, Phase 2): `default.jpeg` is really a PNG → `Default_Cover.png`,
+  `image/png`. Validation rule names on `Edition__c`: `ISBN_Format`,
+  `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
+  `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
+  duplicates; it only adds the `Unique_Key__c` computation.
+- Branch 005 re-plan (owner, 2026-12-12): `LibraryManager` object/field permissions go
+  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab. Reason:
+  tests failed with «fields being inaccessible» on new optional fields (hypothesis, not yet
+  confirmed). Detail in `005-decisions.md`.
+- Confirmed in task 02: object/field permissions in `LibraryManager` before the tests fix
+  «fields being inaccessible» / `tmpVar…` on new optional fields — keep that order.
+- Platform already trims leading/trailing spaces of `Name` on DML: a «name is trimmed»
+  test is green before any handler; list it as «expected to pass at red» in plans.
+- Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
+- Approved Apex names branch 005: `EditionTrigger`, `EditionHandler`, `EditionTriggerTest`.
+- `CollectionTrigger` has `before delete` → `LocationHandler.blockDeleteWithChildren` on
+  `Edition__c.Collection__c` (task 03).
+- A test that does the "remove children, then delete" path is green before any handler
+  (Restrict already allows it): list it as «expected to pass at red» — task 03.
+- Approved Apex names (task 04): `BookEditionTrigger`, `BookEditionHandler`,
+  `BookEditionTriggerTest`. `Book_Edition__c` auto number `LE-{0000}` with
+  `startingNumber` 1 deploys fine.
+- «fields being inaccessible» also appears when an update writes a non-reparentable
+  master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
+  — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
+  not writeable».
+
+- Every task with tests carries an expected-red table (red on assertion / expected to
+  pass, and why); decisions that change a pending task are applied to its file in the same
+  commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
 
 ## Next steps
 
-- Owner: push `feat/location-hierarchy` and open the PR. Nothing left to execute.
-- No custom Lightning app: the owner dropped it again in the replan (stays out of scope).
+- Owner: push `feat/book-edition` and open the PR (the agent never pushes).
+- Later (owner): Lightning record pages with conditional fields for all objects.

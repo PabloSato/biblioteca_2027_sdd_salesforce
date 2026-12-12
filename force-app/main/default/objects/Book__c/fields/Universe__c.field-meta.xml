@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Universe__c</fullName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <inlineHelpText
+  >Solo para libros sin saga: un libro de una saga toma el universo de su saga</inlineHelpText>
+    <label>Universo propio</label>
+    <referenceTo>Universe__c</referenceTo>
+    <relationshipLabel>Libros</relationshipLabel>
+    <relationshipName>Books</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

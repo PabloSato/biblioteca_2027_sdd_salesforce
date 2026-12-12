@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Book__c</fullName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <label>Libro</label>
+    <referenceTo>Book__c</referenceTo>
+    <relationshipLabel>Ediciones</relationshipLabel>
+    <relationshipName>Book_Editions</relationshipName>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>
