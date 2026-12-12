@@ -1,20 +1,20 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/07-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01–06 done and owner-verified (task 06: `Book_Author__c.Unique_Key__c` filled by
-`BookAuthorHandler` as `Book__c|Author__c`, existing link backfilled; Deploy ID
-0Affj00000df5uvCAA). Next: task 07 (documentation, last task of the branch).
+Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the branch in
+`docs/behaviour/`: new `Edition__c.md` and `Book_Edition__c.md`, updated `Book__c.md`,
+`Collection__c.md` and `Book_Author__c.md`). Owner: push and open the PR.
 
 ## Key decisions (durable)
 
@@ -108,5 +108,5 @@ Tasks 01–06 done and owner-verified (task 06: `Book_Author__c.Unique_Key__c` f
 
 ## Next steps
 
-- Phase 3: execute tasks 01 → 07 of `005-plan.md`, one per session.
+- Owner: push `feat/book-edition` and open the PR (the agent never pushes).
 - Later (owner): Lightning record pages with conditional fields for all objects.

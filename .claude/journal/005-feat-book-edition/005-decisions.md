@@ -239,3 +239,24 @@ Files touched: `force-app/main/default/objects/Book_Author__c/fields/Unique_Key_
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`,
 `force-app/main/default/classes/BookAuthorHandler.cls`, 4 tests nuevos y el helper
 `storedKey(Id)` en `BookAuthorTriggerTest`.
+
+### 2026-12-12 — Tarea 07 cerrada
+
+Decision: se documenta el comportamiento de la rama en `docs/behaviour/`. Se crean
+`Edition__c.md` (9 entradas) y `Book_Edition__c.md` (5 entradas) y se actualizan
+`Book__c.md` (borrado en cascada ampliado + «No se puede borrar si tiene ediciones»),
+`Collection__c.md` («No se puede borrar si tiene ediciones») y `Book_Author__c.md` (clave
+única y resumen del borrado). Cada entrada se comprobó contra el código y la metadata que
+cita (eventos, mensajes carácter a carácter, campos, restricciones): sin diferencias. Gate B
+aprobada; no hay verificación del dueño (solo documentación). Prettier pasa en los 5 `.md`;
+`prettier:verify` sigue avisando de `eslint.config.js`, `jest.config.js`, `package.json` y
+`README.md`, que ya estaban así y quedan fuera de la rama. Lint sin Critical ni High; tests
+en el org 211/211 en verde, cobertura ≥ 90 % por clase (dry-run, Deploy ID
+0Affj00000df8G5CAI). Sin cambios bajo `force-app/` ni despliegue.
+Why: se cumplen la Definition of done y la verificación contra el código. La frase de que
+los Libro-Autor existentes se rellenaron con una actualización puntual se toma de la tarea
+06 (el código no la puede confirmar).
+Alternatives rejected: corregir el formato de los 4 archivos ajenos (fuera de alcance).
+Files touched: `docs/behaviour/Edition__c.md`, `docs/behaviour/Book_Edition__c.md`,
+`docs/behaviour/Book__c.md`, `docs/behaviour/Collection__c.md`,
+`docs/behaviour/Book_Author__c.md`.

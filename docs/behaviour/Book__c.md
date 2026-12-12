@@ -22,9 +22,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** borrado en cascada (master-detail)
 - **Se dispara:** al borrar un libro, desde la interfaz o por API/cargas de datos.
-- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian.
+- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian. Si el libro tiene algún Libro-Edición, no se puede borrar y sus Libro-Autor tampoco se borran (ver [No se puede borrar si tiene ediciones](#no-se-puede-borrar-si-tiene-ediciones)).
 - **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
-- **Desde:** 003-feat-book-author
+- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition
 
 ## Saga, número en la saga y universo: reglas al guardar
 
@@ -57,6 +57,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Hace:** mientras al menos un libro tenga esa saga, la saga no se puede borrar; mientras al menos un libro tenga ese universo como universo propio, el universo no se puede borrar. Detalle en [Saga__c — No se puede borrar si tiene libros](Saga__c.md#no-se-puede-borrar-si-tiene-libros) y [Universe__c — No se puede borrar si tiene sagas o libros](Universe__c.md#no-se-puede-borrar-si-tiene-sagas-o-libros).
 - **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/triggers/UniverseTrigger.trigger`
 - **Desde:** 004-feat-book-saga-universe
+
+## No se puede borrar si tiene ediciones
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al intentar borrar un libro, desde la interfaz o por API/cargas de datos.
+- **Hace:** si al menos un registro de `Book_Edition__c` tiene en `Book__c` este libro, impide borrarlo con «No se puede borrar este libro porque tiene ediciones. Quítalo de esas ediciones antes de borrarlo.», como error del registro (no de un campo). Sus Libro-Autor tampoco se borran. Un libro sin ediciones se borra con normalidad. La restricción de borrado del campo `Book_Edition__c.Book__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Book_Edition__c/fields/Book__c.field-meta.xml`
+- **Desde:** 005-feat-book-edition
 
 ## Limitación conocida: restaurar un libro desde la papelera
 
