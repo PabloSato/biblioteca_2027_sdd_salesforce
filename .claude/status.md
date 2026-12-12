@@ -1,20 +1,19 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-12
-Branch: feat/book-edition
-Journal: .claude/journal/005-feat-book-edition/
+Branch: feat/copy
+Journal: .claude/journal/006-feat-copy/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the branch in
-`docs/behaviour/`: new `Edition__c.md` and `Book_Edition__c.md`, updated `Book__c.md`,
-`Collection__c.md` and `Book_Author__c.md`). Owner: push and open the PR.
+Spec approved, Phase 2 (plan) next. Branch `feat/copy`: new object `Copy__c` («Copia»);
+spec in `.claude/journal/006-feat-copy/006-spec.md`.
 
 ## Key decisions (durable)
 
@@ -74,16 +73,13 @@ Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the 
 - Retrieve-to-verify: `--output-dir` fails outside the project; use
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
-
 - Branch 005 (owner, Phase 2): `default.jpeg` is really a PNG → `Default_Cover.png`,
   `image/png`. Validation rule names on `Edition__c`: `ISBN_Format`,
   `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
   `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
   duplicates; it only adds the `Unique_Key__c` computation.
 - Branch 005 re-plan (owner, 2026-12-12): `LibraryManager` object/field permissions go
-  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab. Reason:
-  tests failed with «fields being inaccessible» on new optional fields (hypothesis, not yet
-  confirmed). Detail in `005-decisions.md`.
+  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab.
 - Confirmed in task 02: object/field permissions in `LibraryManager` before the tests fix
   «fields being inaccessible» / `tmpVar…` on new optional fields — keep that order.
 - Platform already trims leading/trailing spaces of `Name` on DML: a «name is trimmed»
@@ -101,12 +97,13 @@ Branch `feat/book-edition` complete: tasks 01–07 done (task 07 documented the 
   master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
   — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
   not writeable».
-
 - Every task with tests carries an expected-red table (red on assertion / expected to
   pass, and why); decisions that change a pending task are applied to its file in the same
   commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
 
 ## Next steps
 
-- Owner: push `feat/book-edition` and open the PR (the agent never pushes).
+- Phase 2: write `006-plan.md` and `tasks/` from the approved spec.
+- Branch 006 exception (owner): no task goes `On review`; the visual part is confirmed by
+  the agent in the org (detail in the spec, Constraints).
 - Later (owner): Lightning record pages with conditional fields for all objects.
