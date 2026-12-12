@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/05-book-delete-block.md
+Current task: .claude/journal/005-feat-book-edition/tasks/06-book-author-unique-key.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01–04 done and owner-verified (task 04: `Book_Edition__c` N:M link, Deploy ID
-0Affj00000deGlyCAE). Next: task 05 (book-delete-block), from the top.
+Tasks 01–05 done and owner-verified (task 05: `BookTrigger` before delete blocks books with
+editions via `LocationHandler.blockDeleteWithChildren`; Deploy ID 0Affj00000df1mTCAQ).
+Next: task 06 (book-author-unique-key), which has its own expected-red table.
 
 ## Key decisions (durable)
 
@@ -100,6 +101,10 @@ Tasks 01–04 done and owner-verified (task 04: `Book_Edition__c` N:M link, Depl
   master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
   — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
   not writeable».
+
+- Every task with tests carries an expected-red table (red on assertion / expected to
+  pass, and why); decisions that change a pending task are applied to its file in the same
+  commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
 
 ## Next steps
 

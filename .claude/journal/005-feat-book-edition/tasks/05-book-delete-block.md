@@ -52,10 +52,15 @@ message)` (shared, `inherited sharing`): one grouped user-mode query on the chil
 
 ### 1. Tests first — `test-writer`
 
-No metadata or stub needed. Invoke `@agent-test-writer` (Agent tool,
-`subagent_type: test-writer`) with this task file path. It adds methods to the existing
-`BookTriggerTest` (keeps every existing method unchanged) and returns the red. If it stops,
-or the red is missing or not on assertions, STOP and report.
+No metadata or stub needed.
+
+**First attempt already exists (re-planning, 2026-12-12).** If `BookTriggerTest` already
+contains the five methods listed below (written by `test-writer` in the first attempt, not
+committed), do NOT invoke `test-writer` again: run `scripts/gates/run-tests.sh` and judge
+the red against the table at the end of this step. Otherwise invoke `@agent-test-writer`
+(Agent tool, `subagent_type: test-writer`) with this task file path. It adds methods to the
+existing `BookTriggerTest` (keeps every existing method unchanged) and returns the red. If
+it stops, or the red does not match the table, STOP and report.
 
 Contract (`Database.DeleteResult` with `allOrNone` false; on rejection exactly one error,
 `StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION`, empty fields, exact message, and not
@@ -73,8 +78,22 @@ Contract (`Database.DeleteResult` with `allOrNone` false; on rejection exactly o
   index; one delete with `allOrNone` false → every even index rejected with exactly the
   message, every odd index deleted (100 books remain).
 
-`deleteBookWithoutEditionsDeletesItsAuthorLinks` is expected to pass already at red; the
-others must be red on assertions (the platform's `DELETE_FAILED` today). Otherwise STOP.
+Expected red (before the `before delete` exists). Rule: without the new code, the platform
+`Restrict` on `Book_Edition__c.Book__c` already blocks the delete with `DELETE_FAILED`
+when a link exists, and already lets it through when there is none.
+
+| Test                                             | At red               | Why                                                                                                 |
+| ------------------------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------- |
+| `deleteBookWithEditionIsBlocked`                 | red, on assertion    | `Restrict` rejects with `DELETE_FAILED`, not `FIELD_CUSTOM_VALIDATION_EXCEPTION` with the message   |
+| `deleteBookWithEditionKeepsItsAuthors`           | red, on assertion    | same                                                                                                |
+| `bulkDeleteBlocksOnlyBooksWithEditions`          | red, on assertion    | same (on the even indexes)                                                                          |
+| `deleteBookWithoutEditionsDeletesItsAuthorLinks` | **expected to pass** | no link: nothing to block; the master-detail cascade already deletes the Libro-Autor                |
+| `deleteBookSucceedsAfterRemovingFromEditions`    | **expected to pass** | the link is deleted first, so `Restrict` has nothing to block (same case as task 03, decisions log) |
+
+So the valid red is exactly 3 failures, all on assertions with `DELETE_FAILED`, and every
+other test in the org (existing ones included) passes. The two «expected to pass» tests stay:
+they guard that the new block does not stop a book without editions. Any other result (a
+fourth failure, a non-assertion error, or one of the three passing) → STOP and report.
 
 ### 2. Implementation
 

@@ -71,9 +71,9 @@ STOP and ask. Compare the file with the assignment; differences at Gate B; wrong
 
 ### 2. Permission set `LibraryManager` (before the tests)
 
-Why here (re-planning, 2026-12-12): in task 02, tests run before the field had a field
-permission failed with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible»
-(hypothesis, still unconfirmed). So the access goes in before the red.
+Why here (re-planning, 2026-12-12; confirmed in task 02): tests run before a new optional
+field had a field permission failed with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields
+being inaccessible». So the access goes in before the red.
 
 `fieldPermissions` `Book_Author__c.Unique_Key__c`: editable `false`, readable `true`, in
 alphabetical position. Do not touch other entries.
@@ -96,7 +96,24 @@ it read-only).
 - `bulkUniqueKeysAreSet`: 200 links (one book, 200 authors) → each stored key is book|its
   author.
 
-All four must be red on assertions; existing methods must stay green. Otherwise STOP.
+How to write the updates (lesson from task 04): `Book_Author__c.Book__c` is a
+master-detail without reparenting. Every update in these tests is built as
+`new Book_Author__c(Id = …, <only the field being changed> = …)`, as the existing methods
+do; never update a record that carries `Book__c` (it gives «fields being inaccessible» or
+`SObjectException` «Field is not writeable», which is not a valid red).
+
+Expected red (before the handler fills the key). Rule: without the new code, nothing
+writes `Unique_Key__c`, so it stays `null` or keeps the typed value.
+
+| Test                                   | At red            | Why                        |
+| -------------------------------------- | ----------------- | -------------------------- |
+| `uniqueKeyIsBookPipeAuthor`            | red, on assertion | stored key is `null`       |
+| `manualUniqueKeyIsOverwritten`         | red, on assertion | stored key is `'manual'`   |
+| `uniqueKeyRecomputedWhenAuthorChanges` | red, on assertion | stored key is `null`       |
+| `bulkUniqueKeysAreSet`                 | red, on assertion | every stored key is `null` |
+
+No test is expected to pass at red. Existing methods must stay green. Any other result →
+STOP.
 
 ### 4. Implementation
 

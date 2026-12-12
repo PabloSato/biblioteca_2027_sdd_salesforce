@@ -179,3 +179,42 @@ Alternatives rejected: —
 Files touched: objeto `Book_Edition__c` y campos, `BookEditionHandler`,
 `BookEditionTrigger`, `BookEditionTriggerTest`, `Book_Edition__c-Book Edition Layout`,
 `Edition__c-Edition Layout`, `Book__c-Book Layout`, `LibraryManager`.
+
+### 2026-12-12 — Re-planificación: rojo esperado por test en las tareas 05 y 06
+
+Decision: la tarea 05 lleva una tabla con el resultado esperado en rojo de cada test:
+3 rojos en la aserción (`DELETE_FAILED`) y 2 que deben pasar ya
+(`deleteBookWithoutEditionsDeletesItsAuthorLinks` y
+`deleteBookSucceedsAfterRemovingFromEditions`). Si `BookTriggerTest` ya tiene los 5 tests
+del primer intento, no se vuelve a invocar a `test-writer`: se ejecuta el gate de tests y
+se compara con la tabla. La tarea 06 lleva su tabla (los 4 tests en rojo, ninguno debe
+pasar ya), la lección de la tarea 04 (actualizar con `new Book_Author__c(Id = …, campo = …)`)
+y deja de llamar «hipótesis» a los permisos de campo antes de los tests. La tarea 07 no
+cambia. Además, `CLAUDE.md` gana dos reglas (aprobadas por el dueño): en la Fase 2, cada
+tarea con tests da el rojo esperado por test y su motivo; en la Fase 3, paso 7, una
+decisión que cambie una tarea pendiente se aplica a ese fichero en el mismo commit.
+Why: en el primer intento de la tarea 05, `deleteBookSucceedsAfterRemovingFromEditions`
+pasó en rojo: borrar el vínculo antes del libro deja al `Restrict` sin nada que bloquear.
+Es el mismo caso de la tarea 03. La lección se apuntó en el log y en `status.md`, pero la
+tarea 05 (escrita en el plan original, antes de la 03) nunca se corrigió. El test es
+correcto y se queda; el defecto era del plan.
+Alternatives rejected: pedir a `test-writer` que cambie o quite el test (prohibido, y el
+test está bien); aceptar otra vez la desviación sin corregir el plan (es lo que dejó la 05
+con el mismo defecto).
+Files touched: `tasks/05-book-delete-block.md`, `tasks/06-book-author-unique-key.md`,
+`CLAUDE.md`.
+
+### 2026-12-12 — Tarea 05 cerrada
+
+Decision: `BookTrigger` gana `before delete` y llama a
+`LocationHandler.blockDeleteWithChildren` sobre `Book_Edition__c.Book__c` con el mensaje
+acordado; `BookHandler` y `LocationHandler` no cambian. El rojo fue el de la tabla:
+exactamente 3 fallos en aserción (`DELETE_FAILED`) y los otros 2 tests nuevos pasaron ya
+antes de implementar. Tras implementar: 207/207 en verde, cobertura ≥ 90 % por clase, lint
+sin Critical ni High, desplegado en `biblioteca` (Deploy ID 0Affj00000df1mTCAQ). Gate B
+aprobada y verificación en el org confirmada por el dueño («todo ok»).
+Why: se cumplen la Definition of done y la verificación del dueño. No se invocó de nuevo a
+`test-writer`: los 5 tests del primer intento ya estaban y coincidían con la tabla.
+Alternatives rejected: —
+Files touched: `force-app/main/default/triggers/BookTrigger.trigger` y los 5 tests nuevos de
+`BookTriggerTest` (del primer intento, sin cambios en esta sesión).

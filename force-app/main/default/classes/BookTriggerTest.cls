@@ -863,4 +863,192 @@ private with sharing class BookTriggerTest {
     }
     Assert.areEqual(100, countBooksInSaga(saga.Id), 'Deben guardarse 100');
   }
+
+  // ---- Borrado de libros con ediciones ----
+
+  private static final String MSG_DELETE_BLOCKED = 'No se puede borrar este libro porque tiene ediciones. Quítalo de esas ediciones antes de borrarlo.';
+
+  private static Edition__c newEdition(String name) {
+    Edition__c edition = new Edition__c(
+      Name = name,
+      Pages__c = 300,
+      Edition_Type__c = 'Pocket'
+    );
+    insert edition;
+    return edition;
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo del borrado');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado: ' + error.getMessage()
+    );
+    Assert.areNotEqual(
+      StatusCode.DELETE_FAILED,
+      error.getStatusCode(),
+      'No debe surgir DELETE_FAILED'
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser de registro, sin campo'
+    );
+    Assert.areEqual(
+      MSG_DELETE_BLOCKED,
+      error.getMessage(),
+      'Mensaje inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteBookWithEditionIsBlocked() {
+    Book__c book = insertOne('Las Dos Torres');
+    Edition__c edition = newEdition('Edición A');
+    insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Book__c = :book.Id LIMIT 1],
+      'El vínculo con la edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteBookWithEditionKeepsItsAuthors() {
+    Book__c book = insertOne('Las Dos Torres');
+    Author__c author = new Author__c(Name = 'Tolkien');
+    insert author;
+    insert new Book_Author__c(Book__c = book.Id, Author__c = author.Id);
+    Edition__c edition = newEdition('Edición A');
+    insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      'El Libro-Autor debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteBookWithoutEditionsDeletesItsAuthorLinks() {
+    Book__c book = insertOne('El Hobbit');
+    Author__c author = new Author__c(Name = 'Tolkien');
+    insert author;
+    insert new Book_Author__c(Book__c = book.Id, Author__c = author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar el libro: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro no debe existir'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      'No debe quedar ningún Libro-Autor del libro'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
+      'El autor debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteBookSucceedsAfterRemovingFromEditions() {
+    Book__c book = insertOne('Las Dos Torres');
+    Edition__c edition = newEdition('Edición A');
+    Book_Edition__c link = new Book_Edition__c(
+      Book__c = book.Id,
+      Edition__c = edition.Id
+    );
+    insert link;
+
+    Test.startTest();
+    delete link;
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar el libro: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro no debe existir'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id LIMIT 1],
+      'La edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyBooksWithEditions() {
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i));
+    }
+    insert books;
+    Edition__c edition = newEdition('Edición A');
+    List<Book_Edition__c> links = new List<Book_Edition__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      links.add(
+        new Book_Edition__c(Book__c = books[i].Id, Edition__c = edition.Id)
+      );
+    }
+    insert links;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(books, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'El libro ' + i + ' debe borrarse: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Book__c WHERE Name LIKE 'Libro %' LIMIT 1000],
+      'Deben quedar los 100 libros con edición'
+    );
+  }
 }
