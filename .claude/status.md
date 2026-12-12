@@ -1,21 +1,19 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-11
-Branch: feat/book-saga-universe
-Journal: .claude/journal/004-feat-book-saga-universe/
+Date: 2026-12-12
+Branch: feat/book-edition
+Journal: .claude/journal/005-feat-book-edition/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch complete (2026-12-11): all five tasks done. Task 05 (documentation) wrote the
-behaviours of this branch and the recycle-bin restore limitation into
-`docs/behaviour/Book__c.md`, `Saga__c.md` and `Universe__c.md`. Gates green (166/166
-tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes and opens the PR.
+Spec approved, Phase 2 (plan) next. `feat/book-edition`: Edition__c, Book_Edition__c,
+Default_Cover, no-duplicate links in both junctions and delete blocks; spec in `005-spec.md`.
 
 ## Key decisions (durable)
 
@@ -78,5 +76,5 @@ tests, coverage ≥ 90 % per class). Nothing left to execute; the owner pushes a
 
 ## Next steps
 
-- Owner: push `feat/book-saga-universe` and open the PR (the agent never pushes).
+- Phase 2: write `005-plan.md` and tasks from `005-spec.md`; owner approval.
 - Later (owner): Lightning record pages with conditional fields for all objects.
