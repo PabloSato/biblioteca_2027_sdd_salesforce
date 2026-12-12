@@ -16,7 +16,7 @@ ediciones.
 
 - Objeto nuevo `Edition__c` («Edición») con sus campos y reglas.
 - Objeto de unión nuevo `Book_Edition__c` («Libro-Edición») entre `Edition__c` y `Book__c`.
-- Static resource `Default_Cover` (imagen `image/jpeg`), solo creado y desplegado; nada lo usa.
+- Static resource `Default_Cover` (imagen `image/png`), solo creado y desplegado; nada lo usa.
 - Sin vínculos duplicados en `Book_Edition__c` (libro repetido en una edición) y en
   `Book_Author__c` (autor repetido en un libro), con campo `Unique_Key__c` en ambos.
 - Bloqueo del borrado de un libro con vínculos de edición y de una colección con ediciones.
@@ -77,6 +77,11 @@ ediciones.
     debe ser un número entero mayor que 0.» en Nº en la colección. El sistema no redondea
     nada.
 
+- **Nombres API de las reglas de validación** (decisión del owner, Fase 2): `ISBN_Format`
+  (formato del ISBN), `Pages_Positive_Integer` (páginas), `Collection_Number_Requires_Collection`
+  (nº en la colección sin colección) y `Collection_Number_Positive_Integer` (nº en la
+  colección 0, negativo o decimal).
+
 ### ISBN único con mensaje propio (decisión del owner)
 
 - Al crear una edición o al cambiarle el ISBN, desde la interfaz o por API, `EditionHandler`
@@ -131,9 +136,10 @@ ediciones.
 
 - La imagen `default.jpeg` de la raíz del proyecto (fuera de `force-app`) se **mueve** (deja
   de estar en la raíz) al proyecto como static resource `Default_Cover`: fichero
-  `Default_Cover.jpeg` en la carpeta de static resources, content type `image/jpeg`, control
+  `Default_Cover.png` en la carpeta de static resources, content type `image/png`, control
   de caché `Public` (decisión del owner: imagen genérica sin datos sensibles; verla sigue
-  exigiendo sesión en la org). Será la portada por defecto de las ediciones sin URL de
+  exigiendo sesión en la org). El fichero se llama `.jpeg` pero su contenido es un PNG
+  (firma `89 50 4E 47`): se declara como PNG — decisión del owner en la Fase 2. Será la portada por defecto de las ediciones sin URL de
   portada; en este trabajo solo se crea y se despliega.
 
 ### `Book_Edition__c` — «Libro-Edición» (plural «Libro-Ediciones»)

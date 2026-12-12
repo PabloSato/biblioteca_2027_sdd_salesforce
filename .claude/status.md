@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task:
+Current task: .claude/journal/005-feat-book-edition/tasks/01-default-cover.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next. `feat/book-edition`: Edition__c, Book_Edition__c,
-Default_Cover, no-duplicate links in both junctions and delete blocks; spec in `005-spec.md`.
+Plan approved (7 tasks in `005-plan.md`); Phase 3 starts with task 01 (static resource
+`Default_Cover`).
 
 ## Key decisions (durable)
 
@@ -74,7 +74,13 @@ Default_Cover, no-duplicate links in both junctions and delete blocks; spec in `
   `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
   `<Name>__gvs ... not found in the local project` are harmless.
 
+- Branch 005 (owner, Phase 2): `default.jpeg` is really a PNG → `Default_Cover.png`,
+  `image/png`. Validation rule names on `Edition__c`: `ISBN_Format`,
+  `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
+  `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
+  duplicates; it only adds the `Unique_Key__c` computation.
+
 ## Next steps
 
-- Phase 2: write `005-plan.md` and tasks from `005-spec.md`; owner approval.
+- Phase 3: execute tasks 01 → 07 of `005-plan.md`, one per session.
 - Later (owner): Lightning record pages with conditional fields for all objects.
