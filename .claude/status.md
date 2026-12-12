@@ -12,8 +12,9 @@ Current task: .claude/journal/005-feat-book-edition/tasks/02-edition-object.md
 
 ## Current focus
 
-Task 01 (static resource `Default_Cover`) done and owner-verified. Next: task 02
-(`Edition__c` object).
+Task 01 (static resource `Default_Cover`) done and owner-verified. Task 02 (`Edition__c`)
+re-planned after its first red failed on field access: restart task 02 from the top; the
+task file says how to reuse the uncommitted files of the first attempt.
 
 ## Key decisions (durable)
 
@@ -79,6 +80,10 @@ Task 01 (static resource `Default_Cover`) done and owner-verified. Next: task 02
   `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
   `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
   duplicates; it only adds the `Unique_Key__c` computation.
+- Branch 005 re-plan (owner, 2026-12-12): `LibraryManager` object/field permissions go
+  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab. Reason:
+  tests failed with «fields being inaccessible» on new optional fields (hypothesis, not yet
+  confirmed). Detail in `005-decisions.md`.
 
 ## Next steps
 

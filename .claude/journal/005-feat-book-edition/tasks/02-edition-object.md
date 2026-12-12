@@ -88,7 +88,13 @@ trimmed and required Name and a unique ISBN with its own message (`EditionTrigge
 
 ## Work order
 
-`Edition__c` does not exist in `force-app/` today. If you find an equivalent, STOP and ask.
+`Edition__c` is not committed in `force-app/` today. A first attempt at this task (stopped at
+the red) left uncommitted on disk `force-app/main/default/objects/Edition__c/` (object +
+seven fields, from sf-admin assignment A) and `EditionTriggerTest` (+ `-meta.xml`). Those
+are this task's own files, not an equivalent: in step 1, do NOT invoke sf-admin again;
+compare the existing files with assignment A element by element instead (differences at
+Gate B; wrong or missing → STOP). Any other `Edition__c` file or equivalent object → STOP
+and ask.
 
 ### 1. Object and fields — sf-admin (assignment A)
 
@@ -131,12 +137,46 @@ something is wrong or missing, STOP and report — do not fix it yourself.
 > Use the XML element order of the existing files in `force-app/main/default/objects/`.
 > Report the files you created.
 
-### 2. Tests first — `test-writer`
+### 2. Permission set `LibraryManager`: object and field access (before the tests)
 
-No stub is needed (tests act through DML only). Invoke `@agent-test-writer` (Agent tool,
-`subagent_type: test-writer`) with this task file path. It creates `EditionTriggerTest`
-(+ `-meta.xml`) and returns the red. If it stops, or the red is missing or not on
-assertions, STOP and report to the owner.
+Why here (re-planning, 2026-12-12): with only the step-1 metadata, the tests could not
+insert `Edition__c`: 17 of 19 failed with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields
+being inaccessible on Sobject Edition__c» (`ISBN__c`, `Collection__c`,
+`Collection_Number__c`: only optional fields, never the required `Pages__c` /
+`Edition_Type__c`), and `validIsbnsSave` failed with `QueryException: Variable does not
+exist: tmpVar1` (SOQL filter on `ISBN__c`). The working hypothesis, NOT yet confirmed, is
+that no field permission exists yet for the new optional fields. The field access therefore
+goes in before the red.
+
+Edit `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`:
+
+- `objectPermissions` `Edition__c`: allowCreate, allowDelete, allowEdit, allowRead `true`;
+  modifyAllRecords, viewAllRecords `false`.
+- `fieldPermissions` editable `true`, readable `true` for `Edition__c.Collection_Number__c`,
+  `Edition__c.Collection__c`, `Edition__c.Cover_URL__c`, `Edition__c.ISBN__c`,
+  `Edition__c.Languages__c`. None for `Pages__c` or `Edition_Type__c` (required fields: the
+  platform refuses field permissions on them; they are always readable and editable with
+  object access).
+- **No** `tabSettings` yet: the tab does not exist until step 6, and a `tabSettings` entry
+  pointing to a missing tab fails the deploy. It is added in step 6.
+- Alphabetical inside each group; do not touch existing entries.
+
+### 3. Tests first — `test-writer`
+
+**If `force-app/main/default/classes/EditionTriggerTest.cls` (+ `-meta.xml`) already
+exists** (written by `test-writer` in the first attempt at this task, never committed): do
+NOT invoke `test-writer` again and do NOT edit it. Run `scripts/gates/run-tests.sh` (per
+`.claude/instructions/gates.md`) to get the red and judge it with the rules below.
+
+**Otherwise:** no stub is needed (tests act through DML only). Invoke
+`@agent-test-writer` (Agent tool, `subagent_type: test-writer`) with this task file path. It
+creates `EditionTriggerTest` (+ `-meta.xml`) and returns the red.
+
+In both cases, STOP and report to the owner (do not fix anything, do not ask `test-writer`
+to change the tests) if: `test-writer` stops; the red is missing; any `EditionTriggerTest`
+failure is not an assertion failure (in particular, `fields being inaccessible` or
+`Variable does not exist: tmpVar…` still appearing means the hypothesis of step 2 is wrong);
+or any test outside `EditionTriggerTest` fails.
 
 Contract. Conventions of the existing trigger tests: `Database.SaveResult` with
 `allOrNone` false; on rejection assert exactly one error, its `StatusCode`, that its fields
@@ -178,14 +218,15 @@ one; check stored values by re-querying. A valid edition needs `Name`, `Pages__c
   repeats index 0's → index 0 saved, index 199 rejected with the duplicate message, 199
   stored.
 
-**Expected to pass already at red** (platform behaviour delivered by the step-1 metadata):
+**Expected to pass already at red** (platform behaviour delivered by the metadata of steps
+1–2):
 `sameNameIsAllowed`, `validIsbnsSave`, `editionsWithoutIsbnAreAllowed`,
 `editingOtherFieldsSaves`, `pagesAreRequired`, `editionTypeIsRequired`,
 `languagesDefaultToSpanish`, `collectionNumberIsOptionalAndNotUnique`,
 `bulkDistinctIsbnsSave`. Every other new test must be red on assertions; if any of them is
 green, STOP and report.
 
-### 3. Validation rules — sf-admin (assignment B), after the red
+### 4. Validation rules — sf-admin (assignment B), after the red
 
 Same procedure as step 1, with exactly this assignment:
 
@@ -213,7 +254,7 @@ Same procedure as step 1, with exactly this assignment:
 >
 > Report the files you created.
 
-### 4. `EditionHandler` and `EditionTrigger`
+### 5. `EditionHandler` and `EditionTrigger`
 
 `sf apex generate class --name EditionHandler --output-dir force-app/main/default/classes`:
 `public with sharing class EditionHandler` with exactly two public static methods:
@@ -247,30 +288,23 @@ Body, in this order:
 `EditionHandler.trimAndRequireName(Trigger.new);` then
 `EditionHandler.enforceUniqueIsbn(Trigger.new, Trigger.oldMap);`.
 
-### 5. Tab
+### 6. Tab (and its `LibraryManager` tab setting)
 
 `sf schema generate tab --object Edition__c --icon 46 --directory force-app/main/default/tabs`
 (announce it). Expected `force-app/main/default/tabs/Edition__c.tab-meta.xml` with the same
 elements as `Book__c.tab-meta.xml`: `customObject` true, `motif` `Custom46: Stamp`. If the
 motif differs or the generator writes other elements, STOP and report.
 
-### 6. Layout
+Then add to `LibraryManager` `tabSettings` `Edition__c` `Visible`, alphabetical among the
+existing `tabSettings`; do not touch existing entries.
+
+### 7. Layout
 
 `force-app/main/default/layouts/Edition__c-Edition Layout.layout-meta.xml`, same structure
 as `Collection__c-Collection Layout.layout-meta.xml` (one section «Información»,
 `OneColumn`, same `show…` elements), with `layoutItems` in this order: `Name` Required,
 `ISBN__c` Edit, `Pages__c` Required, `Edition_Type__c` Required, `Languages__c` Edit,
 `Cover_URL__c` Edit, `Collection__c` Edit, `Collection_Number__c` Edit. No related lists.
-
-### 7. Permission set `LibraryManager`
-
-- `objectPermissions` `Edition__c`: allowCreate, allowDelete, allowEdit, allowRead `true`;
-  modifyAllRecords, viewAllRecords `false`.
-- `fieldPermissions` editable `true`, readable `true` for `Edition__c.Collection_Number__c`,
-  `Edition__c.Collection__c`, `Edition__c.Cover_URL__c`, `Edition__c.ISBN__c`,
-  `Edition__c.Languages__c`. None for `Pages__c` or `Edition_Type__c`.
-- `tabSettings` `Edition__c` `Visible`.
-- Alphabetical inside each group; do not touch existing entries.
 
 ### 8. Deploy
 
@@ -293,7 +327,7 @@ as `Collection__c-Collection Layout.layout-meta.xml` (one section «Información
       edición missing → `REQUIRED_FIELD_MISSING`; Idiomas defaults to `Spanish`.
 - [ ] Collection number: without collection → requires-collection message; with collection
       0 / negative / decimal → positive-integer message; empty, gaps and repeats allowed.
-- [ ] Tab, layout and permission set match steps 5–7 (diff reviewed).
+- [ ] Permission set, tab and layout match steps 2, 6 and 7 (diff reviewed).
 - [ ] `scripts/gates/run-lint.sh` green.
 - [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
 - [ ] Deployed to `biblioteca` with no errors.

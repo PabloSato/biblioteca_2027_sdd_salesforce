@@ -70,8 +70,10 @@ Read `NNN-spec.md`. Break it into ordered work orders:
 - **Every task with new or changed Apex logic assigns its tests to `test-writer`.** The task
   states what it needs: the acceptance criteria, the API names involved and, if a test must
   call a class directly, the signatures of a stub that the executor creates before the tests.
-  Within the task, the order is: metadata → stub (if any) → tests by `test-writer` →
-  implementation.
+  Within the task, the order is: metadata (including the `LibraryManager` object and field
+  permissions for every new object and optional field the tests write or query) → stub (if
+  any) → tests by `test-writer` → implementation. A `tabSettings` entry goes with its tab,
+  not before it: a permission set that points to a missing tab fails the deploy.
 - The **last task is always `NN-documentation`**, even if there turns out to be nothing to
   document. It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create
   or update and the exact entries to write (structure in

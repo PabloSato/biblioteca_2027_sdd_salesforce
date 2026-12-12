@@ -109,12 +109,28 @@ element and list differences at Gate B; if wrong or missing, STOP and report.
 
 If the deploy rejects `startingNumber`, STOP and report the exact error (do not remove it).
 
-### 2. Tests first — `test-writer`
+### 2. Permission set `LibraryManager` (before the tests)
+
+Why here (re-planning, 2026-12-12): in task 02, tests run with only the object metadata
+failed with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible» on the new
+optional fields. The hypothesis, still unconfirmed, is that the fields had no field
+permission yet. So the access goes in before the red.
+
+- `objectPermissions` `Book_Edition__c`: allowCreate, allowDelete, allowEdit, allowRead
+  `true`; modifyAllRecords, viewAllRecords `false`.
+- `fieldPermissions` `Book_Edition__c.Unique_Key__c`: editable `false`, readable `true`.
+  None for `Edition__c` or `Book__c` (required fields). No `tabSettings`.
+- Alphabetical inside each group; do not touch existing entries.
+
+### 3. Tests first — `test-writer`
 
 No stub needed (DML only). Invoke `@agent-test-writer` (Agent tool,
 `subagent_type: test-writer`) with this task file path. It creates `BookEditionTriggerTest`
-(+ `-meta.xml`) and returns the red. If it stops, or the red is missing or not on
-assertions, STOP and report.
+(+ `-meta.xml`) and returns the red. STOP and report (do not fix, do not ask `test-writer`
+to change the tests, do not change field permissions) if: it stops; the red is missing;
+any failure is not an assertion failure, for example `fields being inaccessible` (in
+particular in `manualUniqueKeyIsOverwritten`, which writes `Unique_Key__c` while
+`LibraryManager` grants it read-only); or any test of another class fails.
 
 Contract (conventions of the existing `BookAuthorTriggerTest`: `Database.SaveResult` with
 `allOrNone` false; on rejection exactly one error, `FIELD_CUSTOM_VALIDATION_EXCEPTION`,
@@ -146,12 +162,12 @@ fields contain `Book__c`, exact message; re-query stored values). A book needs o
   199 repeats index 0's book → index 0 saved, index 199 rejected with the message, 199
   stored.
 
-**Expected to pass already at red** (platform behaviour from step 1): `nameIsAutoNumber`,
+**Expected to pass already at red** (platform behaviour from steps 1–2): `nameIsAutoNumber`,
 `anthologyWithTwoBooks`, `sameBookInDifferentEditionsIsAllowed`,
 `editionCannotBeChanged`, `missingBookIsRejected`, `deletingEditionDeletesLinksNotBooks`,
 `bulkDistinctPairsSave`. Every other new test must be red on assertions; otherwise STOP.
 
-### 3. `BookEditionHandler` and `BookEditionTrigger`
+### 4. `BookEditionHandler` and `BookEditionTrigger`
 
 `sf apex generate class --name BookEditionHandler --output-dir force-app/main/default/classes`:
 `public with sharing class BookEditionHandler` with exactly one public static method:
@@ -179,7 +195,7 @@ public static void enforceOneLinkPerBookAndEdition(
 Body: one call
 `BookEditionHandler.enforceOneLinkPerBookAndEdition(Trigger.new, Trigger.oldMap);`.
 
-### 4. Layouts
+### 5. Layouts
 
 - `force-app/main/default/layouts/Book_Edition__c-Book Edition Layout.layout-meta.xml`:
   same structure as `Book_Author__c-Book Author Layout.layout-meta.xml`, section
@@ -192,14 +208,6 @@ Body: one call
   existing `Book_Author__c.Book__c` one (unchanged), with `<fields>Edition__c</fields>` and
   `<relatedList>Book_Edition__c.Book__c</relatedList>`.
 - No `excludeButtons`, `sortField` or `sortOrder`. Nothing else changes.
-
-### 5. Permission set `LibraryManager`
-
-- `objectPermissions` `Book_Edition__c`: allowCreate, allowDelete, allowEdit, allowRead
-  `true`; modifyAllRecords, viewAllRecords `false`.
-- `fieldPermissions` `Book_Edition__c.Unique_Key__c`: editable `false`, readable `true`.
-  None for `Edition__c` or `Book__c`. No `tabSettings`.
-- Alphabetical inside each group; do not touch existing entries.
 
 ### 6. Deploy
 
@@ -220,7 +228,7 @@ Body: one call
       recomputed when the book changes.
 - [ ] The edition of a link cannot be changed; a link without book is not saved; deleting
       an edition deletes its links and not the books.
-- [ ] Layout and permission set diffs match steps 4–5.
+- [ ] Permission set and layout diffs match steps 2 and 5.
 - [ ] `scripts/gates/run-lint.sh` green.
 - [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
 - [ ] Deployed to `biblioteca` with no errors.

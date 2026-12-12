@@ -69,11 +69,24 @@ STOP and ask. Compare the file with the assignment; differences at Gate B; wrong
 > (label «Clave única», Text, length 100, unique true, caseSensitive true, externalId false,
 > required false, trackTrending false). Nothing else. Report the file you created.
 
-### 2. Tests first — `test-writer`
+### 2. Permission set `LibraryManager` (before the tests)
+
+Why here (re-planning, 2026-12-12): in task 02, tests run before the field had a field
+permission failed with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible»
+(hypothesis, still unconfirmed). So the access goes in before the red.
+
+`fieldPermissions` `Book_Author__c.Unique_Key__c`: editable `false`, readable `true`, in
+alphabetical position. Do not touch other entries.
+
+### 3. Tests first — `test-writer`
 
 No stub needed. Invoke `@agent-test-writer` with this task file path. It adds methods to the
 existing `BookAuthorTriggerTest` (keeps every existing method unchanged) and returns the
-red. If it stops, or the red is missing or not on assertions, STOP and report.
+red. STOP and report (do not fix, do not ask `test-writer` to change the tests, do not
+change field permissions) if: it stops; the red is missing; any failure is not an
+assertion failure, for example `fields being inaccessible` (in particular in
+`manualUniqueKeyIsOverwritten`, which writes `Unique_Key__c` while `LibraryManager` grants
+it read-only).
 
 - `uniqueKeyIsBookPipeAuthor`: stored `Unique_Key__c` = 18-char book Id + `|` + 18-char
   author Id.
@@ -85,7 +98,7 @@ red. If it stops, or the red is missing or not on assertions, STOP and report.
 
 All four must be red on assertions; existing methods must stay green. Otherwise STOP.
 
-### 3. Implementation
+### 4. Implementation
 
 In `force-app/main/default/classes/BookAuthorHandler.cls`, method
 `enforceOneLinkPerAuthorAndBook` (name and signature unchanged): before anything else, for
@@ -93,11 +106,6 @@ In `force-app/main/default/classes/BookAuthorHandler.cls`, method
 `Author__c` are both non-null, otherwise `null` (always overwrite). Everything else in the
 class stays exactly as it is (checked-record rule, batch check, pair query, message).
 `BookAuthorTrigger` unchanged.
-
-### 4. Permission set `LibraryManager`
-
-`fieldPermissions` `Book_Author__c.Unique_Key__c`: editable `false`, readable `true`, in
-alphabetical position. Do not touch other entries.
 
 ### 5. Deploy
 
