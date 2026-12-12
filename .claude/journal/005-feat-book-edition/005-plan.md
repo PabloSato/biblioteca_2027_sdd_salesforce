@@ -12,7 +12,7 @@ Status: In progress
 
 - [x] 01 — default-cover → tasks/01-default-cover.md
 - [x] 02 — edition-object → tasks/02-edition-object.md
-- [ ] 03 — collection-delete-block → tasks/03-collection-delete-block.md <!-- depends on: 02 -->
+- [x] 03 — collection-delete-block → tasks/03-collection-delete-block.md <!-- depends on: 02 -->
 - [ ] 04 — book-edition-object → tasks/04-book-edition-object.md <!-- depends on: 02 -->
 - [ ] 05 — book-delete-block → tasks/05-book-delete-block.md <!-- depends on: 04 -->
 - [ ] 06 — book-author-unique-key → tasks/06-book-author-unique-key.md

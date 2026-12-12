@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/03-collection-delete-block.md
+Current task: .claude/journal/005-feat-book-edition/tasks/04-book-edition-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01 and 02 done and owner-verified (`Edition__c` deployed, Deploy ID
-0Affj00000deTeNCAU). Next: task 03 (collection delete block), from the top.
+Tasks 01–03 done and owner-verified (task 03: collection delete block + «Ediciones»
+related list, Deploy ID 0Affj00000deh6ECAQ). Next: task 04 (book-edition object), from
+the top.
 
 ## Key decisions (durable)
 
@@ -89,6 +90,10 @@ Tasks 01 and 02 done and owner-verified (`Edition__c` deployed, Deploy ID
   test is green before any handler; list it as «expected to pass at red» in plans.
 - Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
 - Approved Apex names branch 005: `EditionTrigger`, `EditionHandler`, `EditionTriggerTest`.
+- `CollectionTrigger` has `before delete` → `LocationHandler.blockDeleteWithChildren` on
+  `Edition__c.Collection__c` (task 03).
+- A test that does the "remove children, then delete" path is green before any handler
+  (Restrict already allows it): list it as «expected to pass at red» — task 03.
 
 ## Next steps
 

@@ -105,3 +105,33 @@ Why: se cumplen la Definition of done y la verificación del dueño.
 Alternatives rejected: —
 Files touched: los de la tarea 02 (objeto `Edition__c`, campos, reglas, `EditionHandler`,
 `EditionTrigger`, `EditionTriggerTest`, pestaña, layout, `LibraryManager`).
+
+### 2026-12-12 — Tarea 03: `deleteCollectionSucceedsAfterRemovingEditions` en verde ya en rojo
+
+Decision: se acepta que `deleteCollectionSucceedsAfterRemovingEditions` pase antes de
+implementar; el rojo válido de la tarea son 2 tests (`deleteCollectionWithEditionIsBlocked`
+y `bulkDeleteBlocksOnlyCollectionsWithEditions`, ambos en la aserción con `DELETE_FAILED`).
+Why: al quitar la colección de la edición, el `Restrict` de la plataforma ya permite borrar;
+el test es correcto y queda como protección frente a regresiones. Fue un error de
+clasificación del plan (Phase 2) — decisión del dueño (opción 1).
+Alternatives rejected: parar y corregir el fichero de la tarea antes de seguir.
+Files touched: `force-app/main/default/classes/CollectionTriggerTest.cls` (test-writer).
+
+### 2026-12-12 — Tarea 03: Gate B aprobada, en revisión
+
+Decision: Gate B aprobada por el dueño; desplegado en `biblioteca` (Deploy ID
+0Affj00000deh6ECAQ). La tarea queda `On review` hasta que el dueño verifique en el org.
+Why: la tarea tiene una parte que solo se ve en el navegador (lista relacionada y mensaje
+de borrado).
+Alternatives rejected: —
+Files touched: `CollectionTrigger.trigger`, `Collection__c-Collection Layout.layout-meta.xml`,
+`CollectionTriggerTest.cls`.
+
+### 2026-12-12 — Tarea 03 cerrada
+
+Decision: verificación en el org confirmada por el dueño («todo ok»): lista relacionada
+«Ediciones» en «Austral», borrado bloqueado con el mensaje propio y «Contemporánea» se
+borra.
+Why: se cumplen la Definition of done y la verificación del dueño.
+Alternatives rejected: —
+Files touched: los de la tarea 03.
