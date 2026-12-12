@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/copy
 Journal: .claude/journal/006-feat-copy/
-Current task:
+Current task: .claude/journal/006-feat-copy/tasks/01-copy-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next. Branch `feat/copy`: new object `Copy__c` («Copia»);
-spec in `.claude/journal/006-feat-copy/006-spec.md`.
+Plan approved (4 tasks), Phase 3 next: task 01 `copy-object`. Branch `feat/copy`: new
+object `Copy__c` («Copia»).
 
 ## Key decisions (durable)
 
@@ -103,7 +103,11 @@ spec in `.claude/journal/006-feat-copy/006-spec.md`.
 
 ## Next steps
 
-- Phase 2: write `006-plan.md` and `tasks/` from the approved spec.
+- Phase 3: execute task 01 (`copy-object`), then 02, 03, 04 (documentation).
+- Branch 006 (owner, Phase 2): the three «PRUEBA 006» copies take `C-00001`…`C-00003`;
+  the owner's first real copy will be `C-00004` or later — accepted. Branch 006 adds no
+  Apex classes or triggers: `EditionTrigger` and `ShelfTrigger` gain `before delete`; tests
+  go into the existing `EditionTriggerTest` and `ShelfTriggerTest`.
 - Branch 006 exception (owner): no task goes `On review`; the visual part is confirmed by
   the agent in the org (detail in the spec, Constraints).
 - Later (owner): Lightning record pages with conditional fields for all objects.
