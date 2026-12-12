@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-12
 Branch: feat/book-edition
 Journal: .claude/journal/005-feat-book-edition/
-Current task: .claude/journal/005-feat-book-edition/tasks/01-default-cover.md
+Current task: .claude/journal/005-feat-book-edition/tasks/02-edition-object.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (7 tasks in `005-plan.md`); Phase 3 starts with task 01 (static resource
-`Default_Cover`).
+Task 01 (static resource `Default_Cover`) done and owner-verified. Next: task 02
+(`Edition__c` object).
 
 ## Key decisions (durable)
 

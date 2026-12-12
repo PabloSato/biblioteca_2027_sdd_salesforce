@@ -58,6 +58,7 @@ Comandos usados en el proyecto, por dónde se ejecutan. Se amplía al cerrar cad
 | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----- |
 | `sf apex generate class --name <Nombre> --output-dir force-app/main/default/classes`                             | Crear una clase de Apex con su `-meta.xml`. Sin él, la clase no se despliega | 0.6   |
 | `sf apex generate class --name <Nombre>Test --template ApexUnitTest --output-dir force-app/main/default/classes` | Crear una clase de test de Apex                                              | 0.6   |
+| `sf static-resource generate --name <Nombre> --type <mime> --output-dir force-app/main/default/staticresources`  | Crear un static resource con su `-meta.xml` (comando deprecado, aún válido)  | 005   |
 
 ### Gates y calidad
 

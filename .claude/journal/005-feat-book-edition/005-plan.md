@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — default-cover → tasks/01-default-cover.md
+- [x] 01 — default-cover → tasks/01-default-cover.md
 - [ ] 02 — edition-object → tasks/02-edition-object.md
 - [ ] 03 — collection-delete-block → tasks/03-collection-delete-block.md <!-- depends on: 02 -->
 - [ ] 04 — book-edition-object → tasks/04-book-edition-object.md <!-- depends on: 02 -->
