@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Edition__c</fullName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <description>Edición a la que pertenece la copia.</description>
+    <label>Edición</label>
+    <referenceTo>Edition__c</referenceTo>
+    <relationshipLabel>Copias</relationshipLabel>
+    <relationshipName>Copies</relationshipName>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

@@ -54,9 +54,17 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** borrado en cascada (master-detail)
 - **Se dispara:** al borrar una edición, desde la interfaz o por API/cargas de datos.
-- **Hace:** una edición se puede borrar siempre; se borran con ella todos los registros de `Book_Edition__c` cuyo campo `Edition__c` apunta a ella. Los libros (`Book__c`) no cambian.
+- **Hace:** Al borrar una edición se borran con ella todos los registros de `Book_Edition__c` cuyo campo `Edition__c` apunta a ella. Los libros (`Book__c`) no cambian. Si la edición tiene alguna copia, no se puede borrar y sus Libro-Edición tampoco se borran (ver [No se puede borrar si tiene copias](#no-se-puede-borrar-si-tiene-copias)).
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; ampliado en 006-feat-copy
+
+## No se puede borrar si tiene copias
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al intentar borrar una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** si al menos una copia (`Copy__c`) tiene en `Edition__c` esta edición, impide borrarla con «No se puede borrar esta edición porque tiene copias. Bórralas o asígnalas a otra edición antes de borrarla.», como error del registro (no de un campo). Sus Libro-Edición tampoco se borran. Una edición sin copias se borra con normalidad. La restricción de borrado del campo `Copy__c.Edition__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Copy__c/fields/Edition__c.field-meta.xml`
+- **Desde:** 006-feat-copy
 
 ## Su colección no se puede borrar (resumen)
 

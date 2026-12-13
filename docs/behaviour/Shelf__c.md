@@ -26,6 +26,14 @@ Lo que pasa al guardar o borrar un registro de `Shelf__c` y no se ve en el propi
 - **Código:** `force-app/main/default/triggers/ShelfTrigger.trigger` (→ `LocationHandler`)
 - **Desde:** 002-feat-location-hierarchy
 
+## No se puede borrar si tiene copias
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al intentar borrar una balda, desde la interfaz o por API/cargas de datos.
+- **Hace:** si al menos una copia (`Copy__c`) tiene en `Shelf__c` esta balda, impide borrarla con «No se puede borrar esta balda porque tiene copias. Bórralas o muévelas a otra balda antes de borrarla.», como error del registro (no de un campo). Una balda sin copias se borra con normalidad. La restricción de borrado del campo `Copy__c.Shelf__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/ShelfTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Copy__c/fields/Shelf__c.field-meta.xml`
+- **Desde:** 006-feat-copy
+
 ## Su estantería no se puede borrar (resumen)
 
 - **Tipo:** restricción de borrado (en `Bookcase__c`)
