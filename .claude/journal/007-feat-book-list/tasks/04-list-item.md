@@ -125,8 +125,9 @@ oldMap, parentField, numberField, keyField, invalidMessage, duplicateMessage)` (
 - `sf-admin verdict (task 01): yes` in `.claude/status.md` → sf-admin writes object and
   fields. Tabs: `sf schema generate tab`, `--directory` ending in `/tabs`; `tabSettings`
   with its tab. Retrieve-to-verify with `--target-metadata-dir <scratchpad>/<dir> --unzip`.
-- Field permissions before the tests (avoids «fields being inaccessible»; also appears when
-  an update writes a non-reparentable master-detail).
+- Field permissions before the tests (avoids «fields being inaccessible»). Updates in
+  tests: see `.claude/agents/test-writer.md` § Known platform traps (records with
+  `Book_List__c` are updated as `new X(Id = …, <changed field>)`).
 - `guard-bash.py` blocks shell commands mentioning a test class name. Gates exactly as
   `.claude/instructions/gates.md`.
 

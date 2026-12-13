@@ -103,14 +103,18 @@ layout, related list «Fases» on the Lista and `LibraryManager` access.
   Retrieve-to-verify with `--target-metadata-dir <scratchpad>/<dir> --unzip`.
 - «fields being inaccessible» on new optional fields is fixed by having the field
   permissions in `LibraryManager` before the tests (branch 005) — that is why step 2 comes
-  before step 3. It also appears when an update writes a non-reparentable master-detail.
+  before step 3. Updates in tests: see `.claude/agents/test-writer.md` § Known platform
+  traps.
 - `guard-bash.py` blocks shell commands mentioning a test class name. Run the gates exactly
   as `.claude/instructions/gates.md` says.
 
 ## Work order
 
-`Book_List_Phase__c` and `BookListNumbering` do not exist in `force-app/` today. If you
-find an equivalent, STOP and ask.
+`BookListNumbering` does not exist in `force-app/` today; if you find an equivalent, STOP
+and ask. **Re-plan 2026-12-13:** steps 1 and 2 are already on disk (uncommitted):
+`force-app/main/default/objects/Book_List_Phase__c/` and the `LibraryManager` entries of
+step 2. Do not redo them: check them against steps 1 and 2 (list differences at Gate B)
+and continue at step 3.
 
 ### 1. Object and fields — sf-admin
 
@@ -168,7 +172,19 @@ entries). `Book_List_Phase__c` sorts **before** `Book_List__c` (`P` < `_`).
 
 No stub needed (DML only). Invoke `@agent-test-writer` (Agent tool,
 `subagent_type: test-writer`) with this task file path. It creates
-`BookListPhaseTriggerTest` (+ `-meta.xml`) and returns the red. STOP and report (do not
+`BookListPhaseTriggerTest` (+ `-meta.xml`) and returns the red.
+
+**Already done (re-plan 2026-12-13):** steps 1 and 2 are on disk and `BookListPhaseTriggerTest`
+already exists with the 26 methods below. Its first red failed in four tests
+(`renameToExistingNameIsRejected`, `changeOrderToExistingIsRejected`,
+`changeOrderToFreeValueSucceeds`, `updateWithoutChangesSucceeds`) with
+`CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible… Book_List__c», because
+they update the instance returned by the insert helper. The owner authorises test-writer to
+fix **only the construction** of those updates: each updated record is built as
+`new Book_List_Phase__c(Id = …, <changed field>)`, per test-writer § Known platform traps.
+Assertions, inputs and method names do not change; no other method changes. Then re-run
+the red. Before running the gate, the main agent reads the test file against the traps
+list (CLAUDE.md step 2). STOP and report (do not
 fix, do not ask `test-writer` to change the tests, do not change permissions) if: it stops;
 the red is missing; any failure is not an assertion failure (for example `fields being
 inaccessible`, in particular in `manualKeysAreOverwritten`, which writes the read-only

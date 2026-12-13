@@ -126,7 +126,9 @@ Otherwise:
    the owner's approval.**
 2. **Tests first, if the task assigns them to `test-writer`.** Create the metadata and the
    stub the task lists, then invoke `@agent-test-writer` with the task file path. It returns
-   the tests and their red. If it stops, or red is missing or not on assertions, stop and
+   the tests and their red. Before running or accepting any red, read the test file (Read
+   tool, no deploy) against `.claude/agents/test-writer.md` § Known platform traps; if a
+   test breaks one, stop and tell the owner. If it stops, or red is missing or not on assertions, stop and
    report to the owner. You never write or edit Apex tests (a hook blocks it), and you never
    ask `test-writer` to change a test so the code passes: if a test looks wrong, stop and
    tell the owner.
@@ -145,6 +147,9 @@ Otherwise:
    entries. If a decision changes how a pending task must be executed (for example, it
    reclassifies an expected red), fix that pending task file in the same commit, or stop
    and ask the owner. A lesson only written in the log or in `status.md` is not applied.
+   Subagents read only their own definition and the task file: a lesson on how to write
+   tests goes into `.claude/agents/test-writer.md`; one on metadata, into
+   `.claude/agents/sf-admin.md`.
    c. Update `.claude/status.md` to point to the next task (or mark the branch `Complete`
    if none remain).
    d. Commit per `.claude/instructions/git.md`, e.g.

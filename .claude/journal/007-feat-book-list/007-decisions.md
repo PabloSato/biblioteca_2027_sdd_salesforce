@@ -50,3 +50,64 @@ Files touched: `force-app/main/default/objects/Book_List__c/`,
 `force-app/main/default/tabs/Book_List__c.tab-meta.xml`,
 `force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-13 — Replanificación: las lecciones de tests van a la definición de test-writer
+
+Decision: el primer rojo de la tarea 02 falló en 4 tests
+(`renameToExistingNameIsRejected`, `changeOrderToExistingIsRejected`,
+`changeOrderToFreeValueSucceeds`, `updateWithoutChangesSucceeds`) con
+`CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible… Book_List__c», porque
+actualizan la instancia devuelta por el insert, que lleva el maestro-detalle no
+reparentable. Es la tercera vez (ramas 003 y 005). Causa: la lección solo se apuntó en
+los logs y en `status.md`, que test-writer no lee (tiene `omitClaudeMd: true` y solo
+recibe su definición y la tarea), y en las tareas estaba escrita como diagnóstico, no
+como instrucción. Por decisión del propietario: (1) `test-writer.md` gana una sección
+fija «Known platform traps», un autocontrol de los updates antes del gate y una parada si
+no encuentra `scripts/gates/run-tests.sh`; (2) `CLAUDE.md` exige que el agente principal
+lea los tests contra esa lista antes del rojo, y que las lecciones de tests vayan a
+`test-writer.md` y las de metadatos a `sf-admin.md`; (3) la tarea 02 autoriza a
+test-writer a corregir **solo la construcción** de esos 4 updates (aserciones, entradas y
+nombres intactos); (4) las tareas 03, 04, 06 y 07 remiten a esa sección.
+Why: la lección tiene que vivir donde la lee quien escribe los tests; repetirla en cada
+tarea depende de que el planificador se acuerde.
+Alternatives rejected: repetir la nota en cada contrato de tests (ya falló); que el agente
+principal corrija los tests (lo bloquea el hook y lo prohíben las reglas).
+Files touched: `.claude/agents/test-writer.md`, `CLAUDE.md`,
+`.claude/journal/007-feat-book-list/tasks/02-phase.md`, `03-lane-and-thread.md`,
+`04-list-item.md`, `06-thread-item.md`, `07-item-link.md`, `.claude/status.md`.
+
+### 2026-12-13 — Tarea 02: Fase, orden entero > 0 único y clase compartida
+
+Decision: se entrega `Book_List_Phase__c` («Fase») con `Order__c`, `Description__c`,
+`Unique_Key__c` y `Order_Key__c`; `BookListPhaseTrigger` (before insert/update) llama a
+`LocationHandler.enforceUniqueNameInParent` (sin cambios) y a la nueva clase compartida
+`BookListNumbering.enforceUniquePositiveInteger` (entero > 0, clave lista|número, único en
+el lote y en la base de datos; «no válido» nunca se comprueba como repetido); tab «Fases»
+(`Custom26: Flag`), layout «Información», lista relacionada «Fases» (Nombre, Orden) en la
+Lista y permisos en `LibraryManager`. Resultado: lint sin Critical/High, 260/260 tests,
+cobertura ≥ 90 % por clase (el gate no imprime el porcentaje de cada clase), despliegue
+correcto y retrieve de layouts y tab coincidente. El rojo previo coincidió con la tabla:
+16 por aserción, 10 que ya pasaban.
+Why: `BookListNumbering` se reutiliza en las tareas 04 y 06; la validación vive en Apex para
+que «no válido antes que repetido» esté en un solo sitio.
+Alternatives rejected: ninguna.
+Deviations: (1) el propietario amplió la autorización de test-writer, además de los 4
+updates del re-plan, a la construcción del update en `manualKeysAreOverwritten` y
+`listCannotBeChanged`: la lectura del agente principal contra la lista de trampas detectó
+que seguían actualizando un registro consultado / devuelto por el insert. Solo cambió la
+construcción. (2) La primera ejecución del rojo de test-writer falló (exit 127) porque un
+`cd` del agente principal había dejado el directorio de trabajo fuera de `/app/workspace`;
+no hay ningún `cd` en las órdenes, y se volvió a la raíz. (3) Salesforce añade solo una
+sección vacía `CustomLinks` a ambos layouts al recuperarlos: es normal, no se versiona.
+Lección para tareas pendientes: en cualquier test que actualice, el registro se construye
+siempre con `new X(Id = …)`, también si viene de una consulta (ya está en
+`test-writer.md` § Known platform traps; el agente principal debe seguir leyendo los tests
+contra esa lista antes del rojo).
+Files touched: `force-app/main/default/objects/Book_List_Phase__c/`,
+`force-app/main/default/classes/BookListNumbering.cls` (+ meta),
+`force-app/main/default/classes/BookListPhaseTriggerTest.cls` (+ meta),
+`force-app/main/default/triggers/BookListPhaseTrigger.trigger` (+ meta),
+`force-app/main/default/tabs/Book_List_Phase__c.tab-meta.xml`,
+`force-app/main/default/layouts/Book_List_Phase__c-Book List Phase Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`

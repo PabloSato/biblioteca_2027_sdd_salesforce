@@ -85,9 +85,9 @@ numberField, keyField, invalidMessage, duplicateMessage)` (task 02): rejects 0 /
 - `sf-admin verdict (task 01): yes` in `.claude/status.md` → sf-admin writes object and
   fields. Tabs: `sf schema generate tab`, `--directory` ending in `/tabs`; `tabSettings`
   with its tab. Retrieve-to-verify with `--target-metadata-dir <scratchpad>/<dir> --unzip`.
-- Field permissions before the tests. «fields being inaccessible» also appears when an
-  update writes a non-reparentable master-detail; assigning such a field on a record with
-  Id throws `SObjectException` «Field is not writeable».
+- Field permissions before the tests. Updates in tests: see
+  `.claude/agents/test-writer.md` § Known platform traps (records with `Thread__c` /
+  `Item__c` are updated as `new X(Id = …, <changed field>)`).
 - `guard-bash.py` blocks shell commands mentioning a test class name. Gates exactly as
   `.claude/instructions/gates.md`.
 

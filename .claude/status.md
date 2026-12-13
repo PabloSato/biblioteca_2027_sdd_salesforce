@@ -6,14 +6,17 @@ Status: In progress
 Date: 2026-12-13
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/02-phase.md
+Current task: .claude/journal/007-feat-book-list/tasks/03-lane-and-thread.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (8 tasks). Task 01 done (`Book_List__c` «Lista», `BookListTrigger`, tab,
-layout, access; deployed). Phase 3: execute task 02 — phase.
+Plan approved (8 tasks). Tasks 01 and 02 done: `Book_List__c` «Lista» and
+`Book_List_Phase__c` «Fase» (with `BookListPhaseTrigger` and the shared
+`BookListNumbering.enforceUniquePositiveInteger`), tabs, layouts, access; deployed.
+Phase 3: execute task 03 — lane and thread. The re-plan doc changes went into task 02's
+commit.
 
 ## Key decisions (durable)
 
@@ -110,6 +113,13 @@ layout, access; deployed). Phase 3: execute task 02 — phase.
   `BookListItemLinkHandler`; tests `…TriggerTest` per trigger (book delete block in
   existing `BookTriggerTest`). `RecordNameUniqueness`, `LocationHandler` reused unchanged;
   `BookHandler` gains `blockDeleteInLists`.
+- Test-writing lessons live in `.claude/agents/test-writer.md` § Known platform traps
+  (test-writer reads only its definition and the task); metadata lessons in `sf-admin.md`.
+  Before any red, the main agent reads the tests against that list — owner (2026-12-13).
+- Branch 007 (task 02): `BookListNumbering` (shared, `inherited sharing`) exists with one
+  method `enforceUniquePositiveInteger(newRecords, oldMap, parentField, numberField,
+keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `cd` in a
+  command: it moves the shell out of `/app/workspace` and the gate scripts are not found.
 - Branch 007: in-list lookups (item → phase/lane, diálogo → items) are SetNull + app delete
   blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
   (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
