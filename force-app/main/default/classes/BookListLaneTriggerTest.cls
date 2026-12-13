@@ -316,4 +316,153 @@ private with sharing class BookListLaneTriggerTest {
     assertError(results[199], NAME_DUPLICATE, 'Name');
     Assert.areEqual(199, countIn(bookList), 'Deben guardarse 199');
   }
+
+  // Delete blocks
+
+  private static final String DELETE_BLOCKED = 'No se puede borrar este carril porque tiene libros. Quítaselos o asígnalos a otro carril antes de borrarlo.';
+
+  private static Book_List_Item__c itemIn(
+    Book_List__c bookList,
+    Book_List_Lane__c laneRecord,
+    Book__c book,
+    Decimal position
+  ) {
+    return new Book_List_Item__c(
+      Book_List__c = bookList.Id,
+      Book__c = book.Id,
+      Position__c = position,
+      Lane__c = laneRecord.Id
+    );
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado'
+    );
+    Assert.areEqual(
+      DELETE_BLOCKED,
+      error.getMessage(),
+      'Mensaje de error inesperado'
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser a nivel de registro'
+    );
+  }
+
+  @IsTest
+  static void deletingLaneWithBooksIsBlocked() {
+    Book_List__c bookList = newList('L');
+    Book_List_Lane__c record = savedLane(bookList, 'Uno');
+    Book__c book = new Book__c(Name = 'B');
+    insert book;
+    Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
+    insert listItem;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_List_Lane__c WHERE Id = :record.Id LIMIT 1],
+      'El carril debe seguir existiendo'
+    );
+    Assert.areEqual(
+      record.Id,
+      [SELECT Lane__c FROM Book_List_Item__c WHERE Id = :listItem.Id LIMIT 1]
+      .Lane__c,
+      'El libro sigue en el carril'
+    );
+  }
+
+  @IsTest
+  static void deletingLaneWithoutBooksSucceeds() {
+    Book_List__c bookList = newList('L');
+    Book_List_Lane__c record = savedLane(bookList, 'Uno');
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(0, countIn(bookList), 'El carril debe borrarse');
+  }
+
+  @IsTest
+  static void deletingLaneAfterMovingBooksSucceeds() {
+    Book_List__c bookList = newList('L');
+    Book_List_Lane__c record = savedLane(bookList, 'Uno');
+    Book_List_Lane__c other = savedLane(bookList, 'Dos');
+    Book__c book = new Book__c(Name = 'B');
+    insert book;
+    Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
+    insert listItem;
+
+    Test.startTest();
+    update new Book_List_Item__c(Id = listItem.Id, Lane__c = other.Id);
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      other.Id,
+      [SELECT Lane__c FROM Book_List_Item__c WHERE Id = :listItem.Id LIMIT 1]
+      .Lane__c,
+      'El libro debe estar en el otro carril'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyLanesWithBooks() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Lane__c> lanes = new List<Book_List_Lane__c>();
+    for (Integer i = 0; i < 200; i++) {
+      lanes.add(lane(bookList, 'Carril ' + i));
+    }
+    insert lanes;
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 100; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i));
+    }
+    insert books;
+    List<Book_List_Item__c> listItems = new List<Book_List_Item__c>();
+    for (Integer i = 0; i < 100; i++) {
+      listItems.add(itemIn(bookList, lanes[i * 2], books[i], i + 1));
+    }
+    insert listItems;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(lanes, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Se esperaba borrar: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(100, countIn(bookList), 'Deben quedar 100 carriles');
+  }
 }

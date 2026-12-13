@@ -587,4 +587,153 @@ private with sharing class BookListPhaseTriggerTest {
     assertError(results[1], ORDER_INVALID, 'Order__c');
     Assert.areEqual(0, countIn(bookList), 'No debe guardarse nada');
   }
+
+  // Delete blocks
+
+  private static final String DELETE_BLOCKED = 'No se puede borrar esta fase porque tiene libros. Quítaselos o asígnalos a otra fase antes de borrarla.';
+
+  private static Book_List_Item__c itemIn(
+    Book_List__c bookList,
+    Book_List_Phase__c phase,
+    Book__c book,
+    Decimal position
+  ) {
+    return new Book_List_Item__c(
+      Book_List__c = bookList.Id,
+      Book__c = book.Id,
+      Position__c = position,
+      Phase__c = phase.Id
+    );
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado'
+    );
+    Assert.areEqual(
+      DELETE_BLOCKED,
+      error.getMessage(),
+      'Mensaje de error inesperado'
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser a nivel de registro'
+    );
+  }
+
+  @IsTest
+  static void deletingPhaseWithBooksIsBlocked() {
+    Book_List__c bookList = newList('L');
+    Book_List_Phase__c record = savedPhase(bookList, 'Uno', 1);
+    Book__c book = new Book__c(Name = 'B');
+    insert book;
+    Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
+    insert listItem;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_List_Phase__c WHERE Id = :record.Id LIMIT 1],
+      'La fase debe seguir existiendo'
+    );
+    Assert.areEqual(
+      record.Id,
+      [SELECT Phase__c FROM Book_List_Item__c WHERE Id = :listItem.Id LIMIT 1]
+      .Phase__c,
+      'El libro sigue en la fase'
+    );
+  }
+
+  @IsTest
+  static void deletingPhaseWithoutBooksSucceeds() {
+    Book_List__c bookList = newList('L');
+    Book_List_Phase__c record = savedPhase(bookList, 'Uno', 1);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(0, countIn(bookList), 'La fase debe borrarse');
+  }
+
+  @IsTest
+  static void deletingPhaseAfterMovingBooksSucceeds() {
+    Book_List__c bookList = newList('L');
+    Book_List_Phase__c record = savedPhase(bookList, 'Uno', 1);
+    Book_List_Phase__c other = savedPhase(bookList, 'Dos', 2);
+    Book__c book = new Book__c(Name = 'B');
+    insert book;
+    Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
+    insert listItem;
+
+    Test.startTest();
+    update new Book_List_Item__c(Id = listItem.Id, Phase__c = other.Id);
+    Database.DeleteResult result = Database.delete(record.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      other.Id,
+      [SELECT Phase__c FROM Book_List_Item__c WHERE Id = :listItem.Id LIMIT 1]
+      .Phase__c,
+      'El libro debe estar en la otra fase'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyPhasesWithBooks() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>();
+    for (Integer i = 0; i < 200; i++) {
+      phases.add(phase(bookList, 'Fase ' + i, i + 1));
+    }
+    insert phases;
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 100; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i));
+    }
+    insert books;
+    List<Book_List_Item__c> listItems = new List<Book_List_Item__c>();
+    for (Integer i = 0; i < 100; i++) {
+      listItems.add(itemIn(bookList, phases[i * 2], books[i], i + 1));
+    }
+    insert listItems;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(phases, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Se esperaba borrar: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(100, countIn(bookList), 'Deben quedar 100 fases');
+  }
 }

@@ -25,6 +25,14 @@
         </layoutColumns>
         <style>OneColumn</style>
     </layoutSections>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Position__c</fields>
+        <fields>Book__c</fields>
+        <fields>Inclusion_Status__c</fields>
+        <fields>Lane__c</fields>
+        <relatedList>Book_List_Item__c.Phase__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

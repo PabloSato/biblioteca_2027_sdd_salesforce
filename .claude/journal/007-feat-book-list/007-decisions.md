@@ -149,3 +149,44 @@ Files touched: `force-app/main/default/objects/Book_List_Lane__c/`,
 `force-app/main/default/layouts/Book_List_Thread__c-Book List Thread Layout.layout-meta.xml`,
 `force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-13 — Tarea 04: Libro de la lista, posición única y bloqueos de borrado
+
+Decision: `Book_List_Item__c` («Libro de la lista») se crea con `Book_List__c` (master-detail
+no reparentable), `Book__c` (Lookup obligatorio, Restrict), `Phase__c` y `Lane__c` (Lookup
+opcional, SetNull), `Position__c`, `Inclusion_Status__c` (picklist restringida, por defecto
+`Included`), `Rationale__c`, `Notes__c`, `Unique_Key__c` y `Position_Key__c`. El trigger
+`BookListItemTrigger` llama a `BookListNumbering.enforceUniquePositiveInteger` (posición
+entera > 0 única en la lista) y a la clase nueva `BookListItemHandler.enforceRules` (libro
+una sola vez por lista, fase y carril de la misma lista). `BookListPhaseTrigger` y
+`BookListLaneTrigger` añaden `before delete` con `LocationHandler.blockDeleteWithChildren`
+(fase o carril con libros no se borran directamente). `LocationHandler` y `BookListNumbering`
+no se modifican. Tab «Libros de la lista» (`Custom11: Star`), layout nuevo y related lists
+«Libros» en Lista, Fase y Carril y «Listas» en Libro (orden en la Lista: Fases, Carriles,
+Libros, Hilos). Gates: lint sin Critical ni High; 329 de 329 tests, cobertura ≥ 90 % por
+clase; deploy correcto (164 componentes) y retrieve coincidente. El rojo previo coincidió
+con la tabla: 23 por aserción, el resto ya pasaba.
+Why: con SetNull en fase y carril, borrar la lista entera no se bloquea; el bloqueo de
+borrado directo lo hace la aplicación, y la cascada del master-detail no ejecuta triggers
+de borrado de los hijos.
+Alternatives rejected: ninguna.
+Deviations: (1) `sf-admin` añadió una `<description>` en español al objeto y a todos los
+campos, que la tarea no pedía; se mantienen. (2) El informe de `test-writer` decía 37 tests
+en la clase de tests del libro de la lista; son 34, los mismos que lista la tarea. (3) Un
+`cd` mío dejó la shell fuera de `/app/workspace`; se restauró antes de ejecutar los gates.
+Lección: en comandos de solo lectura, usar rutas absolutas en lugar de `cd`.
+Files touched: `force-app/main/default/objects/Book_List_Item__c/`,
+`force-app/main/default/classes/BookListItemHandler.cls` (+ meta),
+`force-app/main/default/classes/BookListItemTriggerTest.cls` (+ meta),
+`force-app/main/default/classes/BookListPhaseTriggerTest.cls`,
+`force-app/main/default/classes/BookListLaneTriggerTest.cls`,
+`force-app/main/default/triggers/BookListItemTrigger.trigger` (+ meta),
+`force-app/main/default/triggers/BookListPhaseTrigger.trigger`,
+`force-app/main/default/triggers/BookListLaneTrigger.trigger`,
+`force-app/main/default/tabs/Book_List_Item__c.tab-meta.xml`,
+`force-app/main/default/layouts/Book_List_Item__c-Book List Item Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List_Phase__c-Book List Phase Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List_Lane__c-Book List Lane Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book__c-Book Layout.layout-meta.xml`,
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`

@@ -32,6 +32,15 @@
     </relatedLists>
     <relatedLists>
         <fields>NAME</fields>
+        <fields>Position__c</fields>
+        <fields>Book__c</fields>
+        <fields>Inclusion_Status__c</fields>
+        <fields>Phase__c</fields>
+        <fields>Lane__c</fields>
+        <relatedList>Book_List_Item__c.Book_List__c</relatedList>
+    </relatedLists>
+    <relatedLists>
+        <fields>NAME</fields>
         <relatedList>Book_List_Thread__c.Book_List__c</relatedList>
     </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>

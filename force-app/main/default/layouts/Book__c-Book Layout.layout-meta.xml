@@ -67,6 +67,13 @@
         <fields>Edition__c</fields>
         <relatedList>Book_Edition__c.Book__c</relatedList>
     </relatedLists>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Book_List__c</fields>
+        <fields>Position__c</fields>
+        <fields>Inclusion_Status__c</fields>
+        <relatedList>Book_List_Item__c.Book__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>
