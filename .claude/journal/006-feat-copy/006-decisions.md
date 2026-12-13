@@ -41,3 +41,20 @@ tab (la regla pide usar el generador).
 Files touched: `force-app/main/default/objects/Copy__c/`, `tabs/Copy__c.tab-meta.xml`,
 `layouts/Copy__c-Copy Layout.layout-meta.xml`, `layouts/Edition__c-Edition Layout.layout-meta.xml`,
 `layouts/Shelf__c-Shelf Layout.layout-meta.xml`, `permissionsets/LibraryManager.permissionset-meta.xml`.
+
+### 2026-12-13 — Tarea 02: bloqueo de borrado de ediciones con copias
+
+Decision: `EditionTrigger` gana `before delete` y, al borrar, llama a
+`LocationHandler.blockDeleteWithChildren` (sin cambios) con `Copy__c` / `Copy__c.Edition__c` y
+el mensaje exacto de la spec. En insert y update se mantienen las dos llamadas a
+`EditionHandler`, en el mismo orden. No hay clases ni triggers nuevos.
+Result: el rojo coincidió con la tabla (2 rojos por aserción con `DELETE_FAILED`, 3 ya en
+verde). Después: 216/216 tests en verde, cobertura ≥ 90 % por clase, lint sin Critical ni
+High, deploy correcto (114/114). `LocationHandler` y `EditionHandler` sin cambios. Los tests
+consumieron números del contador `C-` de `Copy__c` (se vio `C-100004`); no se tocó nada, como
+se decidió en la Fase 2.
+Why: mismo patrón que el resto de bloqueos de borrado del proyecto; Restrict queda como red de
+seguridad y el mensaje en castellano sale a nivel de registro.
+Alternatives rejected: ninguna.
+Files touched: `force-app/main/default/triggers/EditionTrigger.trigger`,
+`force-app/main/default/classes/EditionTriggerTest.cls`.

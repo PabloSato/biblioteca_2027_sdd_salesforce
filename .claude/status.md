@@ -3,17 +3,18 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-12
+Date: 2026-12-13
 Branch: feat/copy
 Journal: .claude/journal/006-feat-copy/
-Current task: .claude/journal/006-feat-copy/tasks/02-edition-delete-block.md
+Current task: .claude/journal/006-feat-copy/tasks/03-shelf-delete-block.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 01 `copy-object` done (`Copy__c` deployed, UI confirmed, test copies cleaned). Phase 3
-next: task 02 `edition-delete-block`. Branch `feat/copy`: new object `Copy__c` («Copia»).
+Tasks 01 `copy-object` and 02 `edition-delete-block` done (`EditionTrigger` now has
+`before delete`, deployed). Phase 3 next: task 03 `shelf-delete-block`. Branch `feat/copy`:
+new object `Copy__c` («Copia»).
 
 ## Key decisions (durable)
 
@@ -103,9 +104,10 @@ next: task 02 `edition-delete-block`. Branch `feat/copy`: new object `Copy__c` (
 
 ## Next steps
 
-- Phase 3: execute task 02 (`edition-delete-block`), then 03, 04 (documentation).
-- `Copy__c` counter is at 3 after task 01's test copies (`C-00001`…`C-00003`); Apex tests in
-  02/03 may consume more numbers — report to the owner, touch nothing.
+- Phase 3: execute task 03 (`shelf-delete-block`), then 04 (documentation).
+- `Copy__c` counter is at 3 after task 01's test copies (`C-00001`…`C-00003`); task 02's
+  Apex tests consumed more numbers (seen `C-100004`); task 03's will too — report to the
+  owner, touch nothing.
 - Branch 006 (owner, Phase 2): the three «PRUEBA 006» copies take `C-00001`…`C-00003`;
   the owner's first real copy will be `C-00004` or later — accepted. Branch 006 adds no
   Apex classes or triggers: `EditionTrigger` and `ShelfTrigger` gain `before delete`; tests
