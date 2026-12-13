@@ -242,7 +242,8 @@ item `Book_List__c`, `Book__c`, `Position__c`; a link `Book_List__c` (+ `Item_A_
 - `bulkDistinctPairsSave`: 400 items in L (positions 1…400), 200 links I(2k)–I(2k+1) →
   200 saved.
 - `bulkRejectsLaterReversedDuplicateOnly`: as before, but index 199 is the reverse of index
-  0's pair → 0 saved, 199 rejected with the pair message, 199 stored.
+  0's pair → indexes 0–198 saved, index 199 rejected with the pair message, 199 stored (the
+  first is saved, the later duplicate is rejected).
 
 Added to `BookListItemTriggerTest` (message «No se puede borrar este libro de la lista
 porque dialoga con otros. Borra antes sus diálogos.»):

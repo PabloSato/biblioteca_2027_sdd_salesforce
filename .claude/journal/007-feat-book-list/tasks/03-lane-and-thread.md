@@ -150,7 +150,8 @@ thread: «Ya existe un hilo con ese nombre en esta lista.»), the same tests:
 - `duplicateNameInListIsRejected`: «España» in L; insert «ESPAÑA» in L → rejected with the
   object's message (not `DUPLICATE_VALUE`).
 - `accentsCount`: «Iniciación» in L; insert «Iniciacion» in L → saved.
-- `innerSpacesCount`: «Línea uno» in L; insert «Línea uno» in L → saved.
+- `innerSpacesCount`: «Línea uno» in L; insert «Línea uno» (two inner spaces) in L →
+  saved.
 - `sameNameInOtherListIsAllowed`: «Autoras» in L1 and L2 → both saved.
 - `renameToExistingNameIsRejected`: «Uno» and «Dos» in L; update «Dos» to «UNO» → rejected
   with the message; still «Dos».
@@ -165,7 +166,8 @@ thread: «Ya existe un hilo con ese nombre en esta lista.»), the same tests:
 - `deletingListDeletesRecords`: L with 2 records; delete L → 0 left.
 - `bulkDistinctSave`: 200 records in one list, distinct names → 200 saved.
 - `bulkRejectsLaterDuplicateOnly`: 200 in one list, distinct except index 199 equals index
-  0's name in upper case → 0 saved, 199 rejected with the message, 199 stored.
+  0's name in upper case → indexes 0–198 saved, index 199 rejected with the message, 199
+  stored (the first is saved, the later duplicate is rejected).
 
 Only in `BookListThreadTriggerTest`:
 

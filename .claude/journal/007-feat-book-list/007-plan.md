@@ -12,7 +12,7 @@ Status: In progress
 
 - [x] 01 — book-list → tasks/01-book-list.md
 - [x] 02 — phase → tasks/02-phase.md <!-- depends on: 01 -->
-- [ ] 03 — lane-and-thread → tasks/03-lane-and-thread.md <!-- depends on: 01, 02 -->
+- [x] 03 — lane-and-thread → tasks/03-lane-and-thread.md <!-- depends on: 01, 02 -->
 - [ ] 04 — list-item → tasks/04-list-item.md <!-- depends on: 01, 02, 03 -->
 - [ ] 05 — book-delete-block → tasks/05-book-delete-block.md <!-- depends on: 04 -->
 - [ ] 06 — thread-item → tasks/06-thread-item.md <!-- depends on: 03, 04 -->

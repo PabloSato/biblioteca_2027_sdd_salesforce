@@ -206,7 +206,8 @@ re-query stored values). A list needs `Name`; a thread `Name`, `Book_List__c`; a
 - `bulkDistinctSave`: 200 items of L in T, orders 1…200 → 200 saved.
 - `bulkRejectsLaterDuplicatesOnly`: 200 thread items in T, distinct except index 198
   repeats index 0's item (other order) and index 199 repeats index 0's order (other item)
-  → 0 saved; 198 item message; 199 order message; 198 stored.
+  → indexes 0–197 saved; index 198 gets the item message; index 199 gets the order message
+  (the first is saved, the later duplicates are rejected); 198 stored.
 - `bulkOtherList`: 200 thread items in T (L1), even ones with items of L2, odd ones with
   items of L1 → 100 saved, 100 rejected with the «another list» message.
 

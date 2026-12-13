@@ -269,8 +269,9 @@ A list needs `Name`; a phase `Name`, `Book_List__c`, `Order__c`; a lane `Name`,
   the 3 books still exist.
 - `bulkDistinctSave`: 200 books, one list, positions 1…200 → 200 saved.
 - `bulkRejectsLaterDuplicatesOnly`: 200 items in L, distinct except index 198 repeats index
-  0's book (other position) and index 199 repeats index 0's position (other book) → 0 saved;
-  198 book message; 199 position message; 198 stored.
+  0's book (other position) and index 199 repeats index 0's position (other book) → indexes
+  0–197 saved; index 198 gets the book message; index 199 gets the position message (the
+  first is saved, the later duplicates are rejected); 198 stored.
 - `bulkInvalidPositionsAreNotDuplicates`: two items in one load, same list, both position 0
   (different books) → both get the invalid-position message.
 - `bulkPhaseFromOtherList`: 200 items in L1, the even ones with a phase of L2, the odd ones

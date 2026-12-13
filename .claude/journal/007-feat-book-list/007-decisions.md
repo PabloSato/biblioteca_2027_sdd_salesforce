@@ -111,3 +111,41 @@ Files touched: `force-app/main/default/objects/Book_List_Phase__c/`,
 `force-app/main/default/layouts/Book_List_Phase__c-Book List Phase Layout.layout-meta.xml`,
 `force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-13 — Tarea 03: Carril e Hilo, nombre único en la lista
+
+Decision: `Book_List_Lane__c` («Carril») y `Book_List_Thread__c` («Hilo») se crean con
+`Book_List__c` (master-detail no reparentable), `Description__c` y `Unique_Key__c`. El
+nombre único por lista lo resuelve cada trigger (`BookListLaneTrigger`,
+`BookListThreadTrigger`) con una sola llamada a `LocationHandler.enforceUniqueNameInParent`,
+que no se modifica. Tabs «Carriles» (`Custom73: Highway Sign`) e «Hilos» (`Custom12: Circle`),
+layouts nuevos y related lists «Carriles» e «Hilos» en la Lista (orden: Fases, Carriles,
+Hilos). Gates: lint sin Critical ni High; 287 de 287 tests, cobertura ≥ 90 % por clase;
+deploy correcto (148 componentes) y retrieve coincidente. El rojo previo coincidió con la
+tabla: 12 por aserción (6 por clase), el resto ya pasaba.
+Why: reutilizar el manejador de ubicaciones evita código nuevo; los dos objetos son
+idénticos salvo etiquetas y relación.
+Alternatives rejected: ninguna.
+Deviations: (1) `sf-admin` copió las `<description>` de Fase con la palabra «fase»; el
+propietario aprobó cambiarlas a «carril» / «hilo» en los 4 campos afectados. (2) El texto de
+la tarea para la carga masiva con un duplicado al final decía «0 saved … 199 stored», que se
+contradice; se aplicó «el primero se guarda, el duplicado posterior se rechaza» (199
+guardados, índice 199 rechazado). (3) El test de espacios interiores usa «Línea uno» con dos
+espacios: con el mismo texto sería un duplicado exacto. (4) `test-writer` lanzó por error
+una segunda ejecución de `run-tests.sh` (dry-run, sin efectos).
+Lección para tareas pendientes: las frases «0 saved» junto a «N stored» en las cargas
+masivas eran ambiguas; se reescribieron en las tareas 04, 06 y 07 con la regla «el primero se
+guarda, los duplicados posteriores se rechazan». En los tests, un duplicado exacto no sirve
+para probar que algo cuenta: el segundo nombre debe diferir.
+Files touched: `force-app/main/default/objects/Book_List_Lane__c/`,
+`force-app/main/default/objects/Book_List_Thread__c/`,
+`force-app/main/default/triggers/BookListLaneTrigger.trigger` (+ meta),
+`force-app/main/default/triggers/BookListThreadTrigger.trigger` (+ meta),
+`force-app/main/default/classes/BookListLaneTriggerTest.cls` (+ meta),
+`force-app/main/default/classes/BookListThreadTriggerTest.cls` (+ meta),
+`force-app/main/default/tabs/Book_List_Lane__c.tab-meta.xml`,
+`force-app/main/default/tabs/Book_List_Thread__c.tab-meta.xml`,
+`force-app/main/default/layouts/Book_List_Lane__c-Book List Lane Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List_Thread__c-Book List Thread Layout.layout-meta.xml`,
+`force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`

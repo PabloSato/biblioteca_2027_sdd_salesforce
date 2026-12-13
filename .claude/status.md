@@ -6,17 +6,17 @@ Status: In progress
 Date: 2026-12-13
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/03-lane-and-thread.md
+Current task: .claude/journal/007-feat-book-list/tasks/04-list-item.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (8 tasks). Tasks 01 and 02 done: `Book_List__c` «Lista» and
-`Book_List_Phase__c` «Fase» (with `BookListPhaseTrigger` and the shared
-`BookListNumbering.enforceUniquePositiveInteger`), tabs, layouts, access; deployed.
-Phase 3: execute task 03 — lane and thread. The re-plan doc changes went into task 02's
-commit.
+Plan approved (8 tasks). Tasks 01–03 done: `Book_List__c` «Lista», `Book_List_Phase__c`
+«Fase» (with `BookListPhaseTrigger` and the shared
+`BookListNumbering.enforceUniquePositiveInteger`), `Book_List_Lane__c` «Carril» and
+`Book_List_Thread__c` «Hilo» (name unique per list via `LocationHandler`), tabs, layouts,
+access; deployed. Phase 3: execute task 04 — list item.
 
 ## Key decisions (durable)
 
@@ -126,5 +126,5 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3 of `feat/book-list`: tasks 02 → 08 in order (each task file has `Next`).
+- Phase 3 of `feat/book-list`: tasks 04 → 08 in order (each task file has `Next`).
 - Later (owner): Lightning record pages with conditional fields for all objects.
