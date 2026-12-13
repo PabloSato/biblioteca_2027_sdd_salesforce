@@ -190,3 +190,30 @@ Files touched: `force-app/main/default/objects/Book_List_Item__c/`,
 `force-app/main/default/layouts/Book_List_Lane__c-Book List Lane Layout.layout-meta.xml`,
 `force-app/main/default/layouts/Book__c-Book Layout.layout-meta.xml`,
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-13 — Tarea 05: un libro que está en una lista no se puede borrar
+
+Decision: `BookHandler` gana `blockDeleteInLists(List<Book__c>)`, que descarta los
+registros que ya llevan error (`hasErrors()`) y llama a
+`LocationHandler.blockDeleteWithChildren` sobre `Book_List_Item__c.Book__c` con el mensaje
+«No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de
+borrarlo.». `BookTrigger` lo llama en la rama de borrado, justo después del bloqueo por
+ediciones; así, si el libro tiene ediciones y listas, solo sale el mensaje de ediciones.
+`LocationHandler` y la rama de guardado de `BookTrigger` no cambian. Siete tests nuevos en
+la clase de tests del libro. El rojo coincidió con la tabla de la tarea: 5 por aserción
+(`DELETE_FAILED` genérico de Restrict en vez del mensaje propio) y 2 que ya pasaban.
+Gates: lint sin Critical ni High; validación en la org con 336 de 336 tests (captura del
+propietario, validación de las 12:54); deploy correcto (164 componentes).
+Why: la restricción Restrict de `Book_List_Item__c.Book__c` ya impedía el borrado, pero con
+el error genérico de la plataforma; el bloqueo de la aplicación da un mensaje en español.
+Alternatives rejected: ninguna.
+Deviations: (1) No se obtuvo la salida propia de `run-tests.sh` con la cobertura por
+clase: las ejecuciones sueltas se cancelaron y, con el visto bueno del propietario, el gate
+lo pasa el hook de pre-commit. (2) El deploy normal no ejecuta tests en esta org.
+Lección (entorno): parar el CLI de `sf` no cancela la validación en la org; las
+validaciones y los deploys se procesan de uno en uno, así que cada ejecución parada deja
+una validación huérfana en cola que retrasa a las siguientes. No parar `run-tests.sh`
+aunque tarde; si hay que cancelar, se hace desde Deployment Status.
+Files touched: `force-app/main/default/classes/BookHandler.cls`,
+`force-app/main/default/triggers/BookTrigger.trigger`,
+`force-app/main/default/classes/BookTriggerTest.cls`

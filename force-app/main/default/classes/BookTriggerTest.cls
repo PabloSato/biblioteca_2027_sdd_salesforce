@@ -1051,4 +1051,252 @@ private with sharing class BookTriggerTest {
       'Deben quedar los 100 libros con edición'
     );
   }
+
+  // ---- Borrado de libros que están en listas ----
+
+  private static final String MSG_DELETE_IN_LISTS = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
+
+  private static Book_List__c newList(String name) {
+    Book_List__c list1 = new Book_List__c(Name = name);
+    insert list1;
+    return list1;
+  }
+
+  private static Book_List_Item__c newItem(
+    Book_List__c bookList,
+    Book__c book,
+    Integer position
+  ) {
+    Book_List_Item__c item = new Book_List_Item__c(
+      Book_List__c = bookList.Id,
+      Book__c = book.Id,
+      Position__c = position
+    );
+    insert item;
+    return item;
+  }
+
+  private static void assertDeleteBlockedWith(
+    Database.DeleteResult result,
+    String message
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo del borrado');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado: ' + error.getMessage()
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser de registro, sin campo'
+    );
+    Assert.areEqual(message, error.getMessage(), 'Mensaje inesperado');
+  }
+
+  @IsTest
+  static void deletingBookInListIsBlocked() {
+    Book__c book = insertOne('Dune');
+    Author__c author = new Author__c(Name = 'Herbert');
+    insert author;
+    insert new Book_Author__c(Book__c = book.Id, Author__c = author.Id);
+    Book_List__c bookList = newList('Lista A');
+    Book_List_Item__c item = newItem(bookList, book, 1);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlockedWith(result, MSG_DELETE_IN_LISTS);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_List_Item__c WHERE Id = :item.Id LIMIT 1],
+      'El elemento de lista debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      'El Libro-Autor debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deletingDiscardedBookIsBlocked() {
+    Book__c book = insertOne('Dune');
+    Book_List__c bookList = newList('Lista A');
+    insert new Book_List_Item__c(
+      Book_List__c = bookList.Id,
+      Book__c = book.Id,
+      Position__c = 1,
+      Inclusion_Status__c = 'Discarded'
+    );
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlockedWith(result, MSG_DELETE_IN_LISTS);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bookInTwoListsGetsOneError() {
+    Book__c book = insertOne('Dune');
+    newItem(newList('Lista 1'), book, 1);
+    newItem(newList('Lista 2'), book, 1);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlockedWith(result, MSG_DELETE_IN_LISTS);
+    Assert.areEqual(
+      2,
+      [
+        SELECT COUNT()
+        FROM Book_List_Item__c
+        WHERE Book__c = :book.Id
+        LIMIT 1000
+      ],
+      'Los dos elementos deben seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bookWithEditionsAndListsShowsOnlyEditionsMessage() {
+    Book__c book = insertOne('Dune');
+    Edition__c edition = newEdition('Edición A');
+    insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
+    newItem(newList('Lista A'), book, 1);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlockedWith(result, MSG_DELETE_BLOCKED);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void afterRemovingEditionsListsMessageAppears() {
+    Book__c book = insertOne('Dune');
+    Edition__c edition = newEdition('Edición A');
+    Book_Edition__c link = new Book_Edition__c(
+      Book__c = book.Id,
+      Edition__c = edition.Id
+    );
+    insert link;
+    newItem(newList('Lista A'), book, 1);
+
+    Test.startTest();
+    Database.DeleteResult first = Database.delete(book, false);
+    assertDeleteBlockedWith(first, MSG_DELETE_BLOCKED);
+    delete link;
+    Database.DeleteResult second = Database.delete(book, false);
+    Test.stopTest();
+
+    assertDeleteBlockedWith(second, MSG_DELETE_IN_LISTS);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void afterRemovingFromListsBookIsDeleted() {
+    Book__c book = insertOne('Dune');
+    Author__c author = new Author__c(Name = 'Herbert');
+    insert author;
+    insert new Book_Author__c(Book__c = book.Id, Author__c = author.Id);
+    Book_List__c bookList = newList('Lista A');
+    Book_List_Item__c item = newItem(bookList, book, 1);
+
+    Test.startTest();
+    delete item;
+    Database.DeleteResult result = Database.delete(book, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar el libro: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id LIMIT 1],
+      'El libro no debe existir'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      'No debe quedar ningún Libro-Autor del libro'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_List__c WHERE Id = :bookList.Id LIMIT 1],
+      'La lista debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyBooksInLists() {
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i));
+    }
+    insert books;
+    Book_List__c bookList = newList('Lista A');
+    List<Book_List_Item__c> items = new List<Book_List_Item__c>();
+    Integer position = 1;
+    for (Integer i = 0; i < 200; i += 2) {
+      items.add(
+        new Book_List_Item__c(
+          Book_List__c = bookList.Id,
+          Book__c = books[i].Id,
+          Position__c = position
+        )
+      );
+      position++;
+    }
+    insert items;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(books, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlockedWith(results[i], MSG_DELETE_IN_LISTS);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'El libro ' + i + ' debe borrarse: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Book__c WHERE Name LIKE 'Libro %' LIMIT 1000],
+      'Deben quedar los 100 libros en listas'
+    );
+  }
 }
