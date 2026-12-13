@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-13
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task:
+Current task: .claude/journal/007-feat-book-list/tasks/01-book-list.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next. Branch `feat/book-list`: book lists (`Book_List__c`
-and six child objects); full spec in `007-spec.md`.
+Plan approved (8 tasks). Phase 3: execute task 01 — `Book_List__c` (Lista), name unique in
+the app via `BookListTrigger` → `RecordNameUniqueness`.
 
 ## Key decisions (durable)
 
@@ -103,12 +103,18 @@ and six child objects); full spec in `007-spec.md`.
 - Branch 006 (`feat/copy`) complete: `Copy__c` exists; `EditionTrigger` and `ShelfTrigger`
   have `before delete` (copies block). Its no-`On review` exception was for branch 006 only.
 
+- Branch 007 (owner, Phase 2): approved Apex names — triggers `BookListTrigger`,
+  `BookListPhaseTrigger`, `BookListLaneTrigger`, `BookListThreadTrigger`,
+  `BookListItemTrigger`, `BookListThreadItemTrigger`, `BookListItemLinkTrigger`; classes
+  `BookListNumbering`, `BookListItemHandler`, `BookListThreadItemHandler`,
+  `BookListItemLinkHandler`; tests `…TriggerTest` per trigger (book delete block in
+  existing `BookTriggerTest`). `RecordNameUniqueness`, `LocationHandler` reused unchanged;
+  `BookHandler` gains `blockDeleteInLists`.
+- Branch 007: in-list lookups (item → phase/lane, diálogo → items) are SetNull + app delete
+  blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
+  (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
+
 ## Next steps
 
-- Phase 2 of `feat/book-list`: write `007-plan.md` and `tasks/` from `007-spec.md`.
-- Branch 007 spec decisions to carry into the plan: in-list lookups (item → phase/lane,
-  diálogo → items) use SetNull + app delete blocks so list cascade delete is never blocked;
-  `Book_List_Item_Link__c` has a master-detail to `Book_List__c`; order/position fields are
-  integers (6,0) > 0, rejected (not rounded) otherwise; no `On review` in this branch (owner).
-- Branch 007: no Apex class/trigger names approved yet — ask the owner in Phase 2.
+- Phase 3 of `feat/book-list`: tasks 01 → 08 in order (each task file has `Next`).
 - Later (owner): Lightning record pages with conditional fields for all objects.
