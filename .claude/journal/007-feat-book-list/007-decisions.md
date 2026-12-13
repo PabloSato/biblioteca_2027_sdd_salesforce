@@ -207,9 +207,14 @@ propietario, validación de las 12:54); deploy correcto (164 componentes).
 Why: la restricción Restrict de `Book_List_Item__c.Book__c` ya impedía el borrado, pero con
 el error genérico de la plataforma; el bloqueo de la aplicación da un mensaje en español.
 Alternatives rejected: ninguna.
-Deviations: (1) No se obtuvo la salida propia de `run-tests.sh` con la cobertura por
-clase: las ejecuciones sueltas se cancelaron y, con el visto bueno del propietario, el gate
-lo pasa el hook de pre-commit. (2) El deploy normal no ejecuta tests en esta org.
+Deviations: (1) EXCEPCIÓN DEL PROPIETARIO: el commit `fb2ac8e` se hizo con
+`git commit --no-verify`, sin pasar el hook de pre-commit (ni el lint ni `run-tests.sh`
+dentro del hook), porque la cola de validaciones de la org estaba atascada y llevaba más de
+una hora sin avanzar. El propietario lo hizo en su terminal; el agente no se saltó el gate.
+No se obtuvo la salida propia de `run-tests.sh` con la cobertura por clase. Respaldo: lint
+sin Critical ni High, validación en la org con 336 de 336 tests y deploy correcto. La
+cobertura ≥ 90 % por clase de esta tarea queda sin verificar y se comprobará en el siguiente
+commit que pase por el hook. (2) El deploy normal no ejecuta tests en esta org.
 Lección (entorno): parar el CLI de `sf` no cancela la validación en la org; las
 validaciones y los deploys se procesan de uno en uno, así que cada ejecución parada deja
 una validación huérfana en cola que retrasa a las siguientes. No parar `run-tests.sh`
