@@ -1,20 +1,19 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-13
-Branch: feat/copy
-Journal: .claude/journal/006-feat-copy/
+Branch: feat/book-list
+Journal: .claude/journal/007-feat-book-list/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch `feat/copy` complete: all four tasks done (`copy-object`, `edition-delete-block`,
-`shelf-delete-block`, `documentation`). New object `Copy__c` («Copia»); `EditionTrigger` and
-`ShelfTrigger` have `before delete`; behaviour docs written. The owner pushes and opens the PR.
+Spec approved, Phase 2 (plan) next. Branch `feat/book-list`: book lists (`Book_List__c`
+and six child objects); full spec in `007-spec.md`.
 
 ## Key decisions (durable)
 
@@ -101,17 +100,15 @@ Branch `feat/copy` complete: all four tasks done (`copy-object`, `edition-delete
 - Every task with tests carries an expected-red table (red on assertion / expected to
   pass, and why); decisions that change a pending task are applied to its file in the same
   commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
+- Branch 006 (`feat/copy`) complete: `Copy__c` exists; `EditionTrigger` and `ShelfTrigger`
+  have `before delete` (copies block). Its no-`On review` exception was for branch 006 only.
 
 ## Next steps
 
-- Branch complete: the owner pushes `feat/copy` and opens the PR. Nothing else pending.
-- `Copy__c` counter is at 3 after task 01's test copies (`C-00001`…`C-00003`); the Apex
-  tests of tasks 02 and 03 consumed more numbers (seen `C-100004`) — reported, touched
-  nothing.
-- Branch 006 (owner, Phase 2): the three «PRUEBA 006» copies take `C-00001`…`C-00003`;
-  the owner's first real copy will be `C-00004` or later — accepted. Branch 006 adds no
-  Apex classes or triggers: `EditionTrigger` and `ShelfTrigger` gain `before delete`; tests
-  go into the existing `EditionTriggerTest` and `ShelfTriggerTest`.
-- Branch 006 exception (owner): no task goes `On review`; the visual part is confirmed by
-  the agent in the org (detail in the spec, Constraints).
+- Phase 2 of `feat/book-list`: write `007-plan.md` and `tasks/` from `007-spec.md`.
+- Branch 007 spec decisions to carry into the plan: in-list lookups (item → phase/lane,
+  diálogo → items) use SetNull + app delete blocks so list cascade delete is never blocked;
+  `Book_List_Item_Link__c` has a master-detail to `Book_List__c`; order/position fields are
+  integers (6,0) > 0, rejected (not rounded) otherwise; no `On review` in this branch (owner).
+- Branch 007: no Apex class/trigger names approved yet — ask the owner in Phase 2.
 - Later (owner): Lightning record pages with conditional fields for all objects.
