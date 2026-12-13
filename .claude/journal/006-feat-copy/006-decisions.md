@@ -58,3 +58,21 @@ seguridad y el mensaje en castellano sale a nivel de registro.
 Alternatives rejected: ninguna.
 Files touched: `force-app/main/default/triggers/EditionTrigger.trigger`,
 `force-app/main/default/classes/EditionTriggerTest.cls`.
+
+### 2026-12-13 — Tarea 03: bloqueo de borrado de baldas con copias
+
+Decision: `ShelfTrigger` gana `before delete` y, al borrar, llama a
+`LocationHandler.blockDeleteWithChildren` (sin cambios) con `Copy__c` / `Copy__c.Shelf__c` y
+el mensaje exacto de la spec. En insert y update se mantiene la llamada a
+`LocationHandler.enforceUniqueNameInParent`. Misma forma `if (Trigger.isDelete) … else …` que
+`BookcaseTrigger`. No hay clases ni triggers nuevos.
+Result: el rojo coincidió con la tabla (2 rojos por aserción con `DELETE_FAILED`, 2 ya en
+verde; 218 de 220 en verde en rojo). Después: 220/220 tests en verde, cobertura ≥ 90 % por
+clase, lint sin Critical ni High (317 hallazgos Moderate, Low e Info), deploy correcto
+(114/114). `LocationHandler` sin cambios. Los tests consumieron números del contador `C-` de
+`Copy__c`; no se tocó nada, como se decidió en la Fase 2.
+Why: mismo patrón que el resto de bloqueos de borrado del proyecto; Restrict queda como red de
+seguridad y el mensaje en castellano sale a nivel de registro.
+Alternatives rejected: ninguna.
+Files touched: `force-app/main/default/triggers/ShelfTrigger.trigger`,
+`force-app/main/default/classes/ShelfTriggerTest.cls`.
