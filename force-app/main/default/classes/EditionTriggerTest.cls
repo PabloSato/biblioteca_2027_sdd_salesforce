@@ -445,4 +445,223 @@ private class EditionTriggerTest {
       'Deben guardarse 199 ediciones'
     );
   }
+
+  private static final String DELETE_WITH_COPIES_MESSAGE = 'No se puede borrar esta edición porque tiene copias. Bórralas o asígnalas a otra edición antes de borrarla.';
+
+  private static Shelf__c insertShelf() {
+    House__c house = new House__c(Name = 'Casa');
+    insert house;
+    Room__c room = new Room__c(Name = 'Sala', House__c = house.Id);
+    insert room;
+    Bookcase__c bookcase = new Bookcase__c(
+      Name = 'Estantería',
+      Room__c = room.Id
+    );
+    insert bookcase;
+    Shelf__c shelf = new Shelf__c(Name = 'Balda', Bookcase__c = bookcase.Id);
+    insert shelf;
+    return shelf;
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba rechazo al borrar');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'StatusCode inesperado: ' + error.getMessage()
+    );
+    Assert.isTrue(error.getFields().isEmpty(), 'El error no debe ser de campo');
+    Assert.areEqual(
+      DELETE_WITH_COPIES_MESSAGE,
+      error.getMessage(),
+      'Mensaje inesperado'
+    );
+  }
+
+  @IsTest
+  static void deleteEditionWithCopyIsBlocked() {
+    Shelf__c shelf = insertShelf();
+    Edition__c edition = buildEdition('E1', null);
+    insert edition;
+    Book__c book = new Book__c(Name = 'Libro');
+    insert book;
+    insert new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id);
+    insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelf.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Edition__c>{ edition },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'La edición debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Edition__c = :edition.Id],
+      'El Libro-Edición debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Copy__c WHERE Edition__c = :edition.Id],
+      'La copia debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id],
+      'El libro debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteEditionWithoutCopiesSucceeds() {
+    Edition__c edition = buildEdition('E1', null);
+    insert edition;
+    Book__c book = new Book__c(Name = 'Libro');
+    insert book;
+    insert new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Edition__c>{ edition },
+      false
+    )[0];
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'La edición no debe existir'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Book__c = :book.Id],
+      'El Libro-Edición no debe existir'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id],
+      'El libro debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteEditionSucceedsAfterMovingCopy() {
+    Shelf__c shelf = insertShelf();
+    Edition__c first = buildEdition('E1', null);
+    Edition__c second = buildEdition('E2', null);
+    insert new List<Edition__c>{ first, second };
+    Copy__c copy = new Copy__c(Edition__c = first.Id, Shelf__c = shelf.Id);
+    insert copy;
+
+    Test.startTest();
+    copy.Edition__c = second.Id;
+    Database.SaveResult updateResult = Database.update(
+      new List<Copy__c>{ copy },
+      false
+    )[0];
+    Database.DeleteResult result = Database.delete(
+      new List<Edition__c>{ first },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(updateResult);
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :first.Id],
+      'E1 no debe existir'
+    );
+    Assert.areEqual(
+      second.Id,
+      [SELECT Edition__c FROM Copy__c WHERE Id = :copy.Id].Edition__c,
+      'La copia debe estar en E2'
+    );
+  }
+
+  @IsTest
+  static void deleteEditionSucceedsAfterDeletingCopy() {
+    Shelf__c shelf = insertShelf();
+    Edition__c edition = buildEdition('E1', null);
+    insert edition;
+    Copy__c copy = new Copy__c(Edition__c = edition.Id, Shelf__c = shelf.Id);
+    insert copy;
+
+    Test.startTest();
+    delete copy;
+    Database.DeleteResult result = Database.delete(
+      new List<Edition__c>{ edition },
+      false
+    )[0];
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'La edición no debe existir'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyEditionsWithCopies() {
+    Shelf__c shelf = insertShelf();
+    List<Edition__c> editions = new List<Edition__c>();
+    for (Integer i = 0; i < 200; i++) {
+      editions.add(buildEdition('Bulk ' + i, bulkIsbn(i)));
+    }
+    insert editions;
+    List<Copy__c> copies = new List<Copy__c>();
+    for (Integer i = 0; i < 200; i += 2) {
+      copies.add(new Copy__c(Edition__c = editions[i].Id, Shelf__c = shelf.Id));
+    }
+    insert copies;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(editions, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Debe borrarse el índice ' + i + ': ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Edition__c WHERE Name LIKE 'Bulk %'],
+      'Deben quedar 100 ediciones'
+    );
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Copy__c WHERE Shelf__c = :shelf.Id],
+      'Deben quedar 100 copias'
+    );
+  }
 }
