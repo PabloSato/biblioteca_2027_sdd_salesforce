@@ -1,20 +1,20 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-13
 Branch: feat/copy
 Journal: .claude/journal/006-feat-copy/
-Current task: .claude/journal/006-feat-copy/tasks/04-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tasks 01 `copy-object`, 02 `edition-delete-block` and 03 `shelf-delete-block` done
-(`EditionTrigger` and `ShelfTrigger` now have `before delete`, deployed). Phase 3 next:
-task 04 `documentation` (last). Branch `feat/copy`: new object `Copy__c` («Copia»).
+Branch `feat/copy` complete: all four tasks done (`copy-object`, `edition-delete-block`,
+`shelf-delete-block`, `documentation`). New object `Copy__c` («Copia»); `EditionTrigger` and
+`ShelfTrigger` have `before delete`; behaviour docs written. The owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -104,7 +104,7 @@ task 04 `documentation` (last). Branch `feat/copy`: new object `Copy__c` («Copi
 
 ## Next steps
 
-- Phase 3: execute task 04 (documentation), the last one.
+- Branch complete: the owner pushes `feat/copy` and opens the PR. Nothing else pending.
 - `Copy__c` counter is at 3 after task 01's test copies (`C-00001`…`C-00003`); the Apex
   tests of tasks 02 and 03 consumed more numbers (seen `C-100004`) — reported, touched
   nothing.

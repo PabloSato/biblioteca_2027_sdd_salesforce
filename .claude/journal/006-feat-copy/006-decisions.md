@@ -76,3 +76,23 @@ seguridad y el mensaje en castellano sale a nivel de registro.
 Alternatives rejected: ninguna.
 Files touched: `force-app/main/default/triggers/ShelfTrigger.trigger`,
 `force-app/main/default/classes/ShelfTriggerTest.cls`.
+
+### 2026-12-13 — Tarea 04: documentación de comportamientos
+
+Decision: se crea `docs/behaviour/Copy__c.md` (dos resúmenes: la edición y la balda de una
+copia no se pueden borrar) y se actualizan `docs/behaviour/Edition__c.md` (la entrada de
+borrado en cascada deja de decir «se puede borrar siempre»; sección nueva «No se puede borrar
+si tiene copias») y `docs/behaviour/Shelf__c.md` (misma sección nueva). Texto exacto de la
+tarea.
+Result: cada entrada se comprobó contra `EditionTrigger`, `ShelfTrigger`,
+`LocationHandler.blockDeleteWithChildren` y los campos `Copy__c.Edition__c` y
+`Copy__c.Shelf__c`: mensajes idénticos, error a nivel de registro, Restrict y obligatorios.
+Sin diferencias. Prettier no marca los archivos tocados (avisa de `eslint.config.js`,
+`jest.config.js`, `package.json` y `README.md`, que ya estaban así y no se tocaron). Lint sin
+Critical ni High; 220/220 tests en verde, cobertura ≥ 90 % por clase. Sin deploy: no cambia
+nada en `force-app/`.
+Why: documentar lo que pasa al borrar y no se ve en el registro, como pide la regla del
+proyecto.
+Alternatives rejected: ninguna.
+Files touched: `docs/behaviour/Copy__c.md`, `docs/behaviour/Edition__c.md`,
+`docs/behaviour/Shelf__c.md`.

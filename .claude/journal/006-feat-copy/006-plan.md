@@ -1,6 +1,6 @@
 # Plan — 006 feat/copy
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -13,4 +13,4 @@ Status: In progress
 - [x] 01 — copy-object → tasks/01-copy-object.md
 - [x] 02 — edition-delete-block → tasks/02-edition-delete-block.md <!-- depends on: 01 -->
 - [x] 03 — shelf-delete-block → tasks/03-shelf-delete-block.md <!-- depends on: 01 -->
-- [ ] 04 — documentation → tasks/04-documentation.md <!-- always last; always present; depends on: 01–03 -->
+- [x] 04 — documentation → tasks/04-documentation.md <!-- always last; always present; depends on: 01–03 -->
