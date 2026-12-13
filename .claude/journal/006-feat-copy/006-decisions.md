@@ -19,3 +19,25 @@ org; el dueño eligió aceptar el salto.
 Alternatives rejected: reiniciar el contador con un nuevo deploy de `startingNumber` (no
 está comprobado que funcione); reabrir la spec para cambiar la comprobación.
 Files touched: `.claude/journal/006-feat-copy/tasks/01-copy-object.md`.
+
+### 2026-12-13 — Tarea 01: `description` en objeto y campos, y formato del tab generado
+
+Decision: `sf-admin` añadió un `<description>` en español a `Copy__c` y a sus campos
+`Edition__c` y `Shelf__c`, porque la skill `custom-object-metadata` lo exige en todo objeto
+y campo nuevo; el encargo de la tarea no lo mencionaba. Se acepta tal cual (aprobado por el
+dueño en el Gate B). Además, `sf schema generate tab` escribe `Copy__c.tab-meta.xml` sin
+espacio en `?>` y sin salto de línea final, distinto de `Edition__c.tab-meta.xml`; los
+elementos son idénticos (`customObject` true, `motif` `Custom45: Ticket`), así que solo es
+formato. Al desplegar, la org añade a cada layout una sección `CustomLinks` vacía: la pone la
+plataforma, no es una desviación.
+Result: deploy correcto (114/114), `startingNumber` 1 aceptado; las copias de prueba salieron
+`C-00001`…`C-00003`; la consulta de la spec dio lo esperado y no queda ningún registro
+«PRUEBA 006». El contador de `Copy__c` queda en 3: la primera copia real será `C-00004` o
+posterior.
+Why: cumplir la regla de la skill sin reabrir la tarea; el formato del tab no afecta al
+despliegue.
+Alternatives rejected: quitar las `description` (incumple la skill); reescribir a mano el
+tab (la regla pide usar el generador).
+Files touched: `force-app/main/default/objects/Copy__c/`, `tabs/Copy__c.tab-meta.xml`,
+`layouts/Copy__c-Copy Layout.layout-meta.xml`, `layouts/Edition__c-Edition Layout.layout-meta.xml`,
+`layouts/Shelf__c-Shelf Layout.layout-meta.xml`, `permissionsets/LibraryManager.permissionset-meta.xml`.

@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — copy-object → tasks/01-copy-object.md
+- [x] 01 — copy-object → tasks/01-copy-object.md
 - [ ] 02 — edition-delete-block → tasks/02-edition-delete-block.md <!-- depends on: 01 -->
 - [ ] 03 — shelf-delete-block → tasks/03-shelf-delete-block.md <!-- depends on: 01 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- always last; always present; depends on: 01–03 -->
