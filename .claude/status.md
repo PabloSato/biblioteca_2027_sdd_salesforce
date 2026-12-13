@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-13
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/01-book-list.md
+Current task: .claude/journal/007-feat-book-list/tasks/02-phase.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (8 tasks). Phase 3: execute task 01 — `Book_List__c` (Lista), name unique in
-the app via `BookListTrigger` → `RecordNameUniqueness`.
+Plan approved (8 tasks). Task 01 done (`Book_List__c` «Lista», `BookListTrigger`, tab,
+layout, access; deployed). Phase 3: execute task 02 — phase.
 
 ## Key decisions (durable)
 
@@ -116,5 +116,5 @@ the app via `BookListTrigger` → `RecordNameUniqueness`.
 
 ## Next steps
 
-- Phase 3 of `feat/book-list`: tasks 01 → 08 in order (each task file has `Next`).
+- Phase 3 of `feat/book-list`: tasks 02 → 08 in order (each task file has `Next`).
 - Later (owner): Lightning record pages with conditional fields for all objects.

@@ -28,3 +28,25 @@ repetido» viva en un solo sitio y no depender de si las reglas de validación s
 cuando el trigger ya ha marcado error en otro campo (no comprobado en esta org).
 Files touched: `.claude/journal/007-feat-book-list/007-plan.md`,
 `.claude/journal/007-feat-book-list/tasks/`
+
+### 2026-12-13 — Tarea 01: objeto Lista, nombre único y acceso
+
+Decision: se entrega `Book_List__c` («Lista») con `Description__c` y `Version__c`;
+`BookListTrigger` (before insert/update) llama a `RecordNameUniqueness.enforce` sin
+cambiarla; tab «Listas» (`Custom18: Form`), layout «Información» (Nombre, Versión,
+Descripción, sin listas relacionadas) y permisos en `LibraryManager`. Resultado: lint sin
+Critical/High, 234/234 tests, cobertura ≥ 90 % por clase, despliegue correcto y retrieve
+de layout y tab coincidente. El rojo previo fue el de la tabla (6 por aserción, 8 que ya
+pasaban).
+Why: es la base de las tareas 02–07; el nombre único funciona igual que en `Collection__c`.
+Alternatives rejected: ninguna.
+Deviations: `sf-admin` añadió un `<description>` en español a cada uno de los tres
+ficheros de metadatos (objeto y dos campos), que el encargo no pedía; el propietario
+aprobó el Gate B con ello. Salesforce añade solo una sección vacía `CustomLinks` al layout
+al recuperarlo: es normal, no se versiona.
+Files touched: `force-app/main/default/objects/Book_List__c/`,
+`force-app/main/default/triggers/BookListTrigger.trigger` (+ meta),
+`force-app/main/default/classes/BookListTriggerTest.cls` (+ meta),
+`force-app/main/default/tabs/Book_List__c.tab-meta.xml`,
+`force-app/main/default/layouts/Book_List__c-Book List Layout.layout-meta.xml`,
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`

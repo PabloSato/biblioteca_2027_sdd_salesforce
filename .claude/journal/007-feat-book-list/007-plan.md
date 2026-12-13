@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — book-list → tasks/01-book-list.md
+- [x] 01 — book-list → tasks/01-book-list.md
 - [ ] 02 — phase → tasks/02-phase.md <!-- depends on: 01 -->
 - [ ] 03 — lane-and-thread → tasks/03-lane-and-thread.md <!-- depends on: 01, 02 -->
 - [ ] 04 — list-item → tasks/04-list-item.md <!-- depends on: 01, 02, 03 -->
