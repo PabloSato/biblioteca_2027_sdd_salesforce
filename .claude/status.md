@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/07-item-link.md
+Current task: .claude/journal/007-feat-book-list/tasks/08-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -20,7 +20,10 @@ Plan approved (8 tasks). Tasks 01–05 done (05: `BookHandler.blockDeleteInLists
 `Book_List_Item__c` «Libro de la lista» (`BookListItemTrigger`, `BookListItemHandler`; phase
 and lane delete blocks), tabs, layouts, access; deployed. Task 06 done: `Book_List_Thread_Item__c`
 «Libro del hilo» (`BookListThreadItemTrigger`, `BookListThreadItemHandler`), tab, layouts,
-access; deployed. Phase 3: execute task 07 — item link.
+access; deployed. Task 07 done: `Book_List_Item_Link__c` «Diálogo» (`BookListItemLinkTrigger`,
+`BookListItemLinkHandler`; `BookListItemHandler.blockDeleteWithLinks` called from
+`BookListItemTrigger` before delete), tab, layouts, access; deployed. Phase 3: execute
+task 08 — documentation (last task).
 
 ## Key decisions (durable)
 
@@ -135,7 +138,7 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3 of `feat/book-list`: tasks 07 → 08 in order (each task file has `Next`).
+- Phase 3 of `feat/book-list`: task 08 (documentation) is the last one.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.

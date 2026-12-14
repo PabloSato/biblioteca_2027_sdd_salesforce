@@ -2,6 +2,7 @@ public with sharing class BookListItemHandler {
   private static final String BOOK_DUPLICATE_MESSAGE = 'Este libro ya está en esta lista.';
   private static final String PHASE_OTHER_LIST_MESSAGE = 'La fase tiene que ser de esta lista.';
   private static final String LANE_OTHER_LIST_MESSAGE = 'El carril tiene que ser de esta lista.';
+  private static final String LINKED_MESSAGE = 'No se puede borrar este libro de la lista porque dialoga con otros. Borra antes sus diálogos.';
 
   /**
    * @description Fills Unique_Key__c (list Id|book Id) on every record, rejects a
@@ -16,6 +17,32 @@ public with sharing class BookListItemHandler {
   ) {
     enforceOneBookPerList(newRecords, oldMap);
     enforcePhaseAndLaneOfSameList(newRecords);
+  }
+
+  /**
+   * @description Blocks deleting list items that are in at least one link, on either
+   * side, with one record-level error per item.
+   * @param oldRecords Trigger.old of a before delete trigger.
+   */
+  public static void blockDeleteWithLinks(List<Book_List_Item__c> oldRecords) {
+    LocationHandler.blockDeleteWithChildren(
+      oldRecords,
+      Book_List_Item_Link__c.SObjectType,
+      Book_List_Item_Link__c.Item_A__c,
+      LINKED_MESSAGE
+    );
+    List<Book_List_Item__c> withoutError = new List<Book_List_Item__c>();
+    for (Book_List_Item__c record : oldRecords) {
+      if (!record.hasErrors()) {
+        withoutError.add(record);
+      }
+    }
+    LocationHandler.blockDeleteWithChildren(
+      withoutError,
+      Book_List_Item_Link__c.SObjectType,
+      Book_List_Item_Link__c.Item_B__c,
+      LINKED_MESSAGE
+    );
   }
 
   private static void enforceOneBookPerList(

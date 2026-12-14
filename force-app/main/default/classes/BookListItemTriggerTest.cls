@@ -879,4 +879,174 @@ private with sharing class BookListItemTriggerTest {
     }
     Assert.areEqual(100, countIn(first), 'Deben guardarse 100');
   }
+
+  private static final String LINKED_MESSAGE = 'No se puede borrar este libro de la lista porque dialoga con otros. Borra antes sus diálogos.';
+
+  private static List<Book_List_Item__c> savedItems(
+    Book_List__c bookList,
+    Integer count
+  ) {
+    List<Book__c> books = newBooks(count);
+    List<Book_List_Item__c> items = new List<Book_List_Item__c>();
+    for (Integer i = 0; i < count; i++) {
+      items.add(item(bookList, books[i], i + 1));
+    }
+    insert items;
+    return items;
+  }
+
+  private static Book_List_Item_Link__c savedLink(
+    Book_List__c bookList,
+    Book_List_Item__c itemA,
+    Book_List_Item__c itemB
+  ) {
+    Book_List_Item_Link__c record = new Book_List_Item_Link__c(
+      Book_List__c = bookList.Id,
+      Item_A__c = itemA.Id,
+      Item_B__c = itemB.Id
+    );
+    insert record;
+    return record;
+  }
+
+  private static void assertLinkedDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado'
+    );
+    Assert.areEqual(
+      LINKED_MESSAGE,
+      error.getMessage(),
+      'Mensaje de error inesperado'
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser a nivel de registro'
+    );
+  }
+
+  @IsTest
+  static void deletingItemLinkedAsAIsBlocked() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Item__c> items = savedItems(bookList, 2);
+    Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(items[0].Id, false);
+    Test.stopTest();
+
+    assertLinkedDeleteBlocked(result);
+    Assert.areEqual(2, countIn(bookList), 'El libro debe seguir existiendo');
+    Assert.areEqual(
+      items[0].Id,
+      [
+        SELECT Item_A__c
+        FROM Book_List_Item_Link__c
+        WHERE Id = :linkRecord.Id
+        LIMIT 1
+      ]
+      .Item_A__c,
+      'El libro A del diálogo no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void deletingItemLinkedAsBIsBlocked() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Item__c> items = savedItems(bookList, 2);
+    Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(items[1].Id, false);
+    Test.stopTest();
+
+    assertLinkedDeleteBlocked(result);
+    Assert.areEqual(2, countIn(bookList), 'El libro debe seguir existiendo');
+    Assert.areEqual(
+      items[1].Id,
+      [
+        SELECT Item_B__c
+        FROM Book_List_Item_Link__c
+        WHERE Id = :linkRecord.Id
+        LIMIT 1
+      ]
+      .Item_B__c,
+      'El libro B del diálogo no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void itemInSeveralLinksGetsOneError() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Item__c> items = savedItems(bookList, 3);
+    savedLink(bookList, items[0], items[1]);
+    savedLink(bookList, items[2], items[0]);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(items[0].Id, false);
+    Test.stopTest();
+
+    assertLinkedDeleteBlocked(result);
+    Assert.areEqual(3, countIn(bookList), 'Ningún libro debe borrarse');
+  }
+
+  @IsTest
+  static void deletingItemAfterDeletingLinksSucceeds() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Item__c> items = savedItems(bookList, 2);
+    Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
+    delete linkRecord;
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(items[0].Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(1, countIn(bookList), 'Debe quedar solo el otro libro');
+  }
+
+  @IsTest
+  static void bulkDeleteBlocksOnlyItemsWithLinks() {
+    Book_List__c bookList = newList('L');
+    List<Book_List_Item__c> items = savedItems(bookList, 200);
+    List<Book_List_Item_Link__c> links = new List<Book_List_Item_Link__c>();
+    for (Integer k = 0; k < 50; k++) {
+      links.add(
+        new Book_List_Item_Link__c(
+          Book_List__c = bookList.Id,
+          Item_A__c = items[2 * k].Id,
+          Item_B__c = items[2 * k + 1].Id
+        )
+      );
+    }
+    insert links;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(items, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < results.size(); i++) {
+      if (i < 100) {
+        assertLinkedDeleteBlocked(results[i]);
+      } else {
+        Assert.isTrue(
+          results[i].isSuccess(),
+          'Se esperaba borrar: ' + results[i].getErrors()
+        );
+      }
+    }
+    Assert.areEqual(100, countIn(bookList), 'Deben quedar 100');
+  }
 }

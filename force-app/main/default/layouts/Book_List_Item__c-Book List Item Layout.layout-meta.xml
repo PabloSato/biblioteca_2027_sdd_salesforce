@@ -51,6 +51,18 @@
         <fields>Order__c</fields>
         <relatedList>Book_List_Thread_Item__c.Item__c</relatedList>
     </relatedLists>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Book_B_Title__c</fields>
+        <fields>Note__c</fields>
+        <relatedList>Book_List_Item_Link__c.Item_A__c</relatedList>
+    </relatedLists>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Book_A_Title__c</fields>
+        <fields>Note__c</fields>
+        <relatedList>Book_List_Item_Link__c.Item_B__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

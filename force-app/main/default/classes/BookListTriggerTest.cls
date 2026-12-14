@@ -304,4 +304,134 @@ private class BookListTriggerTest {
       'El índice 0 debe haberse guardado'
     );
   }
+
+  @IsTest
+  static void deletingListDeletesEverythingInside() {
+    Book_List__c bookList = insertOne('Lista completa');
+    List<Book__c> books = new List<Book__c>{
+      new Book__c(Name = 'B1'),
+      new Book__c(Name = 'B2'),
+      new Book__c(Name = 'B3')
+    };
+    insert books;
+    List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>{
+      new Book_List_Phase__c(
+        Name = 'P1',
+        Book_List__c = bookList.Id,
+        Order__c = 1
+      ),
+      new Book_List_Phase__c(
+        Name = 'P2',
+        Book_List__c = bookList.Id,
+        Order__c = 2
+      )
+    };
+    insert phases;
+    List<Book_List_Lane__c> lanes = new List<Book_List_Lane__c>{
+      new Book_List_Lane__c(Name = 'C1', Book_List__c = bookList.Id),
+      new Book_List_Lane__c(Name = 'C2', Book_List__c = bookList.Id)
+    };
+    insert lanes;
+    List<Book_List_Item__c> items = new List<Book_List_Item__c>();
+    for (Integer i = 0; i < 3; i++) {
+      items.add(
+        new Book_List_Item__c(
+          Book_List__c = bookList.Id,
+          Book__c = books[i].Id,
+          Position__c = i + 1,
+          Phase__c = phases[Math.mod(i, 2)].Id,
+          Lane__c = lanes[Math.mod(i, 2)].Id
+        )
+      );
+    }
+    insert items;
+    List<Book_List_Thread__c> threads = new List<Book_List_Thread__c>{
+      new Book_List_Thread__c(Name = 'H1', Book_List__c = bookList.Id),
+      new Book_List_Thread__c(Name = 'H2', Book_List__c = bookList.Id)
+    };
+    insert threads;
+    insert new List<Book_List_Thread_Item__c>{
+      new Book_List_Thread_Item__c(
+        Thread__c = threads[0].Id,
+        Item__c = items[0].Id,
+        Order__c = 1
+      ),
+      new Book_List_Thread_Item__c(
+        Thread__c = threads[0].Id,
+        Item__c = items[1].Id,
+        Order__c = 2
+      ),
+      new Book_List_Thread_Item__c(
+        Thread__c = threads[1].Id,
+        Item__c = items[2].Id,
+        Order__c = 1
+      )
+    };
+    insert new List<Book_List_Item_Link__c>{
+      new Book_List_Item_Link__c(
+        Book_List__c = bookList.Id,
+        Item_A__c = items[0].Id,
+        Item_B__c = items[1].Id
+      ),
+      new Book_List_Item_Link__c(
+        Book_List__c = bookList.Id,
+        Item_A__c = items[1].Id,
+        Item_B__c = items[2].Id
+      )
+    };
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(bookList.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar: ' + result.getErrors()
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_List_Phase__c WHERE Id IN :phases LIMIT 100],
+      'No deben quedar fases'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_List_Lane__c WHERE Id IN :lanes LIMIT 100],
+      'No deben quedar carriles'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_List_Item__c WHERE Id IN :items LIMIT 100],
+      'No deben quedar libros de la lista'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_List_Thread__c WHERE Id IN :threads LIMIT 100],
+      'No deben quedar hilos'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM Book_List_Thread_Item__c
+        WHERE Thread__c IN :threads
+        LIMIT 100
+      ],
+      'No deben quedar libros de hilo'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM Book_List_Item_Link__c
+        WHERE Item_A__c IN :items OR Book_List__c = :bookList.Id
+        LIMIT 100
+      ],
+      'No deben quedar diálogos'
+    );
+    Assert.areEqual(
+      3,
+      [SELECT COUNT() FROM Book__c WHERE Id IN :books LIMIT 100],
+      'Los tres libros deben seguir existiendo'
+    );
+  }
 }

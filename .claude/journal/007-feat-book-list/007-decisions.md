@@ -271,3 +271,41 @@ Files touched: `force-app/main/default/objects/Book_List_Thread_Item__c/`,
 `force-app/main/default/tabs/Book_List_Thread_Item__c.tab-meta.xml`,
 `force-app/main/default/layouts/` (los tres de la tarea),
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-14 — Tarea 07 (item-link): cierre
+
+Context: ejecución de la tarea 07 de principio a fin en una sola sesión, sin reanudaciones.
+Decision: se creó `Book_List_Item_Link__c` «Diálogo» con `sf-admin` (objeto y 8 campos), los
+permisos de `LibraryManager` antes de los tests, y los tests con `test-writer`. Rojo: 20 en
+rojo por aserción y 10 esperados en verde, tal como la tabla de la tarea (el informe de
+`test-writer` decía «8» por errata; la lista tenía 10). Implementación: `BookListItemLinkHandler`
+(`enforceRules`) y `BookListItemLinkTrigger` generados con `sf`; `BookListItemHandler` gana
+`blockDeleteWithLinks` (dos pasadas de `LocationHandler.blockDeleteWithChildren`, una por
+cada lado; la segunda solo con los libros sin error, para dar un único error por libro);
+`BookListItemTrigger` pasa a tener `before delete`. Pestaña «Diálogos» (`Custom14: Hands`),
+layout del Diálogo y listas relacionadas en Lista y en Libro de la lista. Resultado: lint
+sin Critical ni High (547 avisos: 124 Moderate, 401 Low, 22 Info); gate de tests 393/393 con
+cobertura ≥ 90 % por clase (dry-run `0Affj00000dn40nCAA`); deploy a `biblioteca` correcto,
+189/189 componentes (`0Affj00000dn7rVCAQ`); el retrieve de comprobación coincide con la tarea.
+Sin verificación del propietario en el org (acepta la parte visual con el deploy sin errores).
+Deviations: `sf-admin` añadió `<description>` en español al objeto y a cada campo salvo
+`Unique_Key__c` (copia exacta del de `Book_List_Item__c`), y envolvió las dos fórmulas de
+título en `CDATA`; ambas cosas son inocuas. `LocationHandler` no se tocó.
+Datos para la tarea 08 (documentación): el borrado de una lista borra en cascada fases,
+carriles, libros, hilos, libros de hilo y diálogos sin ejecutar los triggers de borrado de
+los hijos; el borrado directo de un libro de la lista con diálogos (en cualquiera de los dos
+lados) se bloquea con un único error a nivel de registro; el par de libros de un diálogo es
+simétrico y se guarda en `Unique_Key__c` con los dos Ids ordenados.
+Why: la tarea no tenía parte verificable solo por el propietario.
+Alternatives rejected: ninguna.
+Files touched: `force-app/main/default/objects/Book_List_Item_Link__c/`,
+`force-app/main/default/classes/BookListItemLinkHandler.cls`,
+`force-app/main/default/classes/BookListItemHandler.cls`,
+`force-app/main/default/classes/BookListItemLinkTriggerTest.cls`,
+`force-app/main/default/classes/BookListItemTriggerTest.cls`,
+`force-app/main/default/classes/BookListTriggerTest.cls`,
+`force-app/main/default/triggers/BookListItemLinkTrigger.trigger`,
+`force-app/main/default/triggers/BookListItemTrigger.trigger`,
+`force-app/main/default/tabs/Book_List_Item_Link__c.tab-meta.xml`,
+`force-app/main/default/layouts/` (los tres de la tarea),
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
