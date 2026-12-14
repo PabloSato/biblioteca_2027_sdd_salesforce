@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Book_List__c</fullName>
+    <description>Lista de libros a la que pertenece el carril.</description>
+    <label>Lista</label>
+    <referenceTo>Book_List__c</referenceTo>
+    <relationshipLabel>Carriles</relationshipLabel>
+    <relationshipName>Lanes</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackTrending>false</trackTrending>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>
