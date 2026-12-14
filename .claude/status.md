@@ -1,12 +1,12 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/08-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -22,8 +22,9 @@ and lane delete blocks), tabs, layouts, access; deployed. Task 06 done: `Book_Li
 «Libro del hilo» (`BookListThreadItemTrigger`, `BookListThreadItemHandler`), tab, layouts,
 access; deployed. Task 07 done: `Book_List_Item_Link__c` «Diálogo» (`BookListItemLinkTrigger`,
 `BookListItemLinkHandler`; `BookListItemHandler.blockDeleteWithLinks` called from
-`BookListItemTrigger` before delete), tab, layouts, access; deployed. Phase 3: execute
-task 08 — documentation (last task).
+`BookListItemTrigger` before delete), tab, layouts, access; deployed. Task 08 done:
+`docs/behaviour/` for the seven list objects and `Book__c.md` updated. Branch complete: the
+owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -138,7 +139,7 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3 of `feat/book-list`: task 08 (documentation) is the last one.
+- `feat/book-list` is complete (8/8 tasks). Owner: push and open the PR.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.

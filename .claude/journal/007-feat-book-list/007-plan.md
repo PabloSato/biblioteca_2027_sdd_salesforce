@@ -1,6 +1,6 @@
 # Plan — 007 feat/book-list
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -17,4 +17,4 @@ Status: In progress
 - [x] 05 — book-delete-block → tasks/05-book-delete-block.md <!-- depends on: 04 -->
 - [x] 06 — thread-item → tasks/06-thread-item.md <!-- depends on: 03, 04 -->
 - [x] 07 — item-link → tasks/07-item-link.md <!-- depends on: 04, 06 -->
-- [ ] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->
+- [x] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->

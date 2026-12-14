@@ -309,3 +309,24 @@ Files touched: `force-app/main/default/objects/Book_List_Item_Link__c/`,
 `force-app/main/default/tabs/Book_List_Item_Link__c.tab-meta.xml`,
 `force-app/main/default/layouts/` (los tres de la tarea),
 `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`
+
+### 2026-12-14 — Tarea 08 (documentation): cierre
+
+Context: última tarea de la rama; solo documentación, sin cambios en `force-app/`.
+Decision: se comprobó cada entrada contra el código y la metadata que cita (triggers,
+`BookListNumbering`, los handlers, `LocationHandler`, `RecordNameUniqueness` y los campos) sin
+encontrar diferencias. Se crearon los siete `docs/behaviour/Book_List*.md` y se actualizó
+`Book__c.md` (frase y `Desde` de la cascada de Libro-Autor, texto añadido y `Desde` de «No se
+puede borrar si tiene ediciones», sección nueva «No se puede borrar si está en alguna lista»).
+Comprobaciones: los 11 anclajes internos nuevos resuelven; gate de lint sin Critical ni High
+(547 avisos: 124 Moderate, 401 Low, 22 Info); gate de tests 393/393 con cobertura ≥ 90 % por
+clase. Sin deploy (no cambia nada bajo `force-app/`). Sin verificación del propietario.
+Deviations: ninguna. Matiz: en las claves de fase, carril e hilo el texto dice «si falta una
+parte, queda vacía»; `LocationHandler` no vacía la clave si falta la lista, pero la relación
+es master-detail obligatoria, así que ese caso no se puede dar.
+Why: la tarea no tenía parte verificable solo por el propietario.
+Alternatives rejected: ninguna.
+Files touched: `docs/behaviour/Book__c.md`, `docs/behaviour/Book_List__c.md`,
+`docs/behaviour/Book_List_Phase__c.md`, `docs/behaviour/Book_List_Lane__c.md`,
+`docs/behaviour/Book_List_Thread__c.md`, `docs/behaviour/Book_List_Item__c.md`,
+`docs/behaviour/Book_List_Thread_Item__c.md`, `docs/behaviour/Book_List_Item_Link__c.md`
