@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task:
+Current task: .claude/journal/008-feat-app-navigation/tasks/01-remove-list-tabs.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-spec approved, Phase 2 (plan) next — `feat/app-navigation`: spec in
-`.claude/journal/008-feat-app-navigation/008-spec.md` (approved by the owner 2026-12-14).
+Plan approved by the owner (2026-12-14) — Phase 3: task 01 `remove-list-tabs` (delete the
+six list-internal tabs from `force-app/`, `LibraryManager` and the org).
 
 ## Key decisions (durable)
 
@@ -124,10 +124,14 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
   the primary master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If
   a column is rejected, the owner sets it by clicks and we retrieve to learn its name.
 - Branch 008 (owner): no `On review` in this branch — verification is deploy + gates only.
+- Branch 008 (owner, Phase 2): record pages `Book_Record_Page` («Página de Libro») and
+  `Edition_Record_Page` («Página de Edición»); app and pages on desktop AND phone; tab
+  deletion via destructive manifest in git at `manifest/008-remove-list-tabs/`; `Cover__c`
+  IMAGE() alt text «Portada». No Apex in this branch.
 
 ## Next steps
 
-- Phase 2: write `008-plan.md` and `tasks/` from `008-spec.md`; owner approves the plan.
+- Phase 3: tasks 01 → 05 in order (`tasks/0N-*.md`, each names its `Next`).
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.
