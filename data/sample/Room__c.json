@@ -1,0 +1,9 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Room__c", "referenceId": "RoomRef1" },
+      "Name": "Salón",
+      "House__c": "@HouseRef1"
+    }
+  ]
+}

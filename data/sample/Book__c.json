@@ -1,0 +1,34 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Book__c", "referenceId": "BookRef1" },
+      "Name": "La Comunidad del Anillo",
+      "Saga__c": "@SagaRef1",
+      "Saga_Number__c": 1,
+      "Reading_Status__c": "InProgress"
+    },
+    {
+      "attributes": { "type": "Book__c", "referenceId": "BookRef2" },
+      "Name": "Las Dos Torres",
+      "Saga__c": "@SagaRef1",
+      "Saga_Number__c": 2,
+      "Reading_Status__c": "Pending"
+    },
+    {
+      "attributes": { "type": "Book__c", "referenceId": "BookRef3" },
+      "Name": "El Hobbit",
+      "Universe__c": "@UniverseRef1",
+      "Reading_Status__c": "Read"
+    },
+    {
+      "attributes": { "type": "Book__c", "referenceId": "BookRef4" },
+      "Name": "Ficciones",
+      "Reading_Status__c": "Pending"
+    },
+    {
+      "attributes": { "type": "Book__c", "referenceId": "BookRef5" },
+      "Name": "El Aleph",
+      "Reading_Status__c": "Pending"
+    }
+  ]
+}

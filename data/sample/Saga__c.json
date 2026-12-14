@@ -1,0 +1,9 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Saga__c", "referenceId": "SagaRef1" },
+      "Name": "El Señor de los Anillos",
+      "Universe__c": "@UniverseRef1"
+    }
+  ]
+}

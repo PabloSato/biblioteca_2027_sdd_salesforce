@@ -46,3 +46,6 @@ $RECYCLE.BIN/
 **/__pycache__/
 **/.venv/
 **/venv/
+
+# Sample data: Ids of the loaded records (local only)
+data/sample/loaded-ids.json
