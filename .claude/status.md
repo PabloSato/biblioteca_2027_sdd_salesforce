@@ -3,10 +3,10 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-13
+Date: 2026-12-14
 Branch: feat/book-list
 Journal: .claude/journal/007-feat-book-list/
-Current task: .claude/journal/007-feat-book-list/tasks/06-thread-item.md
+Current task: .claude/journal/007-feat-book-list/tasks/07-item-link.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -18,8 +18,9 @@ Plan approved (8 tasks). Tasks 01–05 done (05: `BookHandler.blockDeleteInLists
 `BookListNumbering.enforceUniquePositiveInteger`), `Book_List_Lane__c` «Carril»,
 `Book_List_Thread__c` «Hilo» (name unique per list via `LocationHandler`) and
 `Book_List_Item__c` «Libro de la lista» (`BookListItemTrigger`, `BookListItemHandler`; phase
-and lane delete blocks), tabs, layouts, access; deployed. Phase 3: execute task 06 — thread
-item.
+and lane delete blocks), tabs, layouts, access; deployed. Task 06 done: `Book_List_Thread_Item__c`
+«Libro del hilo» (`BookListThreadItemTrigger`, `BookListThreadItemHandler`), tab, layouts,
+access; deployed. Phase 3: execute task 07 — item link.
 
 ## Key decisions (durable)
 
@@ -127,9 +128,14 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
   blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
   (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
 
+- Layout related lists on a junction (re-plan 2026-12-14): on the related list of the
+  SECONDARY master, the primary master-detail is not a valid column (`Invalid field`); write
+  the primary master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If
+  a column is rejected, the owner sets it by clicks and we retrieve to learn its name.
+
 ## Next steps
 
-- Phase 3 of `feat/book-list`: tasks 06 → 08 in order (each task file has `Next`).
+- Phase 3 of `feat/book-list`: tasks 07 → 08 in order (each task file has `Next`).
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.

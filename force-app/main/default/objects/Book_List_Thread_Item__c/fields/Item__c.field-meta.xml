@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Item__c</fullName>
+    <description>Libro de la lista que forma parte del hilo.</description>
+    <label>Libro de la lista</label>
+    <referenceTo>Book_List_Item__c</referenceTo>
+    <relationshipLabel>Hilos</relationshipLabel>
+    <relationshipName>Thread_Items</relationshipName>
+    <relationshipOrder>1</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackTrending>false</trackTrending>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

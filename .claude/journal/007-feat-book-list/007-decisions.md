@@ -222,3 +222,52 @@ aunque tarde; si hay que cancelar, se hace desde Deployment Status.
 Files touched: `force-app/main/default/classes/BookHandler.cls`,
 `force-app/main/default/triggers/BookTrigger.trigger`,
 `force-app/main/default/classes/BookTriggerTest.cls`
+
+### 2026-12-14 — Replanificación: columna «Hilo» en la lista «Hilos» del Libro de la lista
+
+Context: la tarea 06 se paró en el paso 8: el dry-run rechazó el layout de
+`Book_List_Item__c` con `Invalid field:Thread__c in related list:Book_List_Thread_Item__c.Item__c`.
+El análisis previo citaba como precedente `Book_Edition__c`, pero allí `Book__c` (y
+`Book_Author__c.Author__c`) son Lookup: no había ninguna junction real con dos master-detail.
+Diagnóstico (con permiso del propietario): (1) se desplegó solo el objeto
+`Book_List_Thread_Item__c` con sus seis campos (deploy `0Affj00000dmqFZCAY`); (2) el dry-run
+del layout solo, con `Thread__c` ya en la org, falló igual → no era el orden de despliegue;
+(3) el propietario añadió la lista «Hilos» a mano en el editor, que no ofrece «Hilo» sino
+los campos del objeto Hilo («Hilo: Nombre», «Hilo: Descripción»…); (4) el retrieve del
+layout devolvió la columna como `Book_List_Thread__c.NAME`.
+Decision: en la lista «Hilos» del layout de `Book_List_Item__c` las columnas son `NAME`,
+`Book_List_Thread__c.NAME`, `Order__c`. La spec no cambia (la columna sigue siendo el
+nombre del hilo). Se corrige solo la tarea 06 (paso 7, comprobación del paso 9 y una nota
+de reanudación: el trabajo sin commit es suyo, el rojo ya se tomó, se sigue en el paso 8).
+Las tareas 07 y 08 no usan esa columna y no cambian.
+Why: en la lista relacionada del master secundario de una junction, la plataforma no acepta
+el master-detail principal como columna; ofrece los campos del objeto master principal,
+escritos `<ObjetoMaster>.<CAMPO>`.
+Alternatives rejected: quitar la columna (el propietario la quiere); un campo fórmula con
+el nombre del hilo (innecesario); probar nombres a ciegas (no demuestra nada si fallan).
+Lección (metadata): en un layout, una columna con el master principal de una junction en la
+lista del master secundario se escribe `<ObjetoMaster>.NAME`, no `<Campo__c>`. Ante una
+columna que el deploy rechaza, el propietario la pone a mano y se hace retrieve.
+
+### 2026-12-14 — Tarea 06 (thread-item): cierre
+
+Context: ejecución de la tarea 06 reanudada desde el estado «Resume state»: pasos 1–6 ya
+hechos en local, objeto y campos ya desplegados, rojo ya tomado (15 en rojo por aserción,
+13 esperados en verde).
+Decision: se aplicó la corrección del paso 7 (columna `Book_List_Thread__c.NAME` en la lista
+«Hilos» del layout de `Book_List_Item__c`) y se siguió en el paso 8. Resultado: lint sin
+Critical ni High (506 avisos: 118 Moderate, 370 Low, 18 Info); gate de tests 363/363 con
+cobertura ≥ 90 % por clase (dry-run `0Affj00000dmtGgCAI`); deploy a `biblioteca` correcto,
+176/176 componentes (`0Affj00000dmtbeCAA`); el retrieve de comprobación coincide con el paso 7
+y el motif de la tab es `Custom7: Square`. Sin desviaciones respecto a la tarea; lo que el
+propietario añadió a mano en el layout quedó sobrescrito con el mismo contenido. Sin
+verificación del propietario en el org (acepta la parte visual con el deploy sin errores).
+Why: la tarea no tenía parte verificable solo por el propietario.
+Alternatives rejected: ninguna.
+Files touched: `force-app/main/default/objects/Book_List_Thread_Item__c/`,
+`force-app/main/default/classes/BookListThreadItemHandler.cls`,
+`force-app/main/default/classes/BookListThreadItemTriggerTest.cls`,
+`force-app/main/default/triggers/BookListThreadItemTrigger.trigger`,
+`force-app/main/default/tabs/Book_List_Thread_Item__c.tab-meta.xml`,
+`force-app/main/default/layouts/` (los tres de la tarea),
+`force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`

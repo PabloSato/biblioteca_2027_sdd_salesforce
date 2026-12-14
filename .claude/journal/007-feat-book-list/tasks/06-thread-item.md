@@ -93,8 +93,23 @@ numberField, keyField, invalidMessage, duplicateMessage)` (task 02): rejects 0 /
 
 ## Work order
 
-`Book_List_Thread_Item__c` and `BookListThreadItemHandler` do not exist today. If you find
-an equivalent, STOP and ask.
+### Resume state (re-plan 2026-12-14) — read first
+
+A first run of this task stopped at step 8 because of a wrong column in step 7 (fixed
+below). Its work is **in the working tree, uncommitted**, and is this task's own work, not
+an «equivalent» — do NOT stop on finding it and do NOT recreate it:
+
+- Steps 1–6 done locally: object + six fields, `LibraryManager` entries, the test class
+  (written by `test-writer`; red already taken and matching the expected-red table: 15 red
+  on assertion, 13 expected to pass — do not re-run the red), handler, trigger, tab.
+- In the org: object + six fields **already deployed** (deploy `0Affj00000dmqFZCAY`, no
+  trigger, no permissions). The owner also added the «Hilos» related list to the
+  `Book_List_Item__c` layout **by clicks** (diagnosis only); step 8's deploy overwrites it
+  with the same content.
+
+Executor: check the existing files against steps 1–6 (any difference → STOP), apply the
+step 7 fix in `Book_List_Item__c-Book List Item Layout.layout-meta.xml`, then continue at
+step 8. Nothing else of this task exists outside these files; any other equivalent → STOP.
 
 ### 1. Object and fields — sf-admin
 
@@ -306,8 +321,14 @@ No `before delete`.
   `layoutSections` one `relatedLists` with `<fields>` in this order: `NAME`, `Order__c`,
   `Book_Title__c`, then `<relatedList>Book_List_Thread_Item__c.Thread__c</relatedList>`.
 - `Book_List_Item__c-Book List Item Layout.layout-meta.xml`: add after `layoutSections` one
-  `relatedLists` with `<fields>` in this order: `NAME`, `Thread__c`, `Order__c`, then
-  `<relatedList>Book_List_Thread_Item__c.Item__c</relatedList>`.
+  `relatedLists` with `<fields>` in this order: `NAME`, `Book_List_Thread__c.NAME`,
+  `Order__c`, then `<relatedList>Book_List_Thread_Item__c.Item__c</relatedList>`.
+  The «Hilo» column is written `Book_List_Thread__c.NAME` (the thread's name, «Hilo:
+  Nombre» in the editor), **not** `Thread__c`: on the related list of a junction's
+  secondary master the platform rejects the primary master-detail field
+  (`Invalid field:Thread__c in related list…`) and offers the primary master's fields
+  instead. Confirmed by retrieving the layout after the owner set it by clicks
+  (re-plan 2026-12-14).
 - No `sortField`, `sortOrder` or `excludeButtons`. Nothing else changes.
 
 ### 8. Gates and deploy
@@ -318,8 +339,8 @@ No `before delete`.
 ### 9. UI confirmation by metadata
 
 `sf project retrieve start --metadata "Layout:Book_List_Thread_Item__c-Book List Thread Item Layout" --metadata "Layout:Book_List_Thread__c-Book List Thread Layout" --metadata "Layout:Book_List_Item__c-Book List Item Layout" --metadata CustomTab:Book_List_Thread_Item__c --target-org biblioteca --target-metadata-dir <scratch>/007-06-ui-check --unzip`
-(`<scratch>` = session scratchpad, absolute path). Check step 7 and the tab motif. Any
-difference → STOP.
+(`<scratch>` = session scratchpad, absolute path). Check step 7 (the «Hilos» list must read
+`NAME`, `Book_List_Thread__c.NAME`, `Order__c`) and the tab motif. Any difference → STOP.
 
 ## Definition of done
 
