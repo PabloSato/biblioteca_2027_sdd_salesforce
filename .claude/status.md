@@ -6,18 +6,15 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task: .claude/journal/008-feat-app-navigation/tasks/03-book-record-page.md
+Current task: .claude/journal/008-feat-app-navigation/tasks/04-edition-cover-page.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3: tasks 01 `remove-list-tabs` and 02 `library-app` done (app `Library` «Biblioteca»
-with 12 tabs, visible via `LibraryManager`, deployed and verified). Task 03
-`book-record-page` re-planned and approved by the owner (2026-12-14): no `<mode>` in
-FlexiPage regions; visibility rules read `Saga__r.Name` / `Universe__r.Name`. Next: task 03.
-The working tree may hold an uncommitted earlier attempt of task 03 (page + `Book__c`
-`actionOverrides`): the task file says how to handle it.
+Phase 3: tasks 01 `remove-list-tabs`, 02 `library-app` and 03 `book-record-page` done
+(app `Library` «Biblioteca» with 12 tabs; `Book_Record_Page` deployed and default for
+`Book__c` on desktop and phone, verified by retrieve). Next: task 04 `edition-cover-page`.
 
 ## Key decisions (durable)
 

@@ -66,3 +66,18 @@ Branch: feat/app-navigation
   libro con universo propio, durante la edición se sigue viendo solo «Universo propio»; al
   guardar sale el error junto a ese campo, visible. Ya guardado con saga, solo «Universo».
 - La tarea 04 no tiene reglas de visibilidad: no hereda el error 2.
+
+### Cierre — tarea 03 book-record-page (2026-12-14)
+
+- `Book_Record_Page` («Página de Libro») desplegada en `biblioteca` (deploy
+  `0Affj00000dnu12CAA`, 185/185) y página por defecto de `Book__c` en escritorio (`Large`) y
+  móvil (`Small`) mediante dos `actionOverrides` `View` en `Book__c.object-meta.xml`.
+- Gates en verde: lint sin Critical ni High; dry-run `0Affj00000doE69CAE` con 393/393 tests y
+  cobertura ≥ 90 % por clase. Sin Apex ni tests nuevos en esta tarea.
+- Verificado por recuperación al scratchpad: la página del org es idéntica a la local (solo
+  difiere el espacio de la cabecera XML), sin `<mode>` y sin propiedades añadidas por la
+  plataforma; el objeto recuperado trae los dos `actionOverrides` de `View`.
+- Reglas de visibilidad con `Saga__r.Name` y `Universe__r.Name` aceptadas por la plataforma
+  tal como se re-planificaron; sin cambios de estructura respecto a la tarea.
+- Sin `On review` (decisión del propietario para la rama 008): la tarea se cierra con la
+  aprobación del Gate B.
