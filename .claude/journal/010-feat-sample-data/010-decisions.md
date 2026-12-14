@@ -33,3 +33,10 @@ Branch: feat/sample-data
   no se tocaron.
 - La rama termina con los 41 registros de ejemplo cargados en `biblioteca`; el fichero de Ids
   `data/sample/loaded-ids.json` está fuera de git.
+
+### 2026-12-14 — Tarea 02: la rama de referencia es `develop`, no `main`
+
+- El dueño aclara que la rama de referencia del proyecto es `develop`. La comprobación
+  «la rama no cambia nada en `force-app/`» se hace con `git diff develop --stat -- force-app`
+  (vacío). No hay nada que documentar en `docs/behaviour/`; no se tocó ningún fichero de
+  `docs/`. Gates: lint sin Critical/High; Apex 393/393 en el org, cobertura ≥ 90 % por clase.

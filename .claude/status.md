@@ -1,20 +1,20 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
 Branch: feat/sample-data
 Journal: .claude/journal/010-feat-sample-data/
-Current task: .claude/journal/010-feat-sample-data/tasks/02-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Task 01 done (sample data + `scripts/sample-data.js` `load`/`clean`, full cycle verified
-against `biblioteca`; the org ends with the 41 sample records loaded). Next: task 02
-(documentation: nothing to document). Branch 010 is numbered 010 because folder 009
+Branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
+02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
+pushes and opens the PR. Branch 010 is numbered 010 because folder 009
 (`feat/library-manager-access`) exists empty with no commits.
 
 ## Key decisions (durable)
@@ -148,7 +148,7 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3: execute task 02 (owner `/clear` first).
+- Branch complete: owner pushes and opens the PR (reference branch is `develop`, not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
 - Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.
