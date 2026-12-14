@@ -41,3 +41,28 @@ Branch: feat/app-navigation
   defecto, sin logo, color ni utility bar). No se copia al proyecto.
 - Verificado en la org con retrieve al scratchpad: la app y el permission set coinciden con
   lo esperado. Despliegue `Succeeded` (184/184); lint y tests verdes (393/393).
+
+### Replanificación — tarea 03 book-record-page (2026-12-14)
+
+- Error 1 (validación `0Affj00000dnXMCCA2`): «The 'Facet-book-info-column' region (type
+  Facet) specifies mode 'REPLACE' but a parent region enabling that mode doesn't exist».
+  `<mode>Replace</mode>` solo vale en una página que sobrescribe una plantilla padre; esta
+  es nueva. Decisión del propietario: ninguna región lleva `<mode>`. Corregidas las tareas
+  03 y 04 (la 04 tenía el mismo XML).
+- Error 2 (validación `0Affj00000do1gnCAA`): «'Saga__c' is a reference field, which doesn't
+  support the EQUAL operator». Las reglas de visibilidad de Dynamic Forms no admiten un
+  lookup como `leftValue`. `Universe__c` también es lookup, así que caían las dos
+  condiciones de «Universo propio», no solo la de la saga.
+- Descartado usar `Saga_Number__c` como indicador: en un libro guardado lo es (lo obliga
+  `BookHandler`), pero no hay campo que no sea lookup para «tiene universo propio».
+  Descartados también campos fórmula nuevos (amplían el alcance).
+- Decisión del propietario (opción A): las reglas leen el nombre del registro relacionado,
+  `{!Record.Saga__r.Name}` y `{!Record.Universe__r.Name}`, con EQUAL / NE sin `rightValue`.
+  Validación de prueba solo de la carpeta `flexipages` con estas reglas: `Succeeded`
+  (`0Affj00000do37WCAQ`); no se desplegó nada y la página del árbol de trabajo se dejó como
+  estaba.
+- Consecuencia aceptada por el propietario y llevada al spec: la visibilidad se calcula
+  con los valores guardados, no con lo que se escribe en el formulario. Al ponerle saga a un
+  libro con universo propio, durante la edición se sigue viendo solo «Universo propio»; al
+  guardar sale el error junto a ese campo, visible. Ya guardado con saga, solo «Universo».
+- La tarea 04 no tiene reglas de visibilidad: no hereda el error 2.

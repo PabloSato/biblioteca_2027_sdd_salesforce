@@ -54,6 +54,11 @@ default record page for desktop and phone.
   follow it.
 - An optional field the page reads needs its `LibraryManager` field permission in the same
   deploy (already part of the sf-admin assignment).
+- Platform fact (re-plan 2026-12-14, task 03): no region of a new FlexiPage may carry
+  `<mode>`; `Replace` is rejected («specifies mode 'REPLACE' but a parent region enabling
+  that mode doesn't exist»). If a visibility rule is ever needed on a lookup, it cannot use
+  the lookup itself (`EQUAL`/`NE` rejected on reference fields) — not the case here: this
+  page has no visibility rules.
 - Retrieve-to-verify: use `--target-metadata-dir <scratchpad>/<dir> --unzip` (never
   `--output-dir`), and never copy retrieved files into the project.
 - Run the gates exactly as `.claude/instructions/gates.md` says.
@@ -106,7 +111,7 @@ Field behaviour (`uiBehavior`): `readonly` for `Cover__c`; `required` for `Name`
 
 Exact content, in this order of `flexiPageRegions`:
 
-1. Facet `Facet-edition-cover-column` (`mode` Replace, `type` Facet): one `fieldInstance`
+1. Facet `Facet-edition-cover-column` (`type` Facet, no `mode`): one `fieldInstance`
    `Record.Cover__c`, `uiBehavior` `readonly`, identifier `RecordCover_cField`.
 2. Facet `Facet-edition-cover-columns`: one `componentInstance` `flexipage:column`,
    identifier `flexipage_column_edition_cover`, property `body` =
@@ -156,7 +161,6 @@ the final file has no comments). Root:
             <identifier>RecordCover_cField</identifier>
         </fieldInstance>
     </itemInstances>
-    <mode>Replace</mode>
     <name>Facet-edition-cover-column</name>
     <type>Facet</type>
 </flexiPageRegions>
@@ -171,7 +175,6 @@ the final file has no comments). Root:
             <identifier>flexipage_column_edition_cover</identifier>
         </componentInstance>
     </itemInstances>
-    <mode>Replace</mode>
     <name>Facet-edition-cover-columns</name>
     <type>Facet</type>
 </flexiPageRegions>
@@ -192,7 +195,6 @@ the final file has no comments). Root:
         </componentInstance>
     </itemInstances>
     <!-- second fieldSection with label Información -->
-    <mode>Replace</mode>
     <name>main</name>
     <type>Region</type>
 </flexiPageRegions>
@@ -211,7 +213,6 @@ the final file has no comments). Root:
             <identifier>force_highlightsPanel</identifier>
         </componentInstance>
     </itemInstances>
-    <mode>Replace</mode>
     <name>header</name>
     <type>Region</type>
 </flexiPageRegions>
@@ -253,7 +254,7 @@ the final file has no comments). Root:
 
 Field order inside a `fieldInstance`: `fieldInstanceProperties`, `fieldItem`,
 `identifier`. Inside a `componentInstance`: `componentInstanceProperties` (alphabetical by
-`name`), `componentName`, `identifier`. Inside a region: `itemInstances`, `mode`, `name`,
+`name`), `componentName`, `identifier`. Inside a region: `itemInstances`, `name`,
 `type`.
 
 ### 3. Org default
@@ -314,8 +315,8 @@ Retrieve into the scratchpad and compare:
 
 - [ ] sf-admin assignment delivered exactly; differences listed at Gate B.
 - [ ] Given an edition with `Cover_URL__c` filled, `Cover__c` renders `IMAGE(Cover_URL__c,
-    "Portada", 200, 130)`; given it empty, `IMAGE("/resource/Default_Cover", "Portada",
-    200, 130)` — checked in the formula of the retrieved field.
+  "Portada", 200, 130)`; given it empty, `IMAGE("/resource/Default_Cover", "Portada",
+  200, 130)` — checked in the formula of the retrieved field.
 - [ ] Given an Edición record page, the first section has no title and holds only
       `Cover__c`; «Información» holds the eight fields in the stated order with the stated
       `uiBehavior`; no system fields; sidebar `Book_Editions__r` then `Copies__r`; highlights

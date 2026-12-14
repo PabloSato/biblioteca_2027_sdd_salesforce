@@ -24,10 +24,24 @@ at a time.
   - `Effective_Universe__c` («Universo», read only) is visible if `Saga__c` has a value.
   - Result on a saved book: always one «Universo» visible (no saga → «Universo propio»;
     with saga → «Universo»), because the save rule forbids saga + own universe together.
-  - Edit case: if a book with «Universo propio» filled gets a saga, both fields show; on
-    save the existing error «Un libro de una saga toma el universo de su saga: deja vacío el
-    universo del libro.» appears next to «Universo propio», visible, and the user empties it
-    right there.
+  - Visibility is computed from the book's **saved** values, not from what is being typed
+    in the form (owner decision, re-plan 2026-12-14).
+  - Edit case: if a book with «Universo propio» filled gets a saga, during the edit only
+    «Universo propio» still shows (saved, the book has no saga). On save the existing error
+    «Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.»
+    appears next to «Universo propio», visible, and the user empties it right there. Once
+    saved with a saga, the page shows only «Universo».
+- Platform facts (re-plan 2026-12-14, validated in `biblioteca`):
+  - Dynamic Forms visibility rules reject a lookup field as `leftValue` («'Saga__c' is a
+    reference field, which doesn't support the EQUAL operator», deploy
+    `0Affj00000do1gnCAA`). `Saga__c` and `Universe__c` are both lookups, so «has saga» /
+    «has own universe» are read through the related record's `Name`:
+    `{!Record.Saga__r.Name}` and `{!Record.Universe__r.Name}`. A saved saga or universe always
+    has a non-blank `Name`. Dry-run with exactly these rules: `Succeeded`
+    (`0Affj00000do37WCAQ`).
+  - `<mode>` must NOT appear in any region: on a new page (no parent template to override)
+    `Replace` is rejected («specifies mode 'REPLACE' but a parent region enabling that mode
+    doesn't exist», deploy `0Affj00000dnXMCCA2`).
 - Layout (owner decision):
   - Top, full width: the standard record header panel (title and standard action buttons:
     Editar, Borrar…).
@@ -132,7 +146,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>RecordSynopsis_cField</identifier>
                </fieldInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>Facet-book-info-column</name>
            <type>Facet</type>
        </flexiPageRegions>
@@ -147,7 +160,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>flexipage_column_book_info</identifier>
                </componentInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>Facet-book-info-columns</name>
            <type>Facet</type>
        </flexiPageRegions>
@@ -183,11 +195,11 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <visibilityRule>
                        <booleanFilter>1 OR 2</booleanFilter>
                        <criteria>
-                           <leftValue>{!Record.Saga__c}</leftValue>
+                           <leftValue>{!Record.Saga__r.Name}</leftValue>
                            <operator>EQUAL</operator>
                        </criteria>
                        <criteria>
-                           <leftValue>{!Record.Universe__c}</leftValue>
+                           <leftValue>{!Record.Universe__r.Name}</leftValue>
                            <operator>NE</operator>
                        </criteria>
                    </visibilityRule>
@@ -203,13 +215,12 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>RecordEffective_Universe_cField</identifier>
                    <visibilityRule>
                        <criteria>
-                           <leftValue>{!Record.Saga__c}</leftValue>
+                           <leftValue>{!Record.Saga__r.Name}</leftValue>
                            <operator>NE</operator>
                        </criteria>
                    </visibilityRule>
                </fieldInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>Facet-book-saga-column</name>
            <type>Facet</type>
        </flexiPageRegions>
@@ -224,7 +235,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>flexipage_column_book_saga</identifier>
                </componentInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>Facet-book-saga-columns</name>
            <type>Facet</type>
        </flexiPageRegions>
@@ -243,7 +253,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>force_highlightsPanel</identifier>
                </componentInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>header</name>
            <type>Region</type>
        </flexiPageRegions>
@@ -284,7 +293,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>flexipage_fieldSection_book_saga</identifier>
                </componentInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>main</name>
            <type>Region</type>
        </flexiPageRegions>
@@ -332,7 +340,6 @@ No Apex, no tests, no sf-admin. The main agent does every step.
                    <identifier>relatedList_Book_List_Items</identifier>
                </componentInstance>
            </itemInstances>
-           <mode>Replace</mode>
            <name>sidebar</name>
            <type>Region</type>
        </flexiPageRegions>
@@ -351,7 +358,11 @@ No Apex, no tests, no sf-admin. The main agent does every step.
    `10`, `showActionBar` `true`): the file contains no comments.
 
    A criterion with no `rightValue` means «is blank» with `EQUAL` and «is not blank» with
-   `NE`.
+   `NE`. No region carries a `<mode>` element.
+
+   The working tree may already hold this file and the two `actionOverrides` of step 2 from
+   an earlier attempt (uncommitted). If so, make the file match this step exactly (same
+   content as above) and keep step 2 as written; do not start from what is on disk.
 
 2. **Org default** — in `force-app/main/default/objects/Book__c/Book__c.object-meta.xml`,
    add as the first children of `<CustomObject>` (before `<deploymentStatus>`), and change
@@ -399,12 +410,15 @@ No Apex, no tests, no sf-admin. The main agent does every step.
 **Automatic checks (agent verifies, in order):**
 
 - [ ] Given a saved book without saga, the page shows `Universe__c` and not
-      `Effective_Universe__c` (rule: `Saga__c` blank → `Universe__c` visible;
-      `Effective_Universe__c` needs `Saga__c` not blank) — checked in the retrieved XML.
-- [ ] Given a book with saga and no own universe, `Effective_Universe__c` is visible and
-      `Universe__c` is not (rule `1 OR 2` false) — checked in the retrieved XML.
-- [ ] Given a book being edited with saga + own universe, both are visible (criterion 2 of
-      `Universe__c` true) — checked in the retrieved XML.
+      `Effective_Universe__c` (rule: `Saga__r.Name` blank → `Universe__c` visible;
+      `Effective_Universe__c` needs `Saga__r.Name` not blank) — checked in the retrieved XML.
+- [ ] Given a saved book with saga and no own universe, `Effective_Universe__c` is visible
+      and `Universe__c` is not (rule `1 OR 2` false) — checked in the retrieved XML.
+- [ ] Given a saved book with own universe and no saga that is being edited to add a saga,
+      `Universe__c` stays visible (criteria 1 and 2 true on saved values), so the save error
+      lands on a visible field — checked in the retrieved XML.
+- [ ] No region in the local `Book_Record_Page.flexipage-meta.xml` has `<mode>` (if the
+      retrieved one does, list it at Gate B as a platform-added value; do not copy it back).
 - [ ] Sections «Información» and «Saga y universo» hold exactly the fields of step 1, in that
       order; no `Unique_Key__c`, no system fields; three related lists in the sidebar in the
       stated order; highlights panel in `header`.

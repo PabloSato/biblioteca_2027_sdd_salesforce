@@ -100,10 +100,15 @@ relacionada muestra las mismas columnas que en su page layout.
   - Resultado en un libro guardado: siempre un solo «Universo» visible (sin saga → «Universo
     propio»; con saga → «Universo»), porque la regla de guardado impide saga + universo
     propio a la vez.
-  - Caso de edición: si a un libro con «Universo propio» relleno se le pone saga, se ven los
-    dos campos; al guardar sale el error existente «Un libro de una saga toma el universo de
-    su saga: deja vacío el universo del libro.» junto a «Universo propio», visible, y el
-    usuario lo vacía ahí mismo.
+  - La visibilidad se calcula con los valores **guardados** del libro, no con los que se
+    están escribiendo en el formulario (decisión del owner, replanificación 2026-12-14: la
+    plataforma no admite reglas de visibilidad sobre un lookup; se evalúan por el nombre del
+    registro relacionado, que refleja lo guardado).
+  - Caso de edición: si a un libro con «Universo propio» relleno se le pone saga, durante la
+    edición sigue viéndose solo «Universo propio» (porque, guardado, el libro no tiene saga).
+    Al guardar sale el error existente «Un libro de una saga toma el universo de su saga:
+    deja vacío el universo del libro.» junto a «Universo propio», visible, y el usuario lo
+    vacía ahí mismo. Al guardar ya con saga, la página muestra solo «Universo».
 - Distribución (decisión del owner):
   - Arriba, a todo el ancho: el panel de cabecera estándar del registro (título y botones
     de acción estándar: Editar, Borrar…).

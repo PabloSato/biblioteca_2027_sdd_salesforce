@@ -13,8 +13,11 @@ Current task: .claude/journal/008-feat-app-navigation/tasks/03-book-record-page.
 ## Current focus
 
 Phase 3: tasks 01 `remove-list-tabs` and 02 `library-app` done (app `Library` «Biblioteca»
-with 12 tabs, visible via `LibraryManager`, deployed and verified). Next: task 03
-`book-record-page`.
+with 12 tabs, visible via `LibraryManager`, deployed and verified). Task 03
+`book-record-page` re-planned and approved by the owner (2026-12-14): no `<mode>` in
+FlexiPage regions; visibility rules read `Saga__r.Name` / `Universe__r.Name`. Next: task 03.
+The working tree may hold an uncommitted earlier attempt of task 03 (page + `Book__c`
+`actionOverrides`): the task file says how to handle it.
 
 ## Key decisions (durable)
 
@@ -129,6 +132,13 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
   `Edition_Record_Page` («Página de Edición»); app and pages on desktop AND phone; tab
   deletion via destructive manifest in git at `manifest/008-remove-list-tabs/`; `Cover__c`
   IMAGE() alt text «Portada». No Apex in this branch.
+- FlexiPages (branch 008 re-plan): a new page has NO `<mode>` in its regions (`Replace`
+  needs a parent template). Dynamic Forms visibility rules reject lookup fields as
+  `leftValue` (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values —
+  owner accepted that visibility does not react to unsaved edits.
+- Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
+  blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
+  commit, then `git stash pop`.
 
 ## Next steps
 
