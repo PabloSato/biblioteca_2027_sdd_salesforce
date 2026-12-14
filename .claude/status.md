@@ -1,21 +1,21 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
-Branch: feat/app-navigation
-Journal: .claude/journal/008-feat-app-navigation/
+Branch: feat/sample-data
+Journal: .claude/journal/010-feat-sample-data/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 008 `feat/app-navigation` COMPLETE: tasks 01–05 done (app `Library` «Biblioteca» with
-12 tabs; `Book_Record_Page` and `Edition_Record_Page` default on desktop and phone;
-`Edition__c.Cover__c` «Portada»; task 05 found nothing to document in `docs/behaviour/`).
-Next: the owner pushes and opens the PR; no further work on this branch.
+Spec approved, Phase 2 (plan) next. Branch 010 `feat/sample-data`: sample data for
+`sf data import tree` in `data/sample/` plus one script (`load` / `clean`) that saves loaded
+Ids to a git-ignored file and deletes only those Ids. Numbered 010 because folder 009
+(`feat/library-manager-access`) exists empty with no commits.
 
 ## Key decisions (durable)
 
@@ -27,7 +27,7 @@ Next: the owner pushes and opens the PR; no further work on this branch.
 - Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
   (also written into `.claude/agents/sf-admin.md`).
 - Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
-  owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
+  owner approval; sample data goes to `data/sample/`, never mixed — owner decision.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
   `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
 - User-facing messages are custom, in Spanish, non-technical — owner rule.
@@ -142,7 +142,8 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Branch 008 is complete: the owner pushes and opens the PR. New work starts with `/definir`.
+- Phase 2: read `010-spec.md` and write `010-plan.md` + `tasks/` (owner `/clear` first).
+- Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.
