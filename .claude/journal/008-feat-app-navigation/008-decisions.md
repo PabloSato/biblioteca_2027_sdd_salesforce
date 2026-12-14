@@ -81,3 +81,23 @@ Branch: feat/app-navigation
   tal como se re-planificaron; sin cambios de estructura respecto a la tarea.
 - Sin `On review` (decisión del propietario para la rama 008): la tarea se cierra con la
   aprobación del Gate B.
+
+### Cierre — tarea 04 edition-cover-page (2026-12-14)
+
+- sf-admin creó `Edition__c.Cover__c` («Portada», fórmula de texto con `IMAGE()`, texto
+  alternativo «Portada», 200 × 130) y su permiso de solo lectura en `LibraryManager`, justo
+  después de `Edition__c.Cover_URL__c`. Coincide con el encargo elemento a elemento; la
+  fórmula va escapada como el fichero modelo (no en CDATA), según el encargo.
+- `Edition_Record_Page` («Página de Edición») escrita a mano y página por defecto de
+  `Edition__c` en escritorio (`Large`) y móvil (`Small`) con dos `actionOverrides` `View`.
+  `Edition__c-Edition Layout` sin cambios.
+- Gates en verde: lint sin Critical ni High; dry-run `0Affj00000doPRNCA2` con 393/393 tests y
+  cobertura ≥ 90 % por clase. Despliegue `0Affj00000do9w7CAA`, 187/187.
+- Verificado por recuperación al scratchpad: página idéntica a la local, sin propiedades
+  añadidas; objeto con los dos `View` → `Edition_Record_Page`; permiso lectura sí, edición no.
+- El campo recuperado no trae `<formulaTreatBlanksAs>BlankAsBlank`: la plataforma no lo
+  devuelve cuando es el valor por defecto. El fichero local lo conserva; aceptado por el
+  propietario en el Gate B.
+- La sección sin `label` (sin título) y la plantilla `flexipage:recordHomeTemplateDesktop` en
+  `Small` se aceptaron sin error.
+- Sin `On review` (decisión del propietario para la rama 008): cierre con el Gate B.

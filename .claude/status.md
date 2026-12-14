@@ -6,15 +6,16 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task: .claude/journal/008-feat-app-navigation/tasks/04-edition-cover-page.md
+Current task: .claude/journal/008-feat-app-navigation/tasks/05-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3: tasks 01 `remove-list-tabs`, 02 `library-app` and 03 `book-record-page` done
-(app `Library` «Biblioteca» with 12 tabs; `Book_Record_Page` deployed and default for
-`Book__c` on desktop and phone, verified by retrieve). Next: task 04 `edition-cover-page`.
+Phase 3: tasks 01 `remove-list-tabs`, 02 `library-app`, 03 `book-record-page` and 04
+`edition-cover-page` done (app `Library` «Biblioteca» with 12 tabs; `Book_Record_Page` and
+`Edition_Record_Page` deployed and default on desktop and phone; `Edition__c.Cover__c`
+«Portada» deployed; all verified by retrieve). Next: task 05 `documentation` (last).
 
 ## Key decisions (durable)
 
@@ -133,6 +134,8 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
   needs a parent template). Dynamic Forms visibility rules reject lookup fields as
   `leftValue` (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values —
   owner accepted that visibility does not react to unsaved edits.
+- A retrieved formula field omits `<formulaTreatBlanksAs>BlankAsBlank` (platform default):
+  not a deploy defect; keep it in the local file — task 04, branch 008.
 - Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
   blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
   commit, then `git stash pop`.
