@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task: .claude/journal/008-feat-app-navigation/tasks/02-library-app.md
+Current task: .claude/journal/008-feat-app-navigation/tasks/03-book-record-page.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3: task 01 `remove-list-tabs` done (six list-internal tabs removed from `force-app/`,
-`LibraryManager` and the org). Next: task 02 `library-app`.
+Phase 3: tasks 01 `remove-list-tabs` and 02 `library-app` done (app `Library` «Biblioteca»
+with 12 tabs, visible via `LibraryManager`, deployed and verified). Next: task 03
+`book-record-page`.
 
 ## Key decisions (durable)
 

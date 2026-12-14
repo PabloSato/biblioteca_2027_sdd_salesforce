@@ -24,3 +24,20 @@ Branch: feat/app-navigation
   Los cinco tabs `devedapp__` de la org no son nuestros y se ignoran.
 - `docs/command-sheet.md` (modificado) y `docs/storage.md` (nuevo) ya estaban pendientes
   antes de la tarea; por indicación del propietario se incluyen en el commit de esta tarea.
+
+### Tarea 02 — library-app (2026-12-14)
+
+- Se crea la app Lightning `Library` («Biblioteca») escrita a mano en
+  `force-app/main/default/applications/Library.app-meta.xml` (no hay generador `sf` no
+  interactivo para apps). Navegación estándar, 12 pestañas en el orden del spec, sin
+  Home, sin logo, sin color propio y sin utility bar; escritorio y móvil.
+- `isNavAutoTempTabsDisabled` y `isNavTabPersistenceDisabled` quedan en `false` (valor por
+  defecto de la plataforma): el spec no los decide y se presentaron al propietario con el
+  plan. `isNavPersonalizationDisabled` es `true`.
+- `LibraryManager` gana `applicationVisibilities` de `Library` con `visible` true; no se
+  toca ningún perfil. El usuario del propietario ya tenía `LibraryManager`: no hizo falta
+  `sf org assign permset`.
+- Al recuperar la app, la plataforma añade `isOmniPinnedViewEnabled` en `false` (valor por
+  defecto, sin logo, color ni utility bar). No se copia al proyecto.
+- Verificado en la org con retrieve al scratchpad: la app y el permission set coinciden con
+  lo esperado. Despliegue `Succeeded` (184/184); lint y tests verdes (393/393).
