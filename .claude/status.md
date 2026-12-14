@@ -4,27 +4,18 @@ Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
-Branch: feat/book-list
-Journal: .claude/journal/007-feat-book-list/
+Branch: feat/app-navigation
+Journal: .claude/journal/008-feat-app-navigation/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (8 tasks). Tasks 01–05 done (05: `BookHandler.blockDeleteInLists` called from
-`BookTrigger` before delete; deployed). Tasks 01–04: `Book_List__c` «Lista», `Book_List_Phase__c`
-«Fase» (with `BookListPhaseTrigger` and the shared
-`BookListNumbering.enforceUniquePositiveInteger`), `Book_List_Lane__c` «Carril»,
-`Book_List_Thread__c` «Hilo» (name unique per list via `LocationHandler`) and
-`Book_List_Item__c` «Libro de la lista» (`BookListItemTrigger`, `BookListItemHandler`; phase
-and lane delete blocks), tabs, layouts, access; deployed. Task 06 done: `Book_List_Thread_Item__c`
-«Libro del hilo» (`BookListThreadItemTrigger`, `BookListThreadItemHandler`), tab, layouts,
-access; deployed. Task 07 done: `Book_List_Item_Link__c` «Diálogo» (`BookListItemLinkTrigger`,
-`BookListItemLinkHandler`; `BookListItemHandler.blockDeleteWithLinks` called from
-`BookListItemTrigger` before delete), tab, layouts, access; deployed. Task 08 done:
-`docs/behaviour/` for the seven list objects and `Book__c.md` updated. Branch complete: the
-owner pushes and opens the PR.
+Branch 008 `feat/app-navigation` COMPLETE: tasks 01–05 done (app `Library` «Biblioteca» with
+12 tabs; `Book_Record_Page` and `Edition_Record_Page` default on desktop and phone;
+`Edition__c.Cover__c` «Portada»; task 05 found nothing to document in `docs/behaviour/`).
+Next: the owner pushes and opens the PR; no further work on this branch.
 
 ## Key decisions (durable)
 
@@ -34,7 +25,7 @@ owner pushes and opens the PR.
 - Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,
   `ReadingStatus`) — so future `Book__c` / `Edition__c` fields reuse them.
 - Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
-  (also written into `.claude/agents/sf-admin.md` in this branch).
+  (also written into `.claude/agents/sf-admin.md`).
 - Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
   owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
@@ -113,7 +104,6 @@ owner pushes and opens the PR.
   commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
 - Branch 006 (`feat/copy`) complete: `Copy__c` exists; `EditionTrigger` and `ShelfTrigger`
   have `before delete` (copies block). Its no-`On review` exception was for branch 006 only.
-
 - Branch 007 (owner, Phase 2): approved Apex names — triggers `BookListTrigger`,
   `BookListPhaseTrigger`, `BookListLaneTrigger`, `BookListThreadTrigger`,
   `BookListItemTrigger`, `BookListThreadItemTrigger`, `BookListItemLinkTrigger`; classes
@@ -131,16 +121,28 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 - Branch 007: in-list lookups (item → phase/lane, diálogo → items) are SetNull + app delete
   blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
   (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
-
 - Layout related lists on a junction (re-plan 2026-12-14): on the related list of the
   SECONDARY master, the primary master-detail is not a valid column (`Invalid field`); write
   the primary master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If
   a column is rejected, the owner sets it by clicks and we retrieve to learn its name.
+- Branch 008 (owner): no `On review` in this branch — verification is deploy + gates only.
+- Branch 008 (owner, Phase 2): record pages `Book_Record_Page` («Página de Libro») and
+  `Edition_Record_Page` («Página de Edición»); app and pages on desktop AND phone; tab
+  deletion via destructive manifest in git at `manifest/008-remove-list-tabs/`; `Cover__c`
+  IMAGE() alt text «Portada». No Apex in this branch.
+- FlexiPages (branch 008 re-plan): a new page has NO `<mode>` in its regions (`Replace`
+  needs a parent template). Dynamic Forms visibility rules reject lookup fields as
+  `leftValue` (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values —
+  owner accepted that visibility does not react to unsaved edits.
+- A retrieved formula field omits `<formulaTreatBlanksAs>BlankAsBlank` (platform default):
+  not a deploy defect; keep it in the local file — task 04, branch 008.
+- Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
+  blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
+  commit, then `git stash pop`.
 
 ## Next steps
 
-- `feat/book-list` is complete (8/8 tasks). Owner: push and open the PR.
+- Branch 008 is complete: the owner pushes and opens the PR. New work starts with `/definir`.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.
-- Later (owner): Lightning record pages with conditional fields for all objects.

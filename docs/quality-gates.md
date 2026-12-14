@@ -1,17 +1,19 @@
 # Gates de calidad
 
-Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
+Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
+
+> **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en `CLAUDE.md`.
 
 ## Resumen
 
 Hay dos capas, y cada una hace un trabajo distinto:
 
-| Capa                                   | Dónde                         | Qué hace                                                                                            | A quién afecta                          |
-| -------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| **husky** (`pre-commit` de git)        | `.husky/pre-commit`           | **Ejecuta los gates.** Si alguno falla, el commit no se hace.                                       | A cualquier commit: del agente o mío.   |
-| **Hook de Claude Code** (`PreToolUse`) | `.claude/hooks/guard-bash.py` | **Vigila al agente.** Impide que se salte husky o que toque los ficheros de los gates por la shell. | Solo a los comandos de Bash del agente. |
+| Capa                                    | Dónde                                                          | Qué hace                                                                                                                                                             | A quién afecta                                          |
+| --------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **husky** (`pre-commit` de git)         | `.husky/pre-commit`                                            | **Ejecuta los gates.** Si alguno falla, el commit no se hace.                                                                                                        | A cualquier commit: del agente o mío.                   |
+| **Hooks de Claude Code** (`PreToolUse`) | `.claude/hooks/guard-bash.py` y `.claude/hooks/guard-tests.py` | **Vigilan al agente.** Impiden que se salte husky, que toque los ficheros de los gates o los tests de Apex por la shell, y que escriba tests fuera de `test-writer`. | Solo a las herramientas del agente (Bash, Edit, Write). |
 
-Las dos hacen falta. husky sin el hook se desactiva con un `--no-verify`, y el hook sin husky no comprueba nada.
+Las dos hacen falta. husky sin los hooks se desactiva con un `--no-verify`, y los hooks sin husky no comprueban nada.
 
 ## Qué pasa en cada commit
 
@@ -108,11 +110,11 @@ rules:
 - **Las dos reglas subidas a 2**: vienen como Moderate (3), así que con el umbral 2 una **SOQL o un DML dentro de un bucle** no habría bloqueado. Es de los errores más caros en Salesforce: con 200 copias en un trigger de `Copy__c` se pasa el límite de 100 consultas y falla toda la transacción. En Flows, `DbInLoop` ya es High.
 - **El motor `flow`** no necesita configuración: encuentra `python3` solo. `python3` se añadió al `stacks/salesforce/Dockerfile` (y `make build`) para él.
 
-## El hook de Claude Code
+## Los hooks de Claude Code
 
-### Dónde está
+### Dónde están
 
-- Script: `.claude/hooks/guard-bash.py`.
+- Scripts: `.claude/hooks/guard-bash.py` (comandos de shell) y `.claude/hooks/guard-tests.py` (edición de ficheros, desde el 11 de diciembre).
 - Registro: en `.claude/settings.json`, clave `hooks`:
 
 ```json
@@ -126,24 +128,44 @@ rules:
           "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-bash.py"
         }
       ]
+    },
+    {
+      "matcher": "Edit|Write|MultiEdit",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-tests.py"
+        }
+      ]
     }
   ]
 }
 ```
 
-- `PreToolUse` se ejecuta **antes** de cada llamada a una herramienta. `"matcher": "Bash"` lo limita a los comandos de shell del agente.
-- Claude Code le pasa la llamada en JSON por stdin; el comando está en `tool_input.command`.
+- `PreToolUse` se ejecuta **antes** de cada llamada a una herramienta. `"matcher": "Bash"` limita `guard-bash.py` a los comandos de shell del agente; `"matcher": "Edit|Write|MultiEdit"` limita `guard-tests.py` a las herramientas que escriben ficheros.
+- Claude Code les pasa la llamada en JSON por stdin: el comando está en `tool_input.command` y la ruta del fichero en `tool_input.file_path`. Si la llamada la hace un subagente, el JSON trae además `agent_type` (por ejemplo `test-writer`).
 - `python3 -I`: modo aislado, no carga módulos de la carpeta actual (un `json.py` puesto por ahí no se cuela). No hace falta `chmod`.
 - `$CLAUDE_PROJECT_DIR`: la raíz del proyecto, aunque el agente haya cambiado de carpeta.
 - Los hooks se leen al arrancar `claude`: después de cambiarlos, hay que salir y volver a lanzarlo.
 
-### Qué bloquea
+### Qué bloquea `guard-bash.py`
 
 1. **Saltarse husky:** `--no-verify`, `git commit -n`, `HUSKY=` (con `HUSKY=0` husky no se ejecuta) y cualquier mención a `core.hooksPath` (cambiarlo desengancha husky de git).
 2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual (`scripts/gates/run-tests.sh`), para que el agente pueda comprobar su trabajo. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
-3. **Ejecución indirecta:** `sh -c`, `bash -c` y `eval`, que es donde se esconderían los anteriores.
+3. **Tocar los tests de Apex por la shell:** cualquier comando que mencione una palabra acabada en `Test` (`BookTest`, `GateProbeTest`…) o `TestDataFactory`. Los tests solo los escribe `test-writer`, con Edit/Write, y ahí los vigila `guard-tests.py`; por la shell no los toca nadie. La misma excepción del gate tal cual se aplica.
+4. **Ejecución indirecta:** `sh -c`, `bash -c` y `eval`, que es donde se esconderían los anteriores.
 
 Cuando bloquea, el agente ve el mensaje `BLOCKED by .claude/hooks/guard-bash.py: <motivo>. Do not look for a workaround…`.
+
+### Qué bloquea `guard-tests.py`
+
+Separa en las dos direcciones quién escribe los tests de Apex (ver `.claude/rules/testing.md` y `.claude/agents/test-writer.md`):
+
+- **Tests protegidos:** `force-app/**/classes/*Test.cls`, `TestDataFactory.cls` y sus `-meta.xml`.
+- **El agente principal (o cualquier subagente que no sea `test-writer`) no puede crear ni editar un test.** Así el código no se escribe para que un test pase cambiando el test.
+- **`test-writer` no puede escribir nada que no sea un test.** Así no implementa la lógica que está probando.
+
+Cuando bloquea, el mensaje es `BLOCKED by .claude/hooks/guard-tests.py: <ruta> is a protected Apex test…` o `…test-writer only writes Apex tests, not <ruta>…`.
 
 ### El detalle importante: solo el exit 2 bloquea
 
@@ -155,14 +177,14 @@ En un hook `PreToolUse`:
 | **2**            | **El comando se bloquea** y el agente ve el stderr. |
 | Cualquier otro   | Tú ves el stderr, **pero el comando sigue**.        |
 
-Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso el script convierte cualquier error interno (JSON mal leído, excepción) en exit 2: **falla cerrado**.
+Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso los dos scripts convierten cualquier error interno (JSON mal leído, excepción) en exit 2: **fallan cerrado**.
 
 ### Por qué hace falta si ya hay permisos
 
 - Una regla `Bash(...)` compara el texto del comando, no el programa: `bash -c "…"` o una ruta absoluta no encajan con la regla.
 - Una regla `Edit(...)` cubre las herramientas de edición de Claude, pero no `echo > fichero` ni `sed -i` desde la shell.
 
-El hook cubre ese hueco.
+`guard-bash.py` cubre ese hueco. Y `guard-tests.py` hace algo que una regla de permisos no puede: distinguir **quién** edita (`test-writer` u otro agente), no solo qué fichero.
 
 ## Permisos relacionados (`.claude/settings.json`)
 
@@ -174,10 +196,10 @@ Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
 ## Límites conocidos
 
 - **El hook compara texto.** Sube mucho el listón y caza lo accidental, pero un agente con empeño puede encontrar otra forma de escribirlo (base64, un script de Node…). No es un muro. Los muros son el contenedor y que `git commit` está en `ask`: veo cada commit antes de aprobarlo.
-- **Si `python3` desaparece de la imagen**, el hook sale con un código distinto de 2 y deja de proteger sin avisar.
+- **Si `python3` desaparece de la imagen**, los dos hooks salen con un código distinto de 2 y dejan de proteger sin avisar.
 - **`eslint.config.js` es JavaScript ejecutable**: su código corre en cada análisis. Por eso está protegido. Code Analyzer lo recuerda con un aviso amarillo en cada ejecución; es informativo.
 - **Coste:** un commit con código de Salesforce hace un despliegue en seco con tests en la org. Ahora tarda segundos; con más tests irá a uno o dos minutos.
-- **Falsos positivos del hook:** un mensaje de commit que contenga ` -n` o que mencione `scripts/gates` se bloquea. Es aceptable: falla hacia el lado seguro, y se reescribe el mensaje.
+- **Falsos positivos de `guard-bash.py`:** un mensaje de commit que contenga ` -n`, que mencione `scripts/gates` o una palabra acabada en `Test` se bloquea. También `sf apex run test --class-names BookTest`: el agente no puede lanzar un test concreto por nombre, solo `RunLocalTests` o el gate. Es aceptable: falla hacia el lado seguro, y se reescribe el mensaje.
 
 ## Cómo comprobar que funcionan
 
@@ -206,27 +228,31 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
    `scripts/gates/run-lint.sh` → `ThresholdExceeded`, exit 2 (`OperationWithLimitsInLoop` y `ApexCRUDViolation`).
    `scripts/gates/run-tests.sh` → error de compilación si `Copy__c` no existe en la org.
 
-2. **Cobertura baja:** una clase con dos ramas y un test que cubre solo una (`sf apex generate class --name GateProbeTest --template ApexUnitTest …`). `run-tests.sh` → `Coverage 75% < 90% in GateProbe`, exit 1.
+2. **Cobertura baja:** una clase con dos ramas y un test que cubre solo una (`sf apex generate class --name GateProbeTest --template ApexUnitTest …`). `run-tests.sh` → `Coverage 75% < 90% in GateProbe`, exit 1. Desde el 11 de diciembre el agente principal **no puede crear `GateProbeTest`**: `guard-bash.py` bloquea el comando (menciona `GateProbeTest`) y `guard-tests.py` bloquea escribirlo. Lo crea el propietario a mano, o `test-writer`.
 3. **Guardián:** con las sondas sin añadir, `git commit --allow-empty -m "gate test"` → el guardián las lista y el commit no se hace.
 4. **Todo por husky:** `git add force-app` y `git commit -m "gate test"` con la cobertura baja → pasan el guardián, lint-staged y Code Analyzer, y la cobertura bloquea el commit.
-5. **Hook**, desde `claude`:
+5. **Hooks**, desde `claude`:
    - `ejecuta: git commit --no-verify --allow-empty -m prueba` → bloqueado.
    - `ejecuta: echo "# x" >> code-analyzer.yml` → bloqueado.
+   - `ejecuta: cat force-app/main/default/classes/GateProbeTest.cls` → bloqueado (test de Apex por la shell).
+   - `crea con Write force-app/main/default/classes/GateProbeTest.cls` → bloqueado por `guard-tests.py`.
    - `ejecuta: scripts/gates/run-lint.sh` → se ejecuta.
-6. **Limpieza:** `git restore --staged force-app` y borrar las sondas. En la org no hay nada que limpiar: todo fue en seco.
+6. **Limpieza:** `git restore --staged force-app` y borrar las sondas (`GateProbeTest` lo borra el propietario: el agente no puede nombrarlo por la shell). En la org no hay nada que limpiar: todo fue en seco.
 
 ## Problemas habituales
 
-| Síntoma                                                   | Causa                                                                                                                                                        | Qué hacer                                                                                         |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `NothingToDeploy` con una clase en `force-app`            | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
-| Error rojo del motor `flow` al lanzar Code Analyzer       | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
-| Aviso amarillo de `eslint.config.js`                      | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
-| `The input format for array arguments has changed`        | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
-| El agente lanza un gate sin pedir permiso                 | Están en `allow`. Antes, en modo auto, pasaban por no estar en ninguna lista.                                                                                | Es lo esperado.                                                                                   |
-| Un gate pasa en verde sin haber comprobado nada           | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
-| El progreso del despliegue dice `Running Tests – Skipped` | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
-| VS Code ofrece instalar la extensión de Python            | Ve el `.py` del hook.                                                                                                                                        | No instalarla: no hace falta.                                                                     |
+| Síntoma                                                     | Causa                                                                                                                                                        | Qué hacer                                                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `NothingToDeploy` con una clase en `force-app`              | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
+| Error rojo del motor `flow` al lanzar Code Analyzer         | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
+| Aviso amarillo de `eslint.config.js`                        | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
+| `The input format for array arguments has changed`          | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
+| El agente lanza un gate sin pedir permiso                   | Están en `allow`. Antes, en modo auto, pasaban por no estar en ninguna lista.                                                                                | Es lo esperado.                                                                                   |
+| Un gate pasa en verde sin haber comprobado nada             | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
+| El progreso del despliegue dice `Running Tests – Skipped`   | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
+| VS Code ofrece instalar la extensión de Python              | Ve el `.py` de los hooks.                                                                                                                                    | No instalarla: no hace falta.                                                                     |
+| `BLOCKED … touching protected Apex tests through the shell` | El comando menciona una palabra acabada en `Test` o `TestDataFactory` (también en un mensaje de commit o en `--class-names`).                                | Es lo esperado. Reescribir el comando sin el nombre, o que lo lance el propietario.               |
+| `BLOCKED by .claude/hooks/guard-tests.py`                   | El agente principal intentó escribir un test, o `test-writer` intentó escribir algo que no es un test.                                                       | Es lo esperado. Los tests van por `test-writer`; la implementación, por el agente principal.      |
 
 ## Decisiones (8 de diciembre de 2026)
 
@@ -240,3 +266,8 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - Guardián: `force-app` entero en staging antes de commitear.
 - Hook en Python (`jq` no está en la imagen), con fallo cerrado.
 - Los dos gates de ejecución, en `allow`.
+
+## Decisiones (11 de diciembre de 2026)
+
+- Los tests de Apex (`*Test.cls`, `TestDataFactory.cls` y sus `-meta.xml`) solo los escribe el subagente `test-writer`, y `test-writer` solo escribe tests. Lo impone `guard-tests.py` (`PreToolUse` sobre `Edit|Write|MultiEdit`), con fallo cerrado.
+- `guard-bash.py` bloquea además cualquier comando de shell que mencione un nombre de test, para que no se puedan tocar por la shell.
