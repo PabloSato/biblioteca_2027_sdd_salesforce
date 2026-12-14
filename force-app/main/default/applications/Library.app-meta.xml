@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Gestión de la biblioteca personal</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>true</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <label>Biblioteca</label>
+    <navType>Standard</navType>
+    <tabs>Book__c</tabs>
+    <tabs>Author__c</tabs>
+    <tabs>Edition__c</tabs>
+    <tabs>Copy__c</tabs>
+    <tabs>Saga__c</tabs>
+    <tabs>Universe__c</tabs>
+    <tabs>Collection__c</tabs>
+    <tabs>Book_List__c</tabs>
+    <tabs>House__c</tabs>
+    <tabs>Room__c</tabs>
+    <tabs>Bookcase__c</tabs>
+    <tabs>Shelf__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

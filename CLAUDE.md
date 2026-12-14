@@ -204,6 +204,7 @@ Do not say something is done without pasting the output of checks 1–3.
 - Every commit runs `.husky/pre-commit`: `force-app` fully staged, Prettier/ESLint/Jest on staged files, `run-lint.sh` and `run-tests.sh`. If one fails, there is no commit.
 - **Never bypass the gates** (`--no-verify`, `HUSKY=0`, `core.hooksPath`) and never try to edit them. If a gate or a hook blocks you, report it to me; do not work around it.
 - Stage everything under `force-app/` before asking to commit: the gates test the files on disk.
+- **`docs/quality-gates.md` must always describe the gates as they are.** Any change to the gate flow — `.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, the `hooks` or gate permissions in `.claude/settings.json`, or `lint-staged` in `package.json` — updates that document in the same commit, including its `Decisiones` section (append a new dated section; never rewrite past ones). If you notice the document no longer matches the files, say so.
 
 ## Commands
 
