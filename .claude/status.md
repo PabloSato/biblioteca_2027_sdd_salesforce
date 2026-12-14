@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task: .claude/journal/008-feat-app-navigation/tasks/01-remove-list-tabs.md
+Current task: .claude/journal/008-feat-app-navigation/tasks/02-library-app.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved by the owner (2026-12-14) — Phase 3: task 01 `remove-list-tabs` (delete the
-six list-internal tabs from `force-app/`, `LibraryManager` and the org).
+Phase 3: task 01 `remove-list-tabs` done (six list-internal tabs removed from `force-app/`,
+`LibraryManager` and the org). Next: task 02 `library-app`.
 
 ## Key decisions (durable)
 

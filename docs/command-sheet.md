@@ -45,6 +45,7 @@ Comandos usados en el proyecto, por dónde se ejecutan. Se amplía al cerrar cad
 | `SFDX_DISABLE_DNS_CHECK=true <comando sf>`                                     | Salta la comprobación DNS de `sf`, que falla en la red aislada. Ya no hace falta: está fijada en el Dockerfile desde 0.1          | 0.1   |
 | `sf project retrieve start --metadata <Tipo>:<Nombre> --target-org biblioteca` | Bajar de la org un componente concreto (p. ej. StandardValueSet:LeadSource)                                                       | 0.2   |
 | `sf project deploy start --source-dir force-app --target-org biblioteca`       | Subir a la org todo force-app. En la Developer Edition siempre hay que decir qué se sube                                          | 0.2   |
+| `sf org list limits --target-org biblioteca`                                   | Límites de la org; las filas `DataStorageMB` y `FileStorageMB` dicen cuánto almacenamiento queda (Max / Remaining, en MB enteros) | 1.2   |
 
 ### Datos
 
@@ -58,7 +59,7 @@ Comandos usados en el proyecto, por dónde se ejecutan. Se amplía al cerrar cad
 | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----- |
 | `sf apex generate class --name <Nombre> --output-dir force-app/main/default/classes`                             | Crear una clase de Apex con su `-meta.xml`. Sin él, la clase no se despliega | 0.6   |
 | `sf apex generate class --name <Nombre>Test --template ApexUnitTest --output-dir force-app/main/default/classes` | Crear una clase de test de Apex                                              | 0.6   |
-| `sf static-resource generate --name <Nombre> --type <mime> --output-dir force-app/main/default/staticresources`  | Crear un static resource con su `-meta.xml` (comando deprecado, aún válido)  | 005   |
+| `sf static-resource generate --name <Nombre> --type <mime> --output-dir force-app/main/default/staticresources`  | Crear un static resource con su `-meta.xml` (comando deprecado, aún válido)  | 1.7   |
 
 ### Gates y calidad
 

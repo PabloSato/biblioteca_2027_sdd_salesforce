@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — remove-list-tabs → tasks/01-remove-list-tabs.md
+- [x] 01 — remove-list-tabs → tasks/01-remove-list-tabs.md
 - [ ] 02 — library-app → tasks/02-library-app.md <!-- depends on: 01 -->
 - [ ] 03 — book-record-page → tasks/03-book-record-page.md
 - [ ] 04 — edition-cover-page → tasks/04-edition-cover-page.md
