@@ -6,16 +6,17 @@ Status: In progress
 Date: 2026-12-14
 Branch: feat/sample-data
 Journal: .claude/journal/010-feat-sample-data/
-Current task:
+Current task: .claude/journal/010-feat-sample-data/tasks/01-sample-data-load-clean.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next. Branch 010 `feat/sample-data`: sample data for
-`sf data import tree` in `data/sample/` plus one script (`load` / `clean`) that saves loaded
-Ids to a git-ignored file and deletes only those Ids. Numbered 010 because folder 009
-(`feat/library-manager-access`) exists empty with no commits.
+Plan approved, Phase 3 next: task 01 (sample data + `scripts/sample-data.js` `load`/`clean`
+
+- full cycle against `biblioteca`), then 02 (documentation: nothing to document). Branch 010
+  is numbered 010 because folder 009 (`feat/library-manager-access`) exists empty with no
+  commits.
 
 ## Key decisions (durable)
 
@@ -139,10 +140,16 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 - Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
   blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
   commit, then `git stash pop`.
+- Branch 010 (owner, Phase 2): names `scripts/sample-data.js` (`load` / `clean`),
+  `data/sample/sample-plan.json`, `data/sample/<ObjectApiName>.json`, Ids file
+  `data/sample/loaded-ids.json` (git-ignored), blocker test book «Bloqueo de prueba».
+- `sf data import tree --plan` loses the Ids already created when a later file fails
+  (plugin-data 5.1.32): the script imports one object per `--files` call and resolves the
+  `@Ref` itself — owner-approved.
 
 ## Next steps
 
-- Phase 2: read `010-spec.md` and write `010-plan.md` + `tasks/` (owner `/clear` first).
+- Phase 3: execute task 01 (owner `/clear` first).
 - Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
