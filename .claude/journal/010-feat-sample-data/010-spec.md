@@ -9,6 +9,9 @@ y conocidos, que cubre todos los objetos de la app, para navegarla sin meter dat
 puede quitarlo después sin tocar jamás un registro que no haya cargado ese juego de datos
 (sus libros reales y el autor semilla «VV.AA.» conviven en la misma org).
 
+Ampliación (owner, 2026-12-14, rama reabierta): desde la pestaña de cada objeto, el owner
+puede ver todos los registros de ese objeto, no solo los vistos recientemente.
+
 ## In scope
 
 - Ficheros de datos de ejemplo para `sf data import tree` (JSON + fichero de plan) en una
@@ -18,10 +21,16 @@ puede quitarlo después sin tocar jamás un registro que no haya cargado ese jue
 - Una forma de cargarlos que guarda los Ids de lo cargado en un fichero que no va a git.
 - Una forma de borrarlos que borra solo esos Ids.
 - Comprobación de carga → borrado → recarga contra `biblioteca`, con recuentos por objeto.
+- (Ampliación) Una list view «Todos los registros» en cada uno de los 12 objetos con
+  pestaña, como metadata en `force-app/`.
 
 ## Out of scope
 
-- Cualquier cambio en `force-app/` (objetos, campos, validaciones, triggers, permisos).
+- Cualquier cambio en `force-app/` (objetos, campos, validaciones, triggers, permisos)
+  distinto de las list views de la ampliación.
+- List views en objetos sin pestaña (`Book_Author__c`, `Book_Edition__c` y los hijos de
+  `Book_List__c`).
+- Otras list views con filtros, y cambios en «Recently Viewed».
 - El autor «VV.AA.» y el fichero de datos semilla: ni se usan, ni se modifican, ni se borran.
 - `Skill_Probe__c`: no recibe datos de ejemplo.
 - Pruebas manuales en la org (en el navegador).
@@ -140,6 +149,29 @@ Total: 41 registros.
 - El fichero de Ids vive en `data/sample/`, junto a los JSON, y está en `.gitignore`
   (owner).
 
+### List views «Todos los registros» (ampliación)
+
+- Objetos: los 12 con pestaña: `Author__c`, `Book__c`, `Book_List__c`, `Bookcase__c`,
+  `Collection__c`, `Copy__c`, `Edition__c`, `House__c`, `Room__c`, `Saga__c`, `Shelf__c`,
+  `Universe__c`.
+- En cada uno, una list view con API name `All` y etiqueta «Todos los registros» (owner).
+- Sin filtros: muestra todos los registros del objeto (owner).
+- Visible para todos los usuarios de la org; la org tiene un solo usuario, el owner (owner).
+- En el selector de vistas de la pestaña aparece junto a «Recently Viewed».
+- Columnas, en este orden (owner):
+  - `House__c`, `Universe__c`, `Collection__c`: nombre.
+  - `Room__c`: nombre, `House__c`.
+  - `Bookcase__c`: nombre, `Room__c`.
+  - `Shelf__c`: nombre, `Bookcase__c`.
+  - `Author__c`: nombre, `Alias__c`.
+  - `Saga__c`: nombre, `Universe__c`.
+  - `Book__c`: nombre, `Saga__c`, `Saga_Number__c`, `Effective_Universe__c`,
+    `Reading_Status__c`.
+  - `Edition__c`: nombre, `Edition_Type__c`, `Collection__c`, `Pages__c`, `ISBN__c`.
+  - `Copy__c`: número (autonumérico), `Edition__c`, `Shelf__c`.
+  - `Book_List__c`: nombre, `Version__c`.
+- Orden de las filas: por nombre (en `Copy__c`, por número), ascendente (owner).
+
 ## Constraints
 
 - `jq` no está en el contenedor: para leer JSON, Node o Python (owner).
@@ -204,6 +236,12 @@ deben respetar:
 - Con los datos ya cargados, un segundo `load` no escribe nada en la org y dice que ya están
   cargados (los recuentos no cambian).
 - El fichero de Ids no aparece en `git status` (está ignorado).
+- (Ampliación) Las 12 list views `All` despliegan en `biblioteca` sin errores y los gates
+  pasan.
+- (Ampliación) Verificación del owner en el navegador (`On review`): en la pestaña de cada
+  uno de los 12 objetos, la vista «Todos los registros» aparece en el selector y muestra
+  todos los registros de ejemplo de ese objeto, con las columnas y el orden de la spec. Solo
+  la confirmación del owner cierra la tarea (owner).
 
 ## Open questions
 

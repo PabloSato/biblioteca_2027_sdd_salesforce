@@ -1,6 +1,6 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
@@ -12,7 +12,11 @@ Current task:
 
 ## Current focus
 
-Branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
+Branch 010 REOPENED (owner, 2026-12-14): extension spec approved — list view `All`
+(«Todos los registros», no filters, columns per spec) on the 12 objects with a tab, owner
+verification in the browser (`On review`). Spec approved, Phase 2 (plan) next: append the
+new tasks (list views + documentation) after tasks 01–02 in `010-plan.md`.
+Previous state: branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
 02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
 pushes and opens the PR. Branch 010 is numbered 010 because folder 009
 (`feat/library-manager-access`) exists empty with no commits.
@@ -148,7 +152,8 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Branch complete: owner pushes and opens the PR (reference branch is `develop`, not `main`).
+- Phase 2 for the extension (list views `All`). When the branch is complete again, the
+  owner pushes and opens the PR (reference branch is `develop`, not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
 - Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.
