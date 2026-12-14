@@ -1,6 +1,6 @@
 # Plan — 008 feat/app-navigation
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -14,7 +14,7 @@ Status: In progress
 - [x] 02 — library-app → tasks/02-library-app.md <!-- depends on: 01 -->
 - [x] 03 — book-record-page → tasks/03-book-record-page.md
 - [x] 04 — edition-cover-page → tasks/04-edition-cover-page.md
-- [ ] 05 — documentation → tasks/05-documentation.md <!-- always last; always present -->
+- [x] 05 — documentation → tasks/05-documentation.md <!-- always last; always present -->
 
 ## Notes
 

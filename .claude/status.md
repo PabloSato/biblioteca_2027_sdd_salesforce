@@ -1,21 +1,21 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-14
 Branch: feat/app-navigation
 Journal: .claude/journal/008-feat-app-navigation/
-Current task: .claude/journal/008-feat-app-navigation/tasks/05-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Phase 3: tasks 01 `remove-list-tabs`, 02 `library-app`, 03 `book-record-page` and 04
-`edition-cover-page` done (app `Library` «Biblioteca» with 12 tabs; `Book_Record_Page` and
-`Edition_Record_Page` deployed and default on desktop and phone; `Edition__c.Cover__c`
-«Portada» deployed; all verified by retrieve). Next: task 05 `documentation` (last).
+Branch 008 `feat/app-navigation` COMPLETE: tasks 01–05 done (app `Library` «Biblioteca» with
+12 tabs; `Book_Record_Page` and `Edition_Record_Page` default on desktop and phone;
+`Edition__c.Cover__c` «Portada»; task 05 found nothing to document in `docs/behaviour/`).
+Next: the owner pushes and opens the PR; no further work on this branch.
 
 ## Key decisions (durable)
 
@@ -142,7 +142,7 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3: tasks 01 → 05 in order (`tasks/0N-*.md`, each names its `Next`).
+- Branch 008 is complete: the owner pushes and opens the PR. New work starts with `/definir`.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.

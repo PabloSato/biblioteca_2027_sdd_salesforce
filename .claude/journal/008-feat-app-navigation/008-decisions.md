@@ -101,3 +101,15 @@ Branch: feat/app-navigation
 - La sección sin `label` (sin título) y la plantilla `flexipage:recordHomeTemplateDesktop` en
   `Small` se aceptaron sin error.
 - Sin `On review` (decisión del propietario para la rama 008): cierre con el Gate B.
+
+### Cierre — tarea 05 documentation (2026-12-14)
+
+- Nada que documentar en `docs/behaviour/`: la rama 008 no cambia ningún trigger ni clase
+  Apex (`git diff main --stat` vacío), los únicos ficheros de `objects/` nuevos o cambiados
+  son `Book__c.object-meta.xml`, `Edition__c.object-meta.xml` y `Edition__c/fields/Cover__c`,
+  no hay reglas de validación nuevas y la fórmula de `Cover__c` solo lee `Cover_URL__c` del
+  mismo registro (sin `__r.`). Ningún fichero de `docs/` ni de `force-app/` se tocó.
+- Gates en verde: lint sin Critical ni High (547 en total: 124 Moderate, 401 Low, 22 Info);
+  dry-run `0Affj00000doXojCAE` con 393/393 tests y cobertura ≥ 90 % por clase. Sin nada nuevo
+  que desplegar.
+- Sin `On review` (decisión del propietario para la rama 008): cierre con el Gate B.
