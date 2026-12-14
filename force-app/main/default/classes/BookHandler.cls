@@ -5,6 +5,27 @@ public with sharing class BookHandler {
   private static final String OWN_UNIVERSE_MESSAGE = 'Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.';
   private static final String NEGATIVE_NUMBER_MESSAGE = 'El número en la saga no puede ser negativo.';
   private static final String DUPLICATE_NUMBER_MESSAGE = 'Ya existe un libro con ese número en esta saga.';
+  private static final String DELETE_IN_LISTS_MESSAGE = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
+
+  /**
+   * @description Blocks deleting books that are in at least one list, unless the record
+   * already carries an error (the editions block runs first and wins).
+   * @param oldRecords Trigger.old of a before delete trigger.
+   */
+  public static void blockDeleteInLists(List<Book__c> oldRecords) {
+    List<Book__c> withoutErrors = new List<Book__c>();
+    for (Book__c record : oldRecords) {
+      if (!record.hasErrors()) {
+        withoutErrors.add(record);
+      }
+    }
+    LocationHandler.blockDeleteWithChildren(
+      withoutErrors,
+      Book_List_Item__c.SObjectType,
+      Book_List_Item__c.Book__c,
+      DELETE_IN_LISTS_MESSAGE
+    );
+  }
 
   public static void trimAndRequireTitle(List<Book__c> newRecords) {
     for (Book__c record : newRecords) {

@@ -32,9 +32,26 @@ You are test-writer, the Apex test writer of the biblioteca Salesforce DX projec
 - `@isTest`, no `SeeAllData`, `Test.startTest()`/`Test.stopTest()` around the action under test, `Assert` class with a message on every assertion.
 - Expected errors: assert that a `DmlException` is thrown and check its `StatusCode` (e.g. `DUPLICATE_VALUE`, `FIELD_CUSTOM_VALIDATION_EXCEPTION`). Check the message text only if the task states it.
 
+## Known platform traps (apply in every test)
+
+These come from real failures in this project. They hold even if the task does not repeat them.
+
+- **Updates:** build every record you update as `new X(Id = existing.Id, <changed fields>)`. Never update the instance returned by your insert helper, nor a queried record: it carries the master-detail, and writing a non-reparentable master-detail fails with `CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY` «fields being inaccessible» before any trigger runs.
+- **"Master-detail cannot change" tests:** assigning the field on a record with Id throws `SObjectException` «Field is not writeable». Accept that exception or a failed save as "not saved"; then re-query and assert the parent did not change.
+- `Name` leading/trailing spaces are trimmed by the platform: a trim test passes at red.
+- Salesforce keeps one error per field (the last `addError` wins).
+- Apex DML does not round Number fields to their scale: 3.5 reaches the trigger as 3.5.
+- Apex `==` / `!=` on Strings ignore case: use `equals()` when case matters.
+
+## Self-check before running the gate
+
+Read your test file once more. For every `update` / `Database.update`: the record must be built with `new X(Id = …)` and only the fields the test changes. Fix it before running the gate.
+
 ## Red
 
 Run `scripts/gates/run-tests.sh`. Your new tests must fail on assertions. Existing tests must still pass.
+
+- If `scripts/gates/run-tests.sh` is not found, your working directory is wrong: stop and report it. Never use an absolute path (a hook blocks it).
 
 - A compile error is not red: fix it if it is yours; if it comes from something missing in the org or the repo (a field, a class), stop and report.
 - A new test that already passes is not red: report it; it may test nothing.

@@ -22,9 +22,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** borrado en cascada (master-detail)
 - **Se dispara:** al borrar un libro, desde la interfaz o por API/cargas de datos.
-- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian. Si el libro tiene algún Libro-Edición, no se puede borrar y sus Libro-Autor tampoco se borran (ver [No se puede borrar si tiene ediciones](#no-se-puede-borrar-si-tiene-ediciones)).
+- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian. Si el libro tiene algún Libro-Edición o está en alguna lista, no se puede borrar y sus Libro-Autor tampoco se borran (ver [No se puede borrar si tiene ediciones](#no-se-puede-borrar-si-tiene-ediciones) y [No se puede borrar si está en alguna lista](#no-se-puede-borrar-si-está-en-alguna-lista)).
 - **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
-- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition
+- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition y 007-feat-book-list
 
 ## Saga, número en la saga y universo: reglas al guardar
 
@@ -62,9 +62,17 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** restricción de borrado (trigger before delete)
 - **Se dispara:** al intentar borrar un libro, desde la interfaz o por API/cargas de datos.
-- **Hace:** si al menos un registro de `Book_Edition__c` tiene en `Book__c` este libro, impide borrarlo con «No se puede borrar este libro porque tiene ediciones. Quítalo de esas ediciones antes de borrarlo.», como error del registro (no de un campo). Sus Libro-Autor tampoco se borran. Un libro sin ediciones se borra con normalidad. La restricción de borrado del campo `Book_Edition__c.Book__c` es solo una red de seguridad.
+- **Hace:** si al menos un registro de `Book_Edition__c` tiene en `Book__c` este libro, impide borrarlo con «No se puede borrar este libro porque tiene ediciones. Quítalo de esas ediciones antes de borrarlo.», como error del registro (no de un campo). Sus Libro-Autor tampoco se borran. Un libro sin ediciones se borra con normalidad. La restricción de borrado del campo `Book_Edition__c.Book__c` es solo una red de seguridad. Si además está en alguna lista, solo se muestra este mensaje; al quitar las ediciones y reintentar, sale el de listas.
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Book_Edition__c/fields/Book__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; ampliado en 007-feat-book-list
+
+## No se puede borrar si está en alguna lista
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al intentar borrar un libro, desde la interfaz o por API/cargas de datos.
+- **Hace:** si al menos un libro de la lista (`Book_List_Item__c`) tiene en `Book__c` este libro, en cualquier estado (también Descartado), impide borrarlo con «No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.», como error del registro (no de un campo), una sola vez aunque esté en varias listas. Sus Libro-Autor tampoco se borran. Si el libro también tiene ediciones, sale solo el mensaje de ediciones. La restricción de borrado del campo `Book_List_Item__c.Book__c` es solo una red de seguridad.
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`, `LocationHandler`); `force-app/main/default/objects/Book_List_Item__c/fields/Book__c.field-meta.xml`
+- **Desde:** 007-feat-book-list
 
 ## Limitación conocida: restaurar un libro desde la papelera
 

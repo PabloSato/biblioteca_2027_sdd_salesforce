@@ -3,18 +3,28 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-13
-Branch: feat/copy
-Journal: .claude/journal/006-feat-copy/
+Date: 2026-12-14
+Branch: feat/book-list
+Journal: .claude/journal/007-feat-book-list/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch `feat/copy` complete: all four tasks done (`copy-object`, `edition-delete-block`,
-`shelf-delete-block`, `documentation`). New object `Copy__c` («Copia»); `EditionTrigger` and
-`ShelfTrigger` have `before delete`; behaviour docs written. The owner pushes and opens the PR.
+Plan approved (8 tasks). Tasks 01–05 done (05: `BookHandler.blockDeleteInLists` called from
+`BookTrigger` before delete; deployed). Tasks 01–04: `Book_List__c` «Lista», `Book_List_Phase__c`
+«Fase» (with `BookListPhaseTrigger` and the shared
+`BookListNumbering.enforceUniquePositiveInteger`), `Book_List_Lane__c` «Carril»,
+`Book_List_Thread__c` «Hilo» (name unique per list via `LocationHandler`) and
+`Book_List_Item__c` «Libro de la lista» (`BookListItemTrigger`, `BookListItemHandler`; phase
+and lane delete blocks), tabs, layouts, access; deployed. Task 06 done: `Book_List_Thread_Item__c`
+«Libro del hilo» (`BookListThreadItemTrigger`, `BookListThreadItemHandler`), tab, layouts,
+access; deployed. Task 07 done: `Book_List_Item_Link__c` «Diálogo» (`BookListItemLinkTrigger`,
+`BookListItemLinkHandler`; `BookListItemHandler.blockDeleteWithLinks` called from
+`BookListItemTrigger` before delete), tab, layouts, access; deployed. Task 08 done:
+`docs/behaviour/` for the seven list objects and `Book__c.md` updated. Branch complete: the
+owner pushes and opens the PR.
 
 ## Key decisions (durable)
 
@@ -101,17 +111,36 @@ Branch `feat/copy` complete: all four tasks done (`copy-object`, `edition-delete
 - Every task with tests carries an expected-red table (red on assertion / expected to
   pass, and why); decisions that change a pending task are applied to its file in the same
   commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
+- Branch 006 (`feat/copy`) complete: `Copy__c` exists; `EditionTrigger` and `ShelfTrigger`
+  have `before delete` (copies block). Its no-`On review` exception was for branch 006 only.
+
+- Branch 007 (owner, Phase 2): approved Apex names — triggers `BookListTrigger`,
+  `BookListPhaseTrigger`, `BookListLaneTrigger`, `BookListThreadTrigger`,
+  `BookListItemTrigger`, `BookListThreadItemTrigger`, `BookListItemLinkTrigger`; classes
+  `BookListNumbering`, `BookListItemHandler`, `BookListThreadItemHandler`,
+  `BookListItemLinkHandler`; tests `…TriggerTest` per trigger (book delete block in
+  existing `BookTriggerTest`). `RecordNameUniqueness`, `LocationHandler` reused unchanged;
+  `BookHandler` gains `blockDeleteInLists`.
+- Test-writing lessons live in `.claude/agents/test-writer.md` § Known platform traps
+  (test-writer reads only its definition and the task); metadata lessons in `sf-admin.md`.
+  Before any red, the main agent reads the tests against that list — owner (2026-12-13).
+- Branch 007 (task 02): `BookListNumbering` (shared, `inherited sharing`) exists with one
+  method `enforceUniquePositiveInteger(newRecords, oldMap, parentField, numberField,
+keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `cd` in a
+  command: it moves the shell out of `/app/workspace` and the gate scripts are not found.
+- Branch 007: in-list lookups (item → phase/lane, diálogo → items) are SetNull + app delete
+  blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
+  (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
+
+- Layout related lists on a junction (re-plan 2026-12-14): on the related list of the
+  SECONDARY master, the primary master-detail is not a valid column (`Invalid field`); write
+  the primary master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If
+  a column is rejected, the owner sets it by clicks and we retrieve to learn its name.
 
 ## Next steps
 
-- Branch complete: the owner pushes `feat/copy` and opens the PR. Nothing else pending.
-- `Copy__c` counter is at 3 after task 01's test copies (`C-00001`…`C-00003`); the Apex
-  tests of tasks 02 and 03 consumed more numbers (seen `C-100004`) — reported, touched
-  nothing.
-- Branch 006 (owner, Phase 2): the three «PRUEBA 006» copies take `C-00001`…`C-00003`;
-  the owner's first real copy will be `C-00004` or later — accepted. Branch 006 adds no
-  Apex classes or triggers: `EditionTrigger` and `ShelfTrigger` gain `before delete`; tests
-  go into the existing `EditionTriggerTest` and `ShelfTriggerTest`.
-- Branch 006 exception (owner): no task goes `On review`; the visual part is confirmed by
-  the agent in the org (detail in the spec, Constraints).
+- `feat/book-list` is complete (8/8 tasks). Owner: push and open the PR.
+- Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
+  does NOT cancel the validation in the org, and orphans queue up one behind another
+  (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.
 - Later (owner): Lightning record pages with conditional fields for all objects.

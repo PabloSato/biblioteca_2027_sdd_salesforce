@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Item_B__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description
+  >Segundo libro de la lista que participa en el diálogo.</description>
+    <label>Libro B</label>
+    <referenceTo>Book_List_Item__c</referenceTo>
+    <relationshipLabel>Dialoga con (B)</relationshipLabel>
+    <relationshipName>Links_As_B</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

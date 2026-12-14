@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lane__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Carril de la lista en el que se sitúa el libro.</description>
+    <label>Carril</label>
+    <referenceTo>Book_List_Lane__c</referenceTo>
+    <relationshipLabel>Libros</relationshipLabel>
+    <relationshipName>Items</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

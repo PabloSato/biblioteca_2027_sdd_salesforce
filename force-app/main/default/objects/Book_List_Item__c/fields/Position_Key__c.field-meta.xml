@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Position_Key__c</fullName>
+    <caseSensitive>true</caseSensitive>
+    <description
+  >Clave técnica que impide posiciones duplicadas dentro de una lista.</description>
+    <externalId>false</externalId>
+    <label>Clave de posición</label>
+    <length>100</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>
