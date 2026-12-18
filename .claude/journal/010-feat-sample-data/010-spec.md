@@ -170,7 +170,8 @@ Total: 41 registros.
   - `Edition__c`: nombre, `Edition_Type__c`, `Collection__c`, `Pages__c`, `ISBN__c`.
   - `Copy__c`: número (autonumérico), `Edition__c`, `Shelf__c`.
   - `Book_List__c`: nombre, `Version__c`.
-- Orden de las filas: por nombre (en `Copy__c`, por número), ascendente (owner).
+- Orden de las filas: el que pone la plataforma por defecto; la list view no fija orden
+  (la metadata `ListView` no tiene campo de orden) — decisión del owner, 2026-12-18 (Phase 2).
 
 ## Constraints
 
@@ -240,7 +241,8 @@ deben respetar:
   pasan.
 - (Ampliación) Verificación del owner en el navegador (`On review`): en la pestaña de cada
   uno de los 12 objetos, la vista «Todos los registros» aparece en el selector y muestra
-  todos los registros de ejemplo de ese objeto, con las columnas y el orden de la spec. Solo
+  todos los registros de ejemplo de ese objeto, con las columnas de la spec (el orden de
+  las filas no se comprueba). Solo
   la confirmación del owner cierra la tarea (owner).
 
 ## Open questions

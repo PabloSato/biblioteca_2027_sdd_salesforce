@@ -40,3 +40,15 @@ Branch: feat/sample-data
   «la rama no cambia nada en `force-app/`» se hace con `git diff develop --stat -- force-app`
   (vacío). No hay nada que documentar en `docs/behaviour/`; no se tocó ningún fichero de
   `docs/`. Gates: lint sin Critical/High; Apex 393/393 en el org, cobertura ≥ 90 % por clase.
+
+### 2026-12-18 — Fase 2 (ampliación): las list views `All` no fijan orden de filas
+
+Decision: se quita de la spec el requisito «orden de las filas por nombre (en `Copy__c`,
+por número), ascendente». Las filas salen en el orden por defecto de la plataforma y la
+verificación del dueño no lo comprueba.
+Why: el tipo de metadata `ListView` no tiene campo de orden; el orden solo se fija pulsando
+la cabecera de una columna en Lightning (por usuario), es decir, a mano. Decisión del dueño.
+Alternatives rejected: que el dueño fije el orden a mano en el navegador y se registre como
+excepción.
+Files touched: `.claude/journal/010-feat-sample-data/010-spec.md`, `010-plan.md`,
+`tasks/03-all-list-views.md`, `tasks/04-documentation.md`.

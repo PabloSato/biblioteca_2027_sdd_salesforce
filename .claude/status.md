@@ -3,10 +3,10 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-14
+Date: 2026-12-18
 Branch: feat/sample-data
 Journal: .claude/journal/010-feat-sample-data/
-Current task:
+Current task: .claude/journal/010-feat-sample-data/tasks/03-all-list-views.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -14,8 +14,8 @@ Current task:
 
 Branch 010 REOPENED (owner, 2026-12-14): extension spec approved — list view `All`
 («Todos los registros», no filters, columns per spec) on the 12 objects with a tab, owner
-verification in the browser (`On review`). Spec approved, Phase 2 (plan) next: append the
-new tasks (list views + documentation) after tasks 01–02 in `010-plan.md`.
+verification in the browser (`On review`). Plan approved (2026-12-18): task 03
+(`all-list-views`, ends `On review`) then 04 (documentation). Phase 3, task 03 next.
 Previous state: branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
 02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
 pushes and opens the PR. Branch 010 is numbered 010 because folder 009
@@ -149,10 +149,12 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 - `sf data import tree --plan` loses the Ids already created when a later file fails
   (plugin-data 5.1.32): the script imports one object per `--files` call and resolves the
   `@Ref` itself — owner-approved.
+- `ListView` metadata has no sort field: the `All` list views set no row order (owner removed
+  the sort requirement from the spec, 2026-12-18).
 
 ## Next steps
 
-- Phase 2 for the extension (list views `All`). When the branch is complete again, the
+- Phase 3: task 03 (list views `All`), then 04. When the branch is complete again, the
   owner pushes and opens the PR (reference branch is `develop`, not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
