@@ -1,12 +1,12 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-18
 Branch: feat/sample-data
 Journal: .claude/journal/010-feat-sample-data/
-Current task: .claude/journal/010-feat-sample-data/tasks/05-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -15,8 +15,9 @@ Current task: .claude/journal/010-feat-sample-data/tasks/05-documentation.md
 Branch 010 extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`)
 on `Room__c`, `Bookcase__c`, `Shelf__c`, `Copy__c`. Re-plan approved (2026-12-18): task 04
 (`location-path`, no `On review`) then 05 (documentation, replaces the old pending 04).
-Phase 3, task 05 next. Tasks 01–04 done (03: 12 `All` list views, owner-verified; 04:
-`Location_Path__c` deployed and checked by retrieve and queries).
+Branch 010 is COMPLETE again: tasks 01–05 done (03: 12 `All` list views, owner-verified; 04:
+`Location_Path__c` deployed and checked by retrieve and queries; 05: documented in
+`docs/behaviour` for House, Room, Bookcase, Shelf, Copy). Owner pushes and opens the PR.
 Previous state: branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
 02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
 pushes and opens the PR. Branch 010 is numbered 010 because folder 009
@@ -161,8 +162,8 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Phase 3: task 05 (documentation). When the branch is complete again, the
-  owner pushes and opens the PR (reference branch is `develop`, not `main`).
+- Branch complete: the owner pushes and opens the PR (reference branch is `develop`,
+  not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
 - Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.

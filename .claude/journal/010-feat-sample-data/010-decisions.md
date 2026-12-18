@@ -111,3 +111,20 @@ los caminos esperados (3 copias, 2 baldas, 1 estantería, 1 habitación). Sin co
 ojo (aceptado por el dueño): cabecera, desplegable de lookups, columnas y search layouts
 frente a la documentación. `docs/command-sheet.md` tenía cambios ajenos a la tarea y se
 dejó fuera del commit.
+
+### 2026-12-18 — Tarea 05 (documentation): ejecutada
+
+Decision: se documenta «Ubicación» (`Location_Path__c`) en `docs/behaviour/` tal como decía la
+tarea: `Room__c` y `Bookcase__c` y `Shelf__c` con su sección «Ruta de ubicación» más un
+resumen de lo que forman hacia abajo (`Copy__c` solo la sección propia, `House__c` solo el
+resumen). Las list views `All`, compact layouts, search layouts y columnas de layout no
+llevan entrada: son solo interfaz.
+Why: las fórmulas entre objetos se documentan como «Universo efectivo»; las 4 fórmulas se
+comprobaron contra el XML antes de escribir y coinciden.
+Alternatives rejected: ninguna; no hubo desviaciones.
+Files touched: `docs/behaviour/House__c.md`, `Room__c.md`, `Bookcase__c.md`, `Shelf__c.md`,
+`Copy__c.md`, `010-plan.md`, `.claude/status.md`, `docs/command-sheet.md` (cambio del dueño,
+incluido en el commit con su aprobación).
+Checks: `git diff develop --stat -- force-app` con los 26 ficheros esperados; Prettier sin
+avisos en los 5 ficheros (avisos ajenos: `command-sheet.md` y otros); lint sin
+Critical/High; dry-run con 393/393 tests y cobertura ≥ 90 % por clase; nada que desplegar.

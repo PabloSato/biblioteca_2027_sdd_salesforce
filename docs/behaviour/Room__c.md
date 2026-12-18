@@ -41,3 +41,19 @@ Lo que pasa al guardar o borrar un registro de `Room__c` y no se ve en el propio
 - **Hace:** mientras al menos una habitación tenga esa casa, la casa no se puede borrar. Detalle en [House__c — No se puede borrar si tiene habitaciones](House__c.md#no-se-puede-borrar-si-tiene-habitaciones).
 - **Código:** `force-app/main/default/triggers/HouseTrigger.trigger` (→ `LocationHandler`)
 - **Desde:** 002-feat-location-hierarchy
+
+## Ruta de ubicación
+
+- **Tipo:** fórmula (entre objetos)
+- **Se dispara:** cada vez que se muestra o se consulta la habitación; no hace falta guardarla.
+- **Hace:** `Location_Path__c` (campo «Ubicación») muestra el nombre de la casa de la habitación (`House__c`). Si cambia el nombre de la casa o la habitación pasa a otra casa, la habitación lo muestra ya cambiado sin editarla.
+- **Código:** `force-app/main/default/objects/Room__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data
+
+## Su nombre forma la ruta de ubicación de lo que contiene (resumen)
+
+- **Tipo:** fórmula (en `Bookcase__c`, `Shelf__c` y `Copy__c`)
+- **Se dispara:** al mostrar o consultar una estantería, balda o copia que cuelga de esta habitación.
+- **Hace:** el nombre de la habitación aparece en la «Ubicación» de sus estanterías, de las baldas de esas estanterías y de las copias de esas baldas; si se cambia el nombre, todas lo muestran ya cambiado sin editarlas. Detalle en [Bookcase__c — Ruta de ubicación](Bookcase__c.md#ruta-de-ubicación), [Shelf__c — Ruta de ubicación](Shelf__c.md#ruta-de-ubicación) y [Copy__c — Ruta de ubicación](Copy__c.md#ruta-de-ubicación).
+- **Código:** `force-app/main/default/objects/Bookcase__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Shelf__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Copy__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data

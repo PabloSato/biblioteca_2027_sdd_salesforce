@@ -25,3 +25,11 @@ Lo que pasa al guardar o borrar un registro de `House__c` y no se ve en el propi
 - **Hace:** si alguna habitación (`Room__c`) tiene esta casa en su campo `House__c`, impide el borrado con «No se puede borrar esta casa porque tiene habitaciones. Bórralas o muévelas a otra casa antes de borrarla.». Una casa sin habitaciones se borra con normalidad.
 - **Código:** `force-app/main/default/triggers/HouseTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Room__c/fields/House__c.field-meta.xml`
 - **Desde:** 002-feat-location-hierarchy
+
+## Su nombre forma la ruta de ubicación de lo que contiene (resumen)
+
+- **Tipo:** fórmula (en `Room__c`, `Bookcase__c`, `Shelf__c` y `Copy__c`)
+- **Se dispara:** al mostrar o consultar una habitación, estantería, balda o copia que cuelga de esta casa.
+- **Hace:** el nombre de la casa es el primer tramo de la «Ubicación» de todo lo que cuelga de ella; si se cambia el nombre, todos lo muestran ya cambiado sin editarlos. Detalle en [Room__c — Ruta de ubicación](Room__c.md#ruta-de-ubicación), [Bookcase__c — Ruta de ubicación](Bookcase__c.md#ruta-de-ubicación), [Shelf__c — Ruta de ubicación](Shelf__c.md#ruta-de-ubicación) y [Copy__c — Ruta de ubicación](Copy__c.md#ruta-de-ubicación).
+- **Código:** `force-app/main/default/objects/Room__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Bookcase__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Shelf__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Copy__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data
