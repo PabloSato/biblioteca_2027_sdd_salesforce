@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — author-code → tasks/01-author-code.md
+- [x] 01 — author-code → tasks/01-author-code.md
 - [ ] 02 — book-insert-guard → tasks/02-book-insert-guard.md <!-- depends on: 01 -->
 - [ ] 03 — edition-insert-guard → tasks/03-edition-insert-guard.md <!-- depends on: 02 -->
 - [ ] 04 — replace-default-author → tasks/04-replace-default-author.md <!-- depends on: 02 -->
