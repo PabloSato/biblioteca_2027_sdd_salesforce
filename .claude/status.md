@@ -6,18 +6,16 @@ Status: In progress
 Date: 2026-12-18
 Branch: feat/sample-data
 Journal: .claude/journal/010-feat-sample-data/
-Current task: .claude/journal/010-feat-sample-data/tasks/04-documentation.md
+Current task: .claude/journal/010-feat-sample-data/tasks/04-location-path.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 010 REOPENED (owner, 2026-12-14): extension spec approved — list view `All`
-(«Todos los registros», no filters, columns per spec) on the 12 objects with a tab, owner
-verification in the browser (`On review`). Plan approved (2026-12-18): task 03
-(`all-list-views`, ends `On review`) then 04 (documentation). Task 03 DONE (2026-12-18):
-12 `All` list views deployed to `biblioteca`, gates green, owner verified them in the
-browser. Phase 3, task 04 (documentation) next.
+Branch 010 extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`)
+on `Room__c`, `Bookcase__c`, `Shelf__c`, `Copy__c`. Re-plan approved (2026-12-18): task 04
+(`location-path`, no `On review`) then 05 (documentation, replaces the old pending 04).
+Phase 3, task 04 next. Tasks 01–03 done (03: 12 `All` list views, owner-verified).
 Previous state: branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
 02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
 pushes and opens the PR. Branch 010 is numbered 010 because folder 009
@@ -154,9 +152,15 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 - `ListView` metadata has no sort field: the `All` list views set no row order (owner removed
   the sort requirement from the spec, 2026-12-18).
 
+- Branch 010 extension 2 (owner): field `Location_Path__c` («Ubicación»), compact layouts
+  `Location_Path` («Ubicación»); «Ubicación» replaces the parent column where the parent is
+  only displayed; record layouts keep the parent lookups. Search layouts get it in BOTH
+  «Search Results» and «Lookup Dialogs»: NOT checked against the docs (help.salesforce.com
+  renders empty, developer.salesforce.com 403 via the proxy). No `On review` (owner).
+
 ## Next steps
 
-- Phase 3: task 04 (documentation). When the branch is complete again, the
+- Phase 3: task 04 (location-path), then 05 (documentation). When the branch is complete again, the
   owner pushes and opens the PR (reference branch is `develop`, not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.

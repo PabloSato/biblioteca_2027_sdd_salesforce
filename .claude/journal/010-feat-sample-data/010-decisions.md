@@ -68,3 +68,22 @@ Files touched: `force-app/main/default/objects/<Objeto>/listViews/All.listView-m
 Checks: lint sin Critical/High; Apex 393/393 en el org, cobertura ≥ 90 % por clase; retrieve
 de las 12 vistas idéntico a la tabla. `prettier:verify` solo avisa de los 5 ficheros
 anteriores a la rama.
+
+### 2026-12-18 — Fase 2 (ampliación 2): ruta de ubicación «Ubicación»
+
+Decision: se amplía la rama con el campo fórmula `Location_Path__c` («Ubicación») en
+`Room__c`, `Bookcase__c`, `Shelf__c` y `Copy__c`, compact layouts `Location_Path`
+(«Ubicación») por defecto, search layouts de `Room__c`, `Bookcase__c` y `Shelf__c`, y la
+columna «Ubicación» en lugar del padre en la lista de copias de Edición y en las cuatro list
+views `All`. En las fichas se mantienen los lookups al padre (son los campos que se editan) y
+«Ubicación» no se añade al cuerpo. Sin `On review`: deploy, retrieve y consultas. La tarea
+de documentación pendiente (antigua 04) se sustituye por la 05, que cubre las dos
+ampliaciones.
+Why: decisiones del dueño, una a una, en el replanteo. La documentación de Salesforce sobre
+qué search layout usa el lookup de Lightning no se pudo leer (help.salesforce.com sale vacío,
+developer.salesforce.com da 403 por el proxy): se pone «Ubicación» en «Search Results» y en
+«Lookup Dialogs» y queda anotado como no comprobado.
+Alternatives rejected: sustituir también el lookup en las fichas (la fórmula no se puede
+editar); verificación del dueño en el navegador (el dueño no quiere pruebas manuales).
+Files touched: `010-spec.md`, `010-plan.md`, `tasks/04-location-path.md`,
+`tasks/05-documentation.md`, `tasks/04-documentation.md` (borrado), `.claude/status.md`.

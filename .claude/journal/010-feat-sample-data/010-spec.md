@@ -12,6 +12,11 @@ puede quitarlo después sin tocar jamás un registro que no haya cargado ese jue
 Ampliación (owner, 2026-12-14, rama reabierta): desde la pestaña de cada objeto, el owner
 puede ver todos los registros de ese objeto, no solo los vistos recientemente.
 
+Ampliación 2 (owner, 2026-12-18): en las páginas estándar, una habitación, estantería, balda
+o copia dice dónde está con su ruta completa desde la casa («Ubicación»), no solo el nombre
+de su padre directo; así dos «Balda 1» de estanterías distintas se distinguen, también al
+elegirlas en un lookup.
+
 ## In scope
 
 - Ficheros de datos de ejemplo para `sf data import tree` (JSON + fichero de plan) en una
@@ -23,11 +28,20 @@ puede ver todos los registros de ese objeto, no solo los vistos recientemente.
 - Comprobación de carga → borrado → recarga contra `biblioteca`, con recuentos por objeto.
 - (Ampliación) Una list view «Todos los registros» en cada uno de los 12 objetos con
   pestaña, como metadata en `force-app/`.
+- (Ampliación 2) Campo fórmula «Ubicación» (`Location_Path__c`) en `Room__c`,
+  `Bookcase__c`, `Shelf__c` y `Copy__c`, con su permiso de lectura en `LibraryManager`;
+  compact layout por defecto en esos cuatro objetos; search layouts de `Room__c`,
+  `Bookcase__c` y `Shelf__c`; columna «Ubicación» en lugar del padre en la lista de copias
+  de Edición y en las list views `All` de esos cuatro objetos; `docs/behaviour` de los
+  objetos afectados.
 
 ## Out of scope
 
 - Cualquier cambio en `force-app/` (objetos, campos, validaciones, triggers, permisos)
-  distinto de las list views de la ampliación.
+  distinto de las list views de la ampliación y de lo listado en la ampliación 2.
+- (Ampliación 2) «Ubicación» en `House__c` (es la raíz) o en otros objetos; añadirla al
+  cuerpo de las fichas; quitar los lookups al padre de las fichas; enlaces en la ruta;
+  cambios en las FlexiPages; otras columnas o list views; Apex.
 - List views en objetos sin pestaña (`Book_Author__c`, `Book_Edition__c` y los hijos de
   `Book_List__c`).
 - Otras list views con filtros, y cambios en «Recently Viewed».
@@ -170,8 +184,44 @@ Total: 41 registros.
   - `Edition__c`: nombre, `Edition_Type__c`, `Collection__c`, `Pages__c`, `ISBN__c`.
   - `Copy__c`: número (autonumérico), `Edition__c`, `Shelf__c`.
   - `Book_List__c`: nombre, `Version__c`.
+  - Nota (ampliación 2): en `Room__c`, `Bookcase__c`, `Shelf__c` y `Copy__c`, la columna
+    del padre pasa a ser «Ubicación» — ver «Ruta de ubicación».
 - Orden de las filas: el que pone la plataforma por defecto; la list view no fija orden
   (la metadata `ListView` no tiene campo de orden) — decisión del owner, 2026-12-18 (Phase 2).
+
+### Ruta de ubicación «Ubicación» (ampliación 2)
+
+- Campo fórmula de texto, API name `Location_Path__c`, etiqueta «Ubicación», el mismo en
+  los cuatro objetos (owner). Une los nombres con « › » (espacio, ›, espacio):
+  - `Room__c`: nombre de la casa.
+  - `Bookcase__c`: casa › habitación.
+  - `Shelf__c`: casa › habitación › estantería.
+  - `Copy__c`: casa › habitación › estantería › balda.
+- Los cuatro lookups de la cadena son obligatorios: la ruta nunca tiene tramos vacíos.
+- Solo lectura en el permission set `LibraryManager`, como el resto de fórmulas (owner).
+- Compact layout en cada uno de los cuatro objetos, API name `Location_Path`, etiqueta
+  «Ubicación», con los campos nombre (en `Copy__c`, el número) y «Ubicación», en ese
+  orden; asignado como compact layout por defecto del objeto: es lo que se ve en la cabecera
+  de la ficha (owner).
+- Donde el padre directo solo se muestra, «Ubicación» lo sustituye (owner, 2026-12-18):
+  - Lista relacionada de copias en la página de Edición: número, «Ubicación» (antes:
+    número, `Shelf__c`).
+  - List views `All` (cambia las columnas de la ampliación anterior):
+    - `Copy__c`: número, `Edition__c`, «Ubicación» (antes `Shelf__c`).
+    - `Shelf__c`: nombre, «Ubicación» (antes `Bookcase__c`).
+    - `Bookcase__c`: nombre, «Ubicación» (antes `Room__c`).
+    - `Room__c`: nombre, «Ubicación» (antes `House__c`).
+  - «Ubicación» es texto sin enlace: en esas columnas se pierde el enlace al padre; aceptado
+    (owner).
+- En la ficha (page layout) de Copia, Balda, Estantería y Habitación el lookup al padre se
+  mantiene (es el campo que se edita) y «Ubicación» no se añade al cuerpo: la ruta se ve en
+  la cabecera por el compact layout (owner).
+- Resultados de búsqueda de los lookups: en `Room__c`, `Bookcase__c` y `Shelf__c`,
+  «Ubicación» es el campo adicional (único) de los search layouts «Search Results» y
+  «Lookup Dialogs», para que al elegir una habitación, estantería o balda en un lookup se
+  vea su ruta junto al nombre (owner). NO COMPROBADO con la documentación: no se pudo leer
+  (help.salesforce.com vacío, developer.salesforce.com 403). Se ponen los dos para cubrir
+  cuál use Lightning; aceptado por el owner sin verificación en el navegador.
 
 ## Constraints
 
@@ -221,6 +271,11 @@ deben respetar:
   borrar un libro borra sus Libro-Autor; borrar una edición, sus Libro-Edición; borrar una
   lista, todo su contenido; borrar un hilo o un libro de la lista, sus libros del hilo.
 
+- (Ampliación 2) `House__c`, `Room__c`, `Bookcase__c`, `Shelf__c`: al renombrar uno, la
+  «Ubicación» de todo lo que cuelga de él muestra el nombre nuevo sin editar esos registros
+  (fórmula); al cambiar el padre de una habitación, estantería, balda o copia, su
+  «Ubicación» cambia con él. No cambia ninguna validación, unicidad ni restricción de borrado.
+
 ## Acceptance (feature-level)
 
 - Contra `biblioteca`: cargar, borrar y volver a cargar sin errores, con una consulta que
@@ -244,6 +299,18 @@ deben respetar:
   todos los registros de ejemplo de ese objeto, con las columnas de la spec (el orden de
   las filas no se comprueba). Solo
   la confirmación del owner cierra la tarea (owner).
+- (Ampliación 2) Sin `On review` ni pruebas en el navegador (owner): gates en verde, deploy
+  a `biblioteca` sin errores, retrieve de compact layouts, search layouts, layout de
+  Edición y list views igual a la spec, y consultas de solo lectura sobre los datos de
+  ejemplo cargados que devuelven exactamente:
+  - `Copy__c` (3): dos con «Casa de ejemplo › Salón › Estantería del salón › Balda 1» (las
+    de las ediciones «El Hobbit» y «La Comunidad del Anillo») y una con «Casa de ejemplo ›
+    Salón › Estantería del salón › Balda 2» (la de «Ficciones / El Aleph»);
+  - `Shelf__c` «Balda 1» y «Balda 2»: «Casa de ejemplo › Salón › Estantería del salón»;
+  - `Bookcase__c` «Estantería del salón»: «Casa de ejemplo › Salón»;
+  - `Room__c` «Salón»: «Casa de ejemplo».
+    Lo que solo se ve en pantalla (cabecera, desplegable del lookup, columnas) queda sin
+    verificar a la vista; aceptado por el owner.
 
 ## Open questions
 
