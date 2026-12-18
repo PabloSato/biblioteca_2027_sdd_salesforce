@@ -3,7 +3,7 @@ private with sharing class BookEditionTriggerTest {
   private static final String DUPLICATE_MESSAGE = 'Este libro ya está en esta edición.';
 
   private static Book__c newBook(String title) {
-    Book__c record = new Book__c(Name = title);
+    Book__c record = new Book__c(Name = title, Skip_Author_Guard__c = true);
     insert record;
     return record;
   }
@@ -89,6 +89,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void nameIsAutoNumber() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition = newEdition('Edición');
 
@@ -104,6 +105,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void anthologyWithTwoBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book1 = newBook('Libro 1');
     Book__c book2 = newBook('Libro 2');
     Edition__c edition = newEdition('Antología');
@@ -159,6 +161,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void sameBookInDifferentEditionsIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition1 = newEdition('Edición 1');
     Edition__c edition2 = newEdition('Edición 2');
@@ -174,6 +177,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void sameBookTwiceInEditionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition = newEdition('Edición');
     newLink(edition.Id, book.Id);
@@ -187,6 +191,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void changingBookToOneAlreadyInEditionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book1 = newBook('Libro 1');
     Book__c book2 = newBook('Libro 2');
     Edition__c edition = newEdition('Edición');
@@ -209,6 +214,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void changingBookToNewOneSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book1 = newBook('Libro 1');
     Book__c book3 = newBook('Libro 3');
     Edition__c edition = newEdition('Edición');
@@ -232,6 +238,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void editionCannotBeChanged() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition1 = newEdition('Edición 1');
     Edition__c edition2 = newEdition('Edición 2');
@@ -268,6 +275,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void uniqueKeyIsEditionPipeBook() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition = newEdition('Edición');
 
@@ -286,6 +294,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void manualUniqueKeyIsOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Edition__c edition = newEdition('Edición');
     String expected = expectedKey(edition.Id, book.Id);
@@ -319,6 +328,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void deletingEditionDeletesLinksNotBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book1 = newBook('Libro 1');
     Book__c book2 = newBook('Libro 2');
     Edition__c edition = newEdition('Edición');
@@ -348,7 +358,7 @@ private with sharing class BookEditionTriggerTest {
   private static List<Book__c> newBooks(Integer count) {
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < count; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     return books;
@@ -356,6 +366,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void bulkDistinctPairsSave() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = newBooks(200);
     Edition__c edition = newEdition('Edición');
     List<Book_Edition__c> links = new List<Book_Edition__c>();
@@ -380,6 +391,7 @@ private with sharing class BookEditionTriggerTest {
 
   @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = newBooks(199);
     Edition__c edition = newEdition('Edición');
     List<Book_Edition__c> links = new List<Book_Edition__c>();

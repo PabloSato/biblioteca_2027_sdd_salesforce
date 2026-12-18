@@ -19,3 +19,17 @@ Decision: `prettier --write` partió `<description>` de `Code__c.field-meta.xml`
 Why: La línea larga hacía que Prettier marcara el archivo, y el pre-commit ejecuta Prettier sobre los archivos en staging.
 Alternatives rejected: Acortar la descripción (no se cambia un texto que la tarea fija literalmente).
 Files touched: `force-app/main/default/objects/Author__c/fields/Code__c.field-meta.xml`
+
+### 2026-12-18 — Tarea 02: guard de alta directa, marca `Skip_Author_Guard__c` y VV.AA. automático
+
+Decision: `Book__c` rechaza el insert sin `Skip_Author_Guard__c` = `true` (error de registro, mensaje del spec). La marca se pone a `false` en before insert y before update. Tras el insert, los libros con marca reciben VV.AA. (`Role__c` = `Author`) en `after insert`; si falta VV.AA. o el enlace no se guarda, el libro no se crea con el mensaje del spec. Se añadieron `BookHandler.applySkipGuard`, `BookAuthorHandler.findDefaultAuthorId`, `rememberFlaggedBooks` y `linkDefaultAuthor`, y `after insert` en `BookTrigger`. Para saber qué libros traían la marca en el `after insert`, `rememberFlaggedBooks` guarda una lista paralela que solo cuenta los registros sin errores al final del before insert (se recalcula en cada ejecución). Rojo: exactamente los 7 tests nuevos fallaron por aserción (393/400). Verde: 400/400, lint sin Critical ni High (nuevas Moderate: complejidad ciclomática de `linkDefaultAuthor` y parámetro Boolean de `applySkipGuard`), cobertura ≥ 90 % por clase, deploy a `biblioteca` correcto (`0Affj00000eUEuXCAW`).
+Why: Que un libro siempre tenga al menos un autor y que solo el alta de libros (tarea 07) o las cargas con la marca puedan crearlo.
+Alternatives rejected: Enlazar VV.AA. a todos los libros del `after insert` sin lista paralela (se rompería en la tarea 07, cuando el servicio cree libros sin la marca).
+Files touched: `force-app/main/default/objects/Book__c/fields/Skip_Author_Guard__c.field-meta.xml`, `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`, `force-app/main/default/classes/BookHandler.cls`, `force-app/main/default/classes/BookAuthorHandler.cls`, `force-app/main/default/triggers/BookTrigger.trigger`, `force-app/main/default/classes/TestDataFactory.cls`, `force-app/main/default/classes/BookTriggerTest.cls` y los tests existentes ajustados.
+
+### 2026-12-18 — Tarea 02: Regla B ampliada y diffs de tests no revisados
+
+Decision: El owner amplió la Regla B con `BookTriggerTest.deleteBookWithEditionKeepsItsAuthors` y `deletingBookInListIsBlocked` (el recuento de `Book_Author__c` excluye a VV.AA.), porque el enlace automático los habría roto. `TestDataFactory.insertDefaultAuthor()` se llama en cada método y no en los helpers, porque `Code__c` es único. El owner aceptó cerrar la tarea sin leer el diff de las otras 12 clases de test existentes ajustadas (`git diff` está bloqueado por `guard-bash.py` para tests): solo se revisó `BookTriggerTest` entera. La garantía es que los 393 tests existentes pasaban en rojo y siguen pasando.
+Why: Cada método que inserta un libro necesita VV.AA. antes (Regla A) y los recuentos de enlaces por libro deben ignorarla (Regla B).
+Alternatives rejected: Leer entero cada archivo con Read para revisar las Reglas A y B (mucho contexto y no da el diff).
+Files touched: `.claude/journal/011-feat-book-edition-service/tasks/02-book-insert-guard.md`, clases de test ajustadas por `test-writer`.

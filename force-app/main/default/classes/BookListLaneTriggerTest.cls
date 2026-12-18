@@ -362,9 +362,10 @@ private with sharing class BookListLaneTriggerTest {
 
   @IsTest
   static void deletingLaneWithBooksIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Lane__c record = savedLane(bookList, 'Uno');
-    Book__c book = new Book__c(Name = 'B');
+    Book__c book = new Book__c(Name = 'B', Skip_Author_Guard__c = true);
     insert book;
     Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
     insert listItem;
@@ -405,10 +406,11 @@ private with sharing class BookListLaneTriggerTest {
 
   @IsTest
   static void deletingLaneAfterMovingBooksSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Lane__c record = savedLane(bookList, 'Uno');
     Book_List_Lane__c other = savedLane(bookList, 'Dos');
-    Book__c book = new Book__c(Name = 'B');
+    Book__c book = new Book__c(Name = 'B', Skip_Author_Guard__c = true);
     insert book;
     Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
     insert listItem;
@@ -432,6 +434,7 @@ private with sharing class BookListLaneTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyLanesWithBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Lane__c> lanes = new List<Book_List_Lane__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -440,7 +443,7 @@ private with sharing class BookListLaneTriggerTest {
     insert lanes;
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 100; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     List<Book_List_Item__c> listItems = new List<Book_List_Item__c>();

@@ -11,7 +11,7 @@ Status: In progress
      and status.md carries On review. -->
 
 - [x] 01 — author-code → tasks/01-author-code.md
-- [ ] 02 — book-insert-guard → tasks/02-book-insert-guard.md <!-- depends on: 01 -->
+- [x] 02 — book-insert-guard → tasks/02-book-insert-guard.md <!-- depends on: 01 -->
 - [ ] 03 — edition-insert-guard → tasks/03-edition-insert-guard.md <!-- depends on: 02 -->
 - [ ] 04 — replace-default-author → tasks/04-replace-default-author.md <!-- depends on: 02 -->
 - [ ] 05 — last-author-delete → tasks/05-last-author-delete.md <!-- depends on: 04 -->

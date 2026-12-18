@@ -235,11 +235,13 @@ private with sharing class SagaTriggerTest {
 
   @IsTest
   static void deleteSagaWithBookIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = insertOne('Mundodisco');
     Book__c book = new Book__c(
       Name = 'El color de la magia',
       Saga__c = saga.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
     insert book;
 
@@ -281,11 +283,13 @@ private with sharing class SagaTriggerTest {
 
   @IsTest
   static void deleteSagaSucceedsAfterRemovingBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = insertOne('Mundodisco');
     Book__c book = new Book__c(
       Name = 'El color de la magia',
       Saga__c = saga.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
     insert book;
 
@@ -315,6 +319,7 @@ private with sharing class SagaTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlySagasWithBooks() {
+    TestDataFactory.insertDefaultAuthor();
     List<Saga__c> sagas = buildDistinct(200);
     insert sagas;
     List<Book__c> books = new List<Book__c>();
@@ -323,7 +328,8 @@ private with sharing class SagaTriggerTest {
         new Book__c(
           Name = 'Libro ' + i,
           Saga__c = sagas[i].Id,
-          Saga_Number__c = 1
+          Saga_Number__c = 1,
+          Skip_Author_Guard__c = true
         )
       );
     }

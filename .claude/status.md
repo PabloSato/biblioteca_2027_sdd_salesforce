@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-18
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/02-book-insert-guard.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/03-edition-insert-guard.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -14,7 +14,9 @@ Current task: .claude/journal/011-feat-book-edition-service/tasks/02-book-insert
 
 Branch 011: plan approved (owner, 2026-12-18): 9 tasks in `tasks/`. Task 01
 (`author-code`) done: sample data cleaned, `Author__c.Code__c` deployed, VV.AA. has
-`Code__c` = `VVAA` in the org. Phase 3 next: task 02 (`book-insert-guard`).
+`Code__c` = `VVAA` in the org. Task 02 (`book-insert-guard`) done and deployed: `Book__c`
+insert needs `Skip_Author_Guard__c`, which gives the book VV.AA. as author. Phase 3 next:
+task 03 (`edition-insert-guard`).
 
 ## Key decisions (durable)
 
@@ -34,4 +36,4 @@ Branch 011: plan approved (owner, 2026-12-18): 9 tasks in `tasks/`. Task 01
 
 ## Next steps
 
-- `/clear`, then Phase 3 with task 02. The org's sample data is already cleaned; it is reloaded in task 08.
+- `/clear`, then Phase 3 with task 03. The org's sample data is already cleaned; it is reloaded in task 08.

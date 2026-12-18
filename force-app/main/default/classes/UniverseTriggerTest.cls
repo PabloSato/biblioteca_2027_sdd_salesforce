@@ -328,8 +328,13 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void deleteUniverseWithBookIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = insertOne('Mundodisco');
-    Book__c book = new Book__c(Name = 'Mort', Universe__c = universe.Id);
+    Book__c book = new Book__c(
+      Name = 'Mort',
+      Universe__c = universe.Id,
+      Skip_Author_Guard__c = true
+    );
     insert book;
 
     Test.startTest();
@@ -351,9 +356,14 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void deleteUniverseWithSagaAndBookShowsCombinedMessage() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = insertOne('Mundodisco');
     insert new Saga__c(Name = 'Guardias', Universe__c = universe.Id);
-    insert new Book__c(Name = 'Mort', Universe__c = universe.Id);
+    insert new Book__c(
+      Name = 'Mort',
+      Universe__c = universe.Id,
+      Skip_Author_Guard__c = true
+    );
 
     Test.startTest();
     Database.DeleteResult result = Database.delete(universe, false);
@@ -369,13 +379,15 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void bookThroughSagaDoesNotCountAsBook() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = insertOne('Mundodisco');
     Saga__c saga = new Saga__c(Name = 'Guardias', Universe__c = universe.Id);
     insert saga;
     insert new Book__c(
       Name = 'Guardias! Guardias!',
       Saga__c = saga.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
 
     Test.startTest();
@@ -392,8 +404,13 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void deleteUniverseSucceedsAfterRemovingBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = insertOne('Mundodisco');
-    Book__c book = new Book__c(Name = 'Mort', Universe__c = universe.Id);
+    Book__c book = new Book__c(
+      Name = 'Mort',
+      Universe__c = universe.Id,
+      Skip_Author_Guard__c = true
+    );
     insert book;
 
     book.Universe__c = null;
@@ -421,6 +438,7 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void bulkDeleteShowsMessagePerCase() {
+    TestDataFactory.insertDefaultAuthor();
     List<Universe__c> universes = buildDistinct(200);
     insert universes;
     List<Saga__c> sagas = new List<Saga__c>();
@@ -434,7 +452,11 @@ private with sharing class UniverseTriggerTest {
       }
       if (kind == 1 || kind == 2) {
         books.add(
-          new Book__c(Name = 'Libro ' + i, Universe__c = universes[i].Id)
+          new Book__c(
+            Name = 'Libro ' + i,
+            Universe__c = universes[i].Id,
+            Skip_Author_Guard__c = true
+          )
         );
       }
     }

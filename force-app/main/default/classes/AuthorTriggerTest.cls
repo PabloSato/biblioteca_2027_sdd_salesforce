@@ -211,7 +211,10 @@ private with sharing class AuthorTriggerTest {
   private static final String DELETE_MESSAGE = 'No se puede borrar este autor porque participa en algún libro. Quítalo de esos libros antes de borrarlo.';
 
   private static Book_Author__c linkToNewBook(Id authorId) {
-    Book__c book = new Book__c(Name = 'Libro ' + authorId);
+    Book__c book = new Book__c(
+      Name = 'Libro ' + authorId,
+      Skip_Author_Guard__c = true
+    );
     insert book;
     Book_Author__c link = new Book_Author__c(
       Book__c = book.Id,
@@ -237,6 +240,7 @@ private with sharing class AuthorTriggerTest {
 
   @IsTest
   static void deleteAuthorInSomeBookIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Author__c author = insertOne('Tolkien');
     Book_Author__c link = linkToNewBook(author.Id);
 
@@ -278,6 +282,7 @@ private with sharing class AuthorTriggerTest {
 
   @IsTest
   static void deleteSucceedsAfterRemovingLinks() {
+    TestDataFactory.insertDefaultAuthor();
     Author__c author = insertOne('Tolkien');
     Book_Author__c link = linkToNewBook(author.Id);
     delete link;
@@ -299,11 +304,12 @@ private with sharing class AuthorTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyAuthorsInBooks() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     List<Author__c> authors = buildDistinct(200);
     insert authors;
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i += 2) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     List<Book_Author__c> links = new List<Book_Author__c>();
@@ -330,7 +336,12 @@ private with sharing class AuthorTriggerTest {
     }
     Assert.areEqual(
       100,
-      [SELECT COUNT() FROM Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Author__c
+        WHERE Id != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Deben quedar los 100 autores con libro'
     );
   }

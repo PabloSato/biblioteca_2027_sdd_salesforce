@@ -307,11 +307,12 @@ private class BookListTriggerTest {
 
   @IsTest
   static void deletingListDeletesEverythingInside() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = insertOne('Lista completa');
     List<Book__c> books = new List<Book__c>{
-      new Book__c(Name = 'B1'),
-      new Book__c(Name = 'B2'),
-      new Book__c(Name = 'B3')
+      new Book__c(Name = 'B1', Skip_Author_Guard__c = true),
+      new Book__c(Name = 'B2', Skip_Author_Guard__c = true),
+      new Book__c(Name = 'B3', Skip_Author_Guard__c = true)
     };
     insert books;
     List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>{

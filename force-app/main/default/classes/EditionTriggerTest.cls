@@ -486,10 +486,11 @@ private class EditionTriggerTest {
 
   @IsTest
   static void deleteEditionWithCopyIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Shelf__c shelf = insertShelf();
     Edition__c edition = buildEdition('E1', null);
     insert edition;
-    Book__c book = new Book__c(Name = 'Libro');
+    Book__c book = new Book__c(Name = 'Libro', Skip_Author_Guard__c = true);
     insert book;
     insert new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id);
     insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelf.Id);
@@ -526,9 +527,10 @@ private class EditionTriggerTest {
 
   @IsTest
   static void deleteEditionWithoutCopiesSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Edition__c edition = buildEdition('E1', null);
     insert edition;
-    Book__c book = new Book__c(Name = 'Libro');
+    Book__c book = new Book__c(Name = 'Libro', Skip_Author_Guard__c = true);
     insert book;
     insert new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id);
 

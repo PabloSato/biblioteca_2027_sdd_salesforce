@@ -13,7 +13,7 @@ private with sharing class BookListItemTriggerTest {
   }
 
   private static Book__c newBook(String title) {
-    Book__c book = new Book__c(Name = title);
+    Book__c book = new Book__c(Name = title, Skip_Author_Guard__c = true);
     insert book;
     return book;
   }
@@ -21,7 +21,7 @@ private with sharing class BookListItemTriggerTest {
   private static List<Book__c> newBooks(Integer count) {
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < count; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     return books;
@@ -143,6 +143,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void nameIsAutoNumber() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -158,6 +159,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void inclusionStatusDefaultsToIncluded() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -174,6 +176,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void everyInclusionStatusSaves() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book__c> books = newBooks(4);
     List<String> statuses = new List<String>{
@@ -201,6 +204,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void unknownInclusionStatusIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     Book_List_Item__c record = item(bookList, book, 1);
@@ -232,6 +236,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void missingPositionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -245,6 +250,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void sameBookTwiceInListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     savedItem(bookList, book, 1);
@@ -259,6 +265,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void sameBookInOtherListIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -274,6 +281,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void changeBookToOneAlreadyInListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book1 = newBook('B1');
     Book__c book2 = newBook('B2');
@@ -296,6 +304,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void changeBookToNewOneSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book1 = newBook('B1');
     Book__c book3 = newBook('B3');
@@ -319,6 +328,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void uniqueKeyIsListPipeBook() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -340,6 +350,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void zeroPositionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -353,6 +364,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void negativePositionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -366,6 +378,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void decimalPositionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -379,6 +392,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void duplicatePositionInListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book1 = newBook('B1');
     Book__c book2 = newBook('B2');
@@ -394,6 +408,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void samePositionInOtherListIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book1 = newBook('B1');
@@ -410,6 +425,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void changePositionToExistingIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book1 = newBook('B1');
     Book__c book2 = newBook('B2');
@@ -432,6 +448,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void positionKeyIsListPipeInteger() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -448,6 +465,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void manualKeysAreOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     String expectedUnique =
@@ -495,6 +513,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void discardedItemStays() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     Book_List_Item__c record = savedItem(bookList, book, 1);
@@ -515,6 +534,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void noPhaseNoLaneSaves() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
 
@@ -530,6 +550,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void phaseAndLaneOfSameListSave() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     Book_List_Phase__c phase = newPhase(bookList, 'P');
@@ -550,6 +571,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void phaseFromOtherListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -567,6 +589,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void laneFromOtherListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -584,6 +607,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void changePhaseToOtherListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -602,6 +626,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void phaseAndLaneFromOtherListShowTogether() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -641,6 +666,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void invalidPositionAndRepeatedBookShowTogether() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     savedItem(bookList, book, 1);
@@ -675,6 +701,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void listCannotBeChanged() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book__c book = newBook('B');
@@ -701,6 +728,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void deletingItemDirectlySucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book__c book = newBook('B');
     Book_List_Item__c record = savedItem(bookList, book, 1);
@@ -723,6 +751,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void deletingListWithPhasesLanesAndItemsDeletesAll() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book__c> books = newBooks(3);
     List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>{
@@ -790,6 +819,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void bulkDistinctSave() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book__c> books = newBooks(200);
     List<Book_List_Item__c> records = new List<Book_List_Item__c>();
@@ -809,6 +839,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void bulkRejectsLaterDuplicatesOnly() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book__c> books = newBooks(200);
     List<Book_List_Item__c> records = new List<Book_List_Item__c>();
@@ -836,6 +867,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void bulkInvalidPositionsAreNotDuplicates() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book__c> books = newBooks(2);
     List<Book_List_Item__c> records = new List<Book_List_Item__c>{
@@ -854,6 +886,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void bulkPhaseFromOtherList() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book_List_Phase__c phaseOwn = newPhase(first, 'P1');
@@ -936,6 +969,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void deletingItemLinkedAsAIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Item__c> items = savedItems(bookList, 2);
     Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
@@ -961,6 +995,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void deletingItemLinkedAsBIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Item__c> items = savedItems(bookList, 2);
     Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
@@ -986,6 +1021,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void itemInSeveralLinksGetsOneError() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Item__c> items = savedItems(bookList, 3);
     savedLink(bookList, items[0], items[1]);
@@ -1001,6 +1037,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void deletingItemAfterDeletingLinksSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Item__c> items = savedItems(bookList, 2);
     Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
@@ -1019,6 +1056,7 @@ private with sharing class BookListItemTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyItemsWithLinks() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Item__c> items = savedItems(bookList, 200);
     List<Book_List_Item_Link__c> links = new List<Book_List_Item_Link__c>();

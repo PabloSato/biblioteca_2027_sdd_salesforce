@@ -131,6 +131,10 @@ Change exactly this, nothing else in existing methods:
     asserts on adds `Author__c != :<VV.AA. Id>`.
   - `AuthorTriggerTest.bulkDeleteBlocksOnlyAuthorsInBooks` → the final `Author__c` count
     adds `Id != :<VV.AA. Id>`.
+  - `BookTriggerTest` (added by owner, 2026-12-18): `deleteBookWithEditionKeepsItsAuthors`
+    and `deletingBookInListIsBlocked` → the `COUNT() FROM Book_Author__c WHERE Book__c = :book.Id`
+    they assert (expected 1) adds `AND Author__c != :<VV.AA. Id>`; keep the value returned by
+    `TestDataFactory.insertDefaultAuthor()` in a variable. Nothing else changes in them.
 
 **Expected red:**
 

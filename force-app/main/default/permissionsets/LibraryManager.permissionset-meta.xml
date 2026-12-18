@@ -176,6 +176,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Book__c.Skip_Author_Guard__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Book__c.Subtitle__c</field>
         <readable>true</readable>
     </fieldPermissions>

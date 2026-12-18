@@ -633,9 +633,10 @@ private with sharing class BookListPhaseTriggerTest {
 
   @IsTest
   static void deletingPhaseWithBooksIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Phase__c record = savedPhase(bookList, 'Uno', 1);
-    Book__c book = new Book__c(Name = 'B');
+    Book__c book = new Book__c(Name = 'B', Skip_Author_Guard__c = true);
     insert book;
     Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
     insert listItem;
@@ -676,10 +677,11 @@ private with sharing class BookListPhaseTriggerTest {
 
   @IsTest
   static void deletingPhaseAfterMovingBooksSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Phase__c record = savedPhase(bookList, 'Uno', 1);
     Book_List_Phase__c other = savedPhase(bookList, 'Dos', 2);
-    Book__c book = new Book__c(Name = 'B');
+    Book__c book = new Book__c(Name = 'B', Skip_Author_Guard__c = true);
     insert book;
     Book_List_Item__c listItem = itemIn(bookList, record, book, 1);
     insert listItem;
@@ -703,6 +705,7 @@ private with sharing class BookListPhaseTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyPhasesWithBooks() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -711,7 +714,7 @@ private with sharing class BookListPhaseTriggerTest {
     insert phases;
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 100; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     List<Book_List_Item__c> listItems = new List<Book_List_Item__c>();

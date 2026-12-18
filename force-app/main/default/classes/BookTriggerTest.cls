@@ -3,14 +3,16 @@ private with sharing class BookTriggerTest {
   private static final String REQUIRED_MESSAGE = 'El título es obligatorio.';
 
   private static Book__c insertOne(String name) {
-    Book__c record = new Book__c(Name = name);
+    Book__c record = new Book__c(Name = name, Skip_Author_Guard__c = true);
     insert record;
     return record;
   }
 
   private static Database.SaveResult tryInsert(String name) {
     return Database.insert(
-      new List<Book__c>{ new Book__c(Name = name) },
+      new List<Book__c>{
+        new Book__c(Name = name, Skip_Author_Guard__c = true)
+      },
       false
     )[0];
   }
@@ -48,6 +50,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void insertWithoutTitleFails() {
+    TestDataFactory.insertDefaultAuthor();
     Test.startTest();
     Database.SaveResult nullTitle = tryInsert(null);
     Database.SaveResult emptyTitle = tryInsert('');
@@ -66,6 +69,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void updateToBlankTitleFails() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c record = insertOne('El Hobbit');
 
     Test.startTest();
@@ -83,6 +87,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void titleIsStoredTrimmed() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c record = insertOne(' El Hobbit ');
     Assert.areEqual(
       'El Hobbit',
@@ -104,6 +109,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void innerSpacesAreKept() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c record = insertOne('El  Hobbit');
 
     Assert.areEqual(
@@ -115,6 +121,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void sameTitleTwiceIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Test.startTest();
     Database.SaveResult first = tryInsert('Dune');
     Database.SaveResult second = tryInsert('Dune');
@@ -133,6 +140,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void readingStatusDefaultsToPending() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c record = insertOne('Dune');
 
     Assert.areEqual(
@@ -144,6 +152,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void clearingReadingStatusFails() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c record = insertOne('Dune');
 
     Test.startTest();
@@ -161,6 +170,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void isComicDefaultsToFalseAndIsIndependentOfTags() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c plain = insertOne('Dune');
     Assert.isFalse(
       reload(plain.Id).Is_Comic__c,
@@ -170,14 +180,19 @@ private with sharing class BookTriggerTest {
     Book__c tagged = new Book__c(
       Name = 'Maus',
       Tags__c = 'Comic',
-      Is_Comic__c = false
+      Is_Comic__c = false,
+      Skip_Author_Guard__c = true
     );
     insert tagged;
     Book__c taggedStored = reload(tagged.Id);
     Assert.areEqual('Comic', taggedStored.Tags__c, 'La etiqueta debe quedar');
     Assert.isFalse(taggedStored.Is_Comic__c, 'Es cómic debe seguir en false');
 
-    Book__c flagged = new Book__c(Name = 'Watchmen', Is_Comic__c = true);
+    Book__c flagged = new Book__c(
+      Name = 'Watchmen',
+      Is_Comic__c = true,
+      Skip_Author_Guard__c = true
+    );
     insert flagged;
     Book__c flaggedStored = reload(flagged.Id);
     Assert.isTrue(flaggedStored.Is_Comic__c, 'Es cómic debe seguir en true');
@@ -186,9 +201,10 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkSameTitleAllSave() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> records = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
-      records.add(new Book__c(Name = 'Libro'));
+      records.add(new Book__c(Name = 'Libro', Skip_Author_Guard__c = true));
     }
 
     Test.startTest();
@@ -207,10 +223,11 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkRejectsOnlyBlankTitles() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> records = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
       String title = Math.mod(i, 2) == 0 ? '  ' : ' Libro ' + i + ' ';
-      records.add(new Book__c(Name = title));
+      records.add(new Book__c(Name = title, Skip_Author_Guard__c = true));
     }
 
     Test.startTest();
@@ -313,11 +330,16 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void sagaWithoutNumberIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
 
     Test.startTest();
     Database.SaveResult result = Database.insert(
-      new Book__c(Name = 'Libro', Saga__c = saga.Id),
+      new Book__c(
+        Name = 'Libro',
+        Saga__c = saga.Id,
+        Skip_Author_Guard__c = true
+      ),
       false
     );
     Test.stopTest();
@@ -332,9 +354,14 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void numberWithoutSagaIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Test.startTest();
     Database.SaveResult result = Database.insert(
-      new Book__c(Name = 'Libro', Saga_Number__c = 1),
+      new Book__c(
+        Name = 'Libro',
+        Saga_Number__c = 1,
+        Skip_Author_Guard__c = true
+      ),
       false
     );
     Test.stopTest();
@@ -349,6 +376,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void sagaBookWithOwnUniverseIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = newUniverse('Universo A');
     Saga__c withUniverse = new Saga__c(
       Name = 'Saga con universo',
@@ -363,7 +391,8 @@ private with sharing class BookTriggerTest {
         Name = 'Libro A',
         Saga__c = withUniverse.Id,
         Saga_Number__c = 1,
-        Universe__c = universe.Id
+        Universe__c = universe.Id,
+        Skip_Author_Guard__c = true
       ),
       false
     );
@@ -372,7 +401,8 @@ private with sharing class BookTriggerTest {
         Name = 'Libro B',
         Saga__c = withoutUniverse.Id,
         Saga_Number__c = 1,
-        Universe__c = universe.Id
+        Universe__c = universe.Id,
+        Skip_Author_Guard__c = true
       ),
       false
     );
@@ -389,11 +419,17 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void negativeNumberIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
 
     Test.startTest();
     Database.SaveResult result = Database.insert(
-      new Book__c(Name = 'Libro', Saga__c = saga.Id, Saga_Number__c = -1),
+      new Book__c(
+        Name = 'Libro',
+        Saga__c = saga.Id,
+        Saga_Number__c = -1,
+        Skip_Author_Guard__c = true
+      ),
       false
     );
     Test.stopTest();
@@ -404,12 +440,18 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void zeroAndDecimalsAreAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     List<Decimal> numbers = new List<Decimal>{ 0, 0.5, 2.5, 7 };
     List<Book__c> books = new List<Book__c>();
     for (Decimal n : numbers) {
       books.add(
-        new Book__c(Name = 'Libro ' + n, Saga__c = saga.Id, Saga_Number__c = n)
+        new Book__c(
+          Name = 'Libro ' + n,
+          Saga__c = saga.Id,
+          Saga_Number__c = n,
+          Skip_Author_Guard__c = true
+        )
       );
     }
 
@@ -429,13 +471,18 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bookWithoutSagaSaves() {
+    TestDataFactory.insertDefaultAuthor();
     Universe__c universe = newUniverse('Universo A');
 
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
       new List<Book__c>{
-        new Book__c(Name = 'Solo universo', Universe__c = universe.Id),
-        new Book__c(Name = 'Nada')
+        new Book__c(
+          Name = 'Solo universo',
+          Universe__c = universe.Id,
+          Skip_Author_Guard__c = true
+        ),
+        new Book__c(Name = 'Nada', Skip_Author_Guard__c = true)
       },
       false
     );
@@ -456,6 +503,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void severalBrokenRulesShowAllErrors() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     Universe__c universe = newUniverse('Universo A');
 
@@ -464,12 +512,17 @@ private with sharing class BookTriggerTest {
       new Book__c(
         Name = 'Libro A',
         Saga__c = saga.Id,
-        Universe__c = universe.Id
+        Universe__c = universe.Id,
+        Skip_Author_Guard__c = true
       ),
       false
     );
     Database.SaveResult b = Database.insert(
-      new Book__c(Name = 'Libro B', Saga_Number__c = -1),
+      new Book__c(
+        Name = 'Libro B',
+        Saga_Number__c = -1,
+        Skip_Author_Guard__c = true
+      ),
       false
     );
     Test.stopTest();
@@ -500,13 +553,24 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void negativeNumberIsNotCheckedForDuplicates() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
 
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
       new List<Book__c>{
-        new Book__c(Name = 'Libro 1', Saga__c = saga.Id, Saga_Number__c = -1),
-        new Book__c(Name = 'Libro 2', Saga__c = saga.Id, Saga_Number__c = -1)
+        new Book__c(
+          Name = 'Libro 1',
+          Saga__c = saga.Id,
+          Saga_Number__c = -1,
+          Skip_Author_Guard__c = true
+        ),
+        new Book__c(
+          Name = 'Libro 2',
+          Saga__c = saga.Id,
+          Saga_Number__c = -1,
+          Skip_Author_Guard__c = true
+        )
       },
       false
     );
@@ -523,21 +587,25 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void uniqueKeyHasAgreedFormat() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     Book__c b1 = new Book__c(
       Name = 'L1',
       Saga__c = saga.Id,
-      Saga_Number__c = 2.5
+      Saga_Number__c = 2.5,
+      Skip_Author_Guard__c = true
     );
     Book__c b2 = new Book__c(
       Name = 'L2',
       Saga__c = saga.Id,
-      Saga_Number__c = 0
+      Saga_Number__c = 0,
+      Skip_Author_Guard__c = true
     );
     Book__c b3 = new Book__c(
       Name = 'L3',
       Saga__c = saga.Id,
-      Saga_Number__c = 7
+      Saga_Number__c = 7,
+      Skip_Author_Guard__c = true
     );
 
     Test.startTest();
@@ -565,11 +633,13 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void uniqueKeyUsesRoundedNumber() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     Book__c book = new Book__c(
       Name = 'Libro',
       Saga__c = saga.Id,
-      Saga_Number__c = 2.555
+      Saga_Number__c = 2.555,
+      Skip_Author_Guard__c = true
     );
 
     Test.startTest();
@@ -587,13 +657,15 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void uniqueKeyIsAlwaysOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     String expected = String.valueOf(saga.Id) + '|1.00';
     Book__c book = new Book__c(
       Name = 'Libro',
       Saga__c = saga.Id,
       Saga_Number__c = 1,
-      Unique_Key__c = 'manual'
+      Unique_Key__c = 'manual',
+      Skip_Author_Guard__c = true
     );
 
     Test.startTest();
@@ -612,7 +684,11 @@ private with sharing class BookTriggerTest {
       'La clave manual debe sobrescribirse al editar'
     );
 
-    Book__c noSaga = new Book__c(Name = 'Sin saga', Unique_Key__c = 'manual');
+    Book__c noSaga = new Book__c(
+      Name = 'Sin saga',
+      Unique_Key__c = 'manual',
+      Skip_Author_Guard__c = true
+    );
     insert noSaga;
     Test.stopTest();
 
@@ -624,12 +700,14 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void uniqueKeyFollowsChanges() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c s1 = newSaga('Saga 1');
     Saga__c s2 = newSaga('Saga 2');
     Book__c book = new Book__c(
       Name = 'Libro',
       Saga__c = s1.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
     insert book;
 
@@ -663,12 +741,14 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void failedSaveKeepsKey() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     Universe__c universe = newUniverse('Universo A');
     Book__c book = new Book__c(
       Name = 'Libro',
       Saga__c = saga.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
     insert book;
 
@@ -690,12 +770,23 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void sameNumberInSameSagaIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
-    insert new Book__c(Name = 'A', Saga__c = saga.Id, Saga_Number__c = 1);
+    insert new Book__c(
+      Name = 'A',
+      Saga__c = saga.Id,
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
+    );
 
     Test.startTest();
     Database.SaveResult result = Database.insert(
-      new Book__c(Name = 'B', Saga__c = saga.Id, Saga_Number__c = 1),
+      new Book__c(
+        Name = 'B',
+        Saga__c = saga.Id,
+        Saga_Number__c = 1,
+        Skip_Author_Guard__c = true
+      ),
       false
     );
     Test.stopTest();
@@ -711,9 +802,20 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void changingToTakenNumberIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
-    Book__c a = new Book__c(Name = 'A', Saga__c = saga.Id, Saga_Number__c = 1);
-    Book__c b = new Book__c(Name = 'B', Saga__c = saga.Id, Saga_Number__c = 2);
+    Book__c a = new Book__c(
+      Name = 'A',
+      Saga__c = saga.Id,
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
+    );
+    Book__c b = new Book__c(
+      Name = 'B',
+      Saga__c = saga.Id,
+      Saga_Number__c = 2,
+      Skip_Author_Guard__c = true
+    );
     insert new List<Book__c>{ a, b };
 
     Test.startTest();
@@ -736,14 +838,25 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void sameNumberInDifferentSagasIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c s1 = newSaga('Saga 1');
     Saga__c s2 = newSaga('Saga 2');
 
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
       new List<Book__c>{
-        new Book__c(Name = 'A', Saga__c = s1.Id, Saga_Number__c = 1),
-        new Book__c(Name = 'B', Saga__c = s2.Id, Saga_Number__c = 1)
+        new Book__c(
+          Name = 'A',
+          Saga__c = s1.Id,
+          Saga_Number__c = 1,
+          Skip_Author_Guard__c = true
+        ),
+        new Book__c(
+          Name = 'B',
+          Saga__c = s2.Id,
+          Saga_Number__c = 1,
+          Skip_Author_Guard__c = true
+        )
       },
       false
     );
@@ -757,11 +870,13 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void editingBookWithoutChangingNumberSaves() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     Book__c book = new Book__c(
       Name = 'Libro',
       Saga__c = saga.Id,
-      Saga_Number__c = 1
+      Saga_Number__c = 1,
+      Skip_Author_Guard__c = true
     );
     insert book;
 
@@ -782,11 +897,17 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkDistinctNumbersSave() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 1; i <= 200; i++) {
       books.add(
-        new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id, Saga_Number__c = i)
+        new Book__c(
+          Name = 'Libro ' + i,
+          Saga__c = saga.Id,
+          Saga_Number__c = i,
+          Skip_Author_Guard__c = true
+        )
       );
     }
 
@@ -817,12 +938,18 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
       Integer n = i == 199 ? 1 : i + 1;
       books.add(
-        new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id, Saga_Number__c = n)
+        new Book__c(
+          Name = 'Libro ' + i,
+          Saga__c = saga.Id,
+          Saga_Number__c = n,
+          Skip_Author_Guard__c = true
+        )
       );
     }
 
@@ -840,10 +967,15 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkRejectsOnlyBrokenRules() {
+    TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
-      Book__c book = new Book__c(Name = 'Libro ' + i, Saga__c = saga.Id);
+      Book__c book = new Book__c(
+        Name = 'Libro ' + i,
+        Saga__c = saga.Id,
+        Skip_Author_Guard__c = true
+      );
       if (Math.mod(i, 2) == 1) {
         book.Saga_Number__c = i;
       }
@@ -910,6 +1042,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void deleteBookWithEditionIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Las Dos Torres');
     Edition__c edition = newEdition('Edición A');
     insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
@@ -933,6 +1066,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void deleteBookWithEditionKeepsItsAuthors() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Las Dos Torres');
     Author__c author = new Author__c(Name = 'Tolkien');
     insert author;
@@ -947,13 +1081,19 @@ private with sharing class BookTriggerTest {
     assertDeleteBlocked(result);
     Assert.areEqual(
       1,
-      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Book__c = :book.Id AND Author__c != :defaultAuthor.Id
+        LIMIT 1
+      ],
       'El Libro-Autor debe seguir existiendo'
     );
   }
 
   @IsTest
   static void deleteBookWithoutEditionsDeletesItsAuthorLinks() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('El Hobbit');
     Author__c author = new Author__c(Name = 'Tolkien');
     insert author;
@@ -986,6 +1126,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void deleteBookSucceedsAfterRemovingFromEditions() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Las Dos Torres');
     Edition__c edition = newEdition('Edición A');
     Book_Edition__c link = new Book_Edition__c(
@@ -1017,9 +1158,10 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyBooksWithEditions() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     Edition__c edition = newEdition('Edición A');
@@ -1102,6 +1244,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void deletingBookInListIsBlocked() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     Author__c author = new Author__c(Name = 'Herbert');
     insert author;
@@ -1126,13 +1269,19 @@ private with sharing class BookTriggerTest {
     );
     Assert.areEqual(
       1,
-      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Book__c = :book.Id AND Author__c != :defaultAuthor.Id
+        LIMIT 1
+      ],
       'El Libro-Autor debe seguir existiendo'
     );
   }
 
   @IsTest
   static void deletingDiscardedBookIsBlocked() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     Book_List__c bookList = newList('Lista A');
     insert new Book_List_Item__c(
@@ -1156,6 +1305,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bookInTwoListsGetsOneError() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     newItem(newList('Lista 1'), book, 1);
     newItem(newList('Lista 2'), book, 1);
@@ -1179,6 +1329,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bookWithEditionsAndListsShowsOnlyEditionsMessage() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     Edition__c edition = newEdition('Edición A');
     insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
@@ -1198,6 +1349,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void afterRemovingEditionsListsMessageAppears() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     Edition__c edition = newEdition('Edición A');
     Book_Edition__c link = new Book_Edition__c(
@@ -1224,6 +1376,7 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void afterRemovingFromListsBookIsDeleted() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = insertOne('Dune');
     Author__c author = new Author__c(Name = 'Herbert');
     insert author;
@@ -1259,9 +1412,10 @@ private with sharing class BookTriggerTest {
 
   @IsTest
   static void bulkDeleteBlocksOnlyBooksInLists() {
+    TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i));
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
     }
     insert books;
     Book_List__c bookList = newList('Lista A');
@@ -1297,6 +1451,235 @@ private with sharing class BookTriggerTest {
       100,
       [SELECT COUNT() FROM Book__c WHERE Name LIKE 'Libro %' LIMIT 1000],
       'Deben quedar los 100 libros en listas'
+    );
+  }
+
+  // ---- Control de alta directa y VV.AA. automático ----
+
+  private static final String MSG_GUARD = 'Los libros solo se pueden crear con el alta de libros, no directamente.';
+  private static final String MSG_NO_DEFAULT_AUTHOR = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.';
+
+  private static void assertRecordError(
+    Database.SaveResult result,
+    String message
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado: ' + error.getMessage()
+    );
+    Assert.areEqual(
+      0,
+      error.getFields().size(),
+      'El error debe ser de registro, sin campo'
+    );
+    Assert.areEqual(message, error.getMessage(), 'Mensaje inesperado');
+  }
+
+  @IsTest
+  static void insertWithoutSkipFlagIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book__c>{ new Book__c(Name = 'Libro') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertRecordError(result, MSG_GUARD);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'No debe existir ningún libro'
+    );
+  }
+
+  @IsTest
+  static void insertWithSkipFlagSavesAndClearsFlag() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'Libro', Skip_Author_Guard__c = true)
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.isFalse(
+      [
+        SELECT Skip_Author_Guard__c
+        FROM Book__c
+        WHERE Id = :result.getId()
+        LIMIT 1
+      ]
+      .Skip_Author_Guard__c,
+      'La marca no debe quedar guardada a verdadero'
+    );
+  }
+
+  @IsTest
+  static void skipFlagInsertLinksDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'Libro', Skip_Author_Guard__c = true)
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    List<Book_Author__c> links = [
+      SELECT Author__c, Role__c
+      FROM Book_Author__c
+      WHERE Book__c = :result.getId()
+      LIMIT 1000
+    ];
+    Assert.areEqual(
+      1,
+      links.size(),
+      'El libro debe tener exactamente un autor'
+    );
+    Assert.areEqual(
+      defaultAuthor.Id,
+      links[0].Author__c,
+      'El autor debe ser VV.AA.'
+    );
+    Assert.areEqual('Author', links[0].Role__c, 'El rol debe ser Author');
+  }
+
+  @IsTest
+  static void skipFlagInsertWithoutDefaultAuthorIsRejected() {
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book__c>{
+        new Book__c(Name = 'Libro', Skip_Author_Guard__c = true)
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertRecordError(result, MSG_NO_DEFAULT_AUTHOR);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'No debe existir ningún libro'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      'No debe existir ningún Libro-Autor'
+    );
+  }
+
+  @IsTest
+  static void updateClearsSkipFlag() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = new Book__c(Name = 'Libro', Skip_Author_Guard__c = true);
+    insert book;
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = book.Id, Skip_Author_Guard__c = true)
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.isFalse(
+      [SELECT Skip_Author_Guard__c FROM Book__c WHERE Id = :book.Id LIMIT 1]
+      .Skip_Author_Guard__c,
+      'La marca no debe quedar guardada a verdadero tras actualizar'
+    );
+  }
+
+  @IsTest
+  static void bulkSkipFlagInsertLinksOneDefaultAuthorEach() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM Book__c
+        WHERE Skip_Author_Guard__c = TRUE
+        LIMIT 1000
+      ],
+      'Ningún libro debe quedar con la marca a verdadero'
+    );
+    List<Book_Author__c> links = [
+      SELECT Book__c, Author__c, Role__c
+      FROM Book_Author__c
+      LIMIT 1000
+    ];
+    Assert.areEqual(200, links.size(), 'Debe haber 200 Libro-Autor');
+    Set<Id> bookIds = new Set<Id>();
+    for (Book_Author__c link : links) {
+      Assert.areEqual(
+        defaultAuthor.Id,
+        link.Author__c,
+        'Todos deben ser de VV.AA.'
+      );
+      Assert.areEqual('Author', link.Role__c, 'El rol debe ser Author');
+      bookIds.add(link.Book__c);
+    }
+    Assert.areEqual(200, bookIds.size(), 'Debe haber un vínculo por libro');
+  }
+
+  @IsTest
+  static void bulkInsertWithoutSkipFlagIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(
+        new Book__c(
+          Name = 'Libro ' + i,
+          Skip_Author_Guard__c = Math.mod(i, 2) == 0
+        )
+      );
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(books, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertSuccess(results[i]);
+      } else {
+        assertRecordError(results[i], MSG_GUARD);
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Book__c LIMIT 1000],
+      'Deben existir los 100 libros con la marca'
     );
   }
 }

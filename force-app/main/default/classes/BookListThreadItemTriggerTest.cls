@@ -14,7 +14,7 @@ private with sharing class BookListThreadItemTriggerTest {
   }
 
   private static Book__c newBook(String title) {
-    Book__c book = new Book__c(Name = title);
+    Book__c book = new Book__c(Name = title, Skip_Author_Guard__c = true);
     insert book;
     return book;
   }
@@ -56,7 +56,9 @@ private with sharing class BookListThreadItemTriggerTest {
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < count; i++) {
       counter++;
-      books.add(new Book__c(Name = 'Libro lote ' + counter));
+      books.add(
+        new Book__c(Name = 'Libro lote ' + counter, Skip_Author_Guard__c = true)
+      );
     }
     insert books;
     List<Book_List_Item__c> records = new List<Book_List_Item__c>();
@@ -171,6 +173,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void nameIsAutoNumber() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -187,6 +190,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void titleShowsBookName() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList, newBook('Rebeca'));
@@ -204,6 +208,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void titleFollowsBookRename() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book__c book = newBook('Rebeca');
@@ -223,6 +228,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void titleFollowsItemBookChange() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList, newBook('Rebeca'));
@@ -242,6 +248,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void itemFromOtherListIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book_List_Thread__c thread = newThread(first, 'T');
@@ -257,6 +264,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void sameItemTwiceInThreadIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -272,6 +280,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void sameItemInTwoThreadsIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread1 = newThread(bookList, 'T1');
     Book_List_Thread__c thread2 = newThread(bookList, 'T2');
@@ -288,6 +297,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void otherListIsNotCheckedAsRepeated() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book_List_Thread__c thread = newThread(first, 'T');
@@ -308,6 +318,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void uniqueKeyIsThreadPipeItem() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -330,6 +341,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void manualKeysAreOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -378,6 +390,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void manyWithoutOrderAreAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     List<Book_List_Item__c> items = newItems(bookList, 3);
@@ -402,6 +415,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void manualOrderKeyWithoutOrderIsCleared() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -420,6 +434,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void zeroOrderIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -434,6 +449,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void negativeOrderIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -448,6 +464,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void decimalOrderIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -462,6 +479,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void duplicateOrderInThreadIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item1 = newItem(bookList);
@@ -478,6 +496,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void sameOrderInOtherThreadIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread1 = newThread(bookList, 'T1');
     Book_List_Thread__c thread2 = newThread(bookList, 'T2');
@@ -495,6 +514,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void changeOrderToExistingIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item1 = newItem(bookList);
@@ -514,6 +534,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void clearingOrderSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -533,6 +554,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void orderKeyIsThreadPipeInteger() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -550,6 +572,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void otherListAndInvalidOrderShowTogether() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book_List_Thread__c thread = newThread(first, 'T');
@@ -585,6 +608,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void threadAndItemCannotBeChanged() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread1 = newThread(bookList, 'T1');
     Book_List_Thread__c thread2 = newThread(bookList, 'T2');
@@ -624,6 +648,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void deletingItemDeletesItsThreadItems() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -647,6 +672,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void deletingThreadDeletesThreadItemsNotItems() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     Book_List_Item__c item = newItem(bookList);
@@ -679,6 +705,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void bulkDistinctSave() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     List<Book_List_Item__c> items = newItems(bookList, 200);
@@ -699,6 +726,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void bulkRejectsLaterDuplicatesOnly() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
     Book_List_Thread__c thread = newThread(bookList, 'T');
     List<Book_List_Item__c> items = newItems(bookList, 200);
@@ -727,6 +755,7 @@ private with sharing class BookListThreadItemTriggerTest {
 
   @IsTest
   static void bulkOtherList() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
     Book_List__c second = newList('L2');
     Book_List_Thread__c thread = newThread(first, 'T');

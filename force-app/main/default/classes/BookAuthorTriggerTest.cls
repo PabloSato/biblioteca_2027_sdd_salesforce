@@ -3,7 +3,7 @@ private with sharing class BookAuthorTriggerTest {
   private static final String DUPLICATE_MESSAGE = 'Este autor ya está en este libro.';
 
   private static Book__c newBook(String title) {
-    Book__c record = new Book__c(Name = title);
+    Book__c record = new Book__c(Name = title, Skip_Author_Guard__c = true);
     insert record;
     return record;
   }
@@ -86,6 +86,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void nameIsAutoNumber() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
 
@@ -101,6 +102,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void roleDefaultsToAuthor() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
 
@@ -117,6 +119,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void invalidRoleIsRejected() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
 
@@ -127,13 +130,19 @@ private with sharing class BookAuthorTriggerTest {
     assertRejected(result);
     Assert.areEqual(
       0,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'No debe haberse guardado ningún vínculo'
     );
   }
 
   @IsTest
   static void clearingRoleIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     Book_Author__c link = newLink(book.Id, author.Id, null);
@@ -154,6 +163,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void roleCanChange() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     Book_Author__c link = newLink(book.Id, author.Id, null);
@@ -174,6 +184,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void twoAuthorsWithRolesInOneBook() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c second = newAuthor('Autor 2');
@@ -186,7 +197,7 @@ private with sharing class BookAuthorTriggerTest {
     List<Book_Author__c> links = [
       SELECT Author__c, Role__c
       FROM Book_Author__c
-      WHERE Book__c = :book.Id
+      WHERE Book__c = :book.Id AND Author__c != :defaultAuthor.Id
       ORDER BY Author__r.Name
       LIMIT 1000
     ];
@@ -197,7 +208,13 @@ private with sharing class BookAuthorTriggerTest {
     Assert.areEqual('Illustrator', links[1].Role__c);
 
     Book__c bookWithAuthors = [
-      SELECT Id, (SELECT Author__c, Role__c FROM Book_Authors__r)
+      SELECT
+        Id,
+        (
+          SELECT Author__c, Role__c
+          FROM Book_Authors__r
+          WHERE Author__c != :defaultAuthor.Id
+        )
       FROM Book__c
       WHERE Id = :book.Id
     ];
@@ -208,7 +225,13 @@ private with sharing class BookAuthorTriggerTest {
     );
 
     for (Author__c author : [
-      SELECT Id, (SELECT Book__c FROM Book_Authors__r)
+      SELECT
+        Id,
+        (
+          SELECT Book__c
+          FROM Book_Authors__r
+          WHERE Author__c != :defaultAuthor.Id
+        )
       FROM Author__c
       WHERE Id IN :new List<Id>{ first.Id, second.Id }
     ]) {
@@ -219,6 +242,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void sameAuthorTwiceInSameBookIsRejected() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     newLink(book.Id, author.Id, 'Author');
@@ -230,13 +254,19 @@ private with sharing class BookAuthorTriggerTest {
     assertDuplicate(result);
     Assert.areEqual(
       1,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Solo debe existir el vínculo original'
     );
   }
 
   @IsTest
   static void sameAuthorInDifferentBooksIsAllowed() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c firstBook = newBook('Libro 1');
     Book__c secondBook = newBook('Libro 2');
     Author__c author = newAuthor('Autor');
@@ -249,13 +279,19 @@ private with sharing class BookAuthorTriggerTest {
     assertSuccess(result);
     Assert.areEqual(
       2,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Deben existir ambos vínculos'
     );
   }
 
   @IsTest
   static void changingAuthorToOneAlreadyInBookIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c second = newAuthor('Autor 2');
@@ -278,6 +314,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void changingAuthorToNewOneSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c third = newAuthor('Autor 3');
@@ -299,6 +336,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void changingOnlyRoleDoesNotRecheck() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     Book_Author__c link = newLink(book.Id, author.Id, null);
@@ -315,6 +353,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void bookCannotBeChanged() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c firstBook = newBook('Libro 1');
     Book__c secondBook = newBook('Libro 2');
     Author__c author = newAuthor('Autor');
@@ -340,6 +379,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void missingAuthorIsRejected() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
 
     Test.startTest();
@@ -349,13 +389,19 @@ private with sharing class BookAuthorTriggerTest {
     assertRejected(result);
     Assert.areEqual(
       0,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'No debe haberse guardado ningún vínculo'
     );
   }
 
   @IsTest
   static void deletingBookDeletesLinksNotAuthors() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c second = newAuthor('Autor 2');
@@ -385,6 +431,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void bulkDistinctPairsSave() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     List<Author__c> authors = new List<Author__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -405,13 +452,19 @@ private with sharing class BookAuthorTriggerTest {
     }
     Assert.areEqual(
       200,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Deben guardarse los 200 vínculos'
     );
   }
 
   @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     List<Author__c> authors = new List<Author__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -437,7 +490,12 @@ private with sharing class BookAuthorTriggerTest {
     }
     Assert.areEqual(
       199,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Deben guardarse 199 vínculos'
     );
     Assert.areEqual(
@@ -445,7 +503,7 @@ private with sharing class BookAuthorTriggerTest {
       [
         SELECT COUNT()
         FROM Book_Author__c
-        WHERE Author__c = :authors[0].Id
+        WHERE Author__c = :authors[0].Id AND Author__c != :defaultAuthor.Id
         LIMIT 1000
       ],
       'El índice 0 debe haberse guardado'
@@ -464,6 +522,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void uniqueKeyIsBookPipeAuthor() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
 
@@ -483,6 +542,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void manualUniqueKeyIsOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     String expected = String.valueOf(book.Id) + '|' + String.valueOf(author.Id);
@@ -513,6 +573,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void uniqueKeyRecomputedWhenAuthorChanges() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c second = newAuthor('Autor 2');
@@ -534,6 +595,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void bulkUniqueKeysAreSet() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     List<Author__c> authors = new List<Author__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -553,7 +615,7 @@ private with sharing class BookAuthorTriggerTest {
       [
         SELECT Author__c, Unique_Key__c
         FROM Book_Author__c
-        WHERE Book__c = :book.Id
+        WHERE Book__c = :book.Id AND Author__c != :defaultAuthor.Id
         LIMIT 1000
       ]
     );

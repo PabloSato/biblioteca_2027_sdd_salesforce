@@ -1,5 +1,95 @@
 public with sharing class BookAuthorHandler {
   private static final String DUPLICATE_MESSAGE = 'Este autor ya está en este libro.';
+  private static final String NO_DEFAULT_AUTHOR_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.';
+  private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
+
+  // Parallel to the books that reach after insert; recomputed on every before insert run.
+  private static List<Boolean> survivorsFlagged;
+
+  /**
+   * @description Returns the Id of the author VV.AA. (Code__c = 'VVAA'), or null.
+   * @return The author Id, or null if it does not exist.
+   */
+  public static Id findDefaultAuthorId() {
+    List<Author__c> found = [
+      SELECT Id
+      FROM Author__c
+      WHERE Code__c = :DEFAULT_AUTHOR_CODE
+      WITH USER_MODE
+      LIMIT 1
+    ];
+    return found.isEmpty() ? null : found[0].Id;
+  }
+
+  /**
+   * @description Remembers which of the books that passed before insert carried the skip
+   * flag. Call it at the end of the before insert run, so records with errors are left out
+   * and the list stays aligned with Trigger.new of after insert.
+   * @param newRecords Trigger.new of before insert.
+   * @param flagged Result of BookHandler.applySkipGuard for the same records.
+   */
+  public static void rememberFlaggedBooks(
+    List<Book__c> newRecords,
+    List<Boolean> flagged
+  ) {
+    survivorsFlagged = new List<Boolean>();
+    for (Integer i = 0; i < newRecords.size(); i++) {
+      if (!newRecords[i].hasErrors()) {
+        survivorsFlagged.add(flagged[i]);
+      }
+    }
+  }
+
+  /**
+   * @description Links VV.AA. (role Author) to the books inserted with the skip flag.
+   * If VV.AA. is missing or a link cannot be saved, that book gets a record error and
+   * is not created.
+   * @param inserted Trigger.new of after insert.
+   */
+  public static void linkDefaultAuthor(List<Book__c> inserted) {
+    Boolean aligned =
+      survivorsFlagged != null &&
+      survivorsFlagged.size() == inserted.size();
+    List<Book__c> flaggedBooks = new List<Book__c>();
+    for (Integer i = 0; i < inserted.size(); i++) {
+      // Without the list, treat every book as flagged: the guard already rejected the rest.
+      if (!aligned || survivorsFlagged[i]) {
+        flaggedBooks.add(inserted[i]);
+      }
+    }
+    if (flaggedBooks.isEmpty()) {
+      return;
+    }
+
+    Id defaultAuthorId = findDefaultAuthorId();
+    if (defaultAuthorId == null) {
+      for (Book__c book : flaggedBooks) {
+        book.addError(NO_DEFAULT_AUTHOR_MESSAGE);
+      }
+      return;
+    }
+
+    List<Book_Author__c> links = new List<Book_Author__c>();
+    for (Book__c book : flaggedBooks) {
+      links.add(
+        new Book_Author__c(
+          Book__c = book.Id,
+          Author__c = defaultAuthorId,
+          Role__c = 'Author'
+        )
+      );
+    }
+    List<Database.SaveResult> results = Database.insert(
+      links,
+      false,
+      AccessLevel.USER_MODE
+    );
+    for (Integer i = 0; i < results.size(); i++) {
+      if (!results[i].isSuccess()) {
+        flaggedBooks[i].addError(NO_DEFAULT_AUTHOR_MESSAGE);
+      }
+    }
+  }
 
   /**
    * @description Rejects a Libro-Autor whose book and author are already linked
