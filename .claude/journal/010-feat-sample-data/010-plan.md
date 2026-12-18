@@ -14,5 +14,5 @@ Status: In progress
 
 Extension (owner, 2026-12-14): list views `All`.
 
-- [ ] 03 — all-list-views → tasks/03-all-list-views.md <!-- depends on: 01 -->
+- [x] 03 — all-list-views → tasks/03-all-list-views.md <!-- depends on: 01 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- depends on: 03; always last -->

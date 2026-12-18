@@ -52,3 +52,19 @@ Alternatives rejected: que el dueño fije el orden a mano en el navegador y se r
 excepción.
 Files touched: `.claude/journal/010-feat-sample-data/010-spec.md`, `010-plan.md`,
 `tasks/03-all-list-views.md`, `tasks/04-documentation.md`.
+
+### 2026-12-18 — Tarea 03: list views `All` en los 12 objetos con pestaña
+
+Decision: se crean a mano las 12 list views `All` («Todos los registros», `filterScope`
+`Everything`, sin filtros ni `sharedTo`) con las columnas de la tabla de la tarea. Se
+desplegaron a `biblioteca` sin errores y el dueño verificó en el navegador (recarga fuerte)
+que las 12 aparecen en el selector y muestran todos los registros de ejemplo.
+Why: ningún generador `sf` crea list views; se escriben en su ruta estándar y se validan con
+el despliegue (regla del dueño). Antes del despliegue, el org no tenía ninguna list view de
+objetos `__c`, así que no se sobrescribió nada.
+Alternatives rejected: ninguna; no hubo desviaciones de la tarea.
+Files touched: `force-app/main/default/objects/<Objeto>/listViews/All.listView-meta.xml`
+(12 ficheros nuevos), `010-plan.md`, `.claude/status.md`.
+Checks: lint sin Critical/High; Apex 393/393 en el org, cobertura ≥ 90 % por clase; retrieve
+de las 12 vistas idéntico a la tabla. `prettier:verify` solo avisa de los 5 ficheros
+anteriores a la rama.
