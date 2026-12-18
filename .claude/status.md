@@ -1,18 +1,24 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-18
-Branch: feat/sample-data
-Journal: .claude/journal/010-feat-sample-data/
+Branch: feat/book-edition-service
+Journal: .claude/journal/011-feat-book-edition-service/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 010 extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`)
+Branch 011 (`feat/book-edition-service`): spec approved, Phase 2 (plan) next. Spec in
+`.claude/journal/011-feat-book-edition-service/011-spec.md` (owner-approved 2026-12-18):
+`BookService` (`createBook`, `createEdition`), insert guards on `Book__c`/`Edition__c`,
+automatic VV.AA. (`Author__c.Code__c` = `VVAA`, `Book_Author__c.Replace_Default_Author__c`),
+edition deleted when its last copy goes, sample data reload. No `On review` in this branch.
+
+Previous: Branch 010 extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`)
 on `Room__c`, `Bookcase__c`, `Shelf__c`, `Copy__c`. Re-plan approved (2026-12-18): task 04
 (`location-path`, no `On review`) then 05 (documentation, replaces the old pending 04).
 Branch 010 is COMPLETE again: tasks 01–05 done (03: 12 `All` list views, owner-verified; 04:
@@ -162,7 +168,9 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 
 ## Next steps
 
-- Branch complete: the owner pushes and opens the PR (reference branch is `develop`,
+- Branch 011: `/clear`, then Phase 2 — write `011-plan.md`, `tasks/` and an empty
+  `011-decisions.md` from the approved spec. Branch 011 was created from `develop`.
+- Branch 010 complete: the owner pushes and opens the PR (reference branch is `develop`,
   not `main`).
 - Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
   (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
