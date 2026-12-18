@@ -3,7 +3,7 @@
     <fullName>All</fullName>
     <columns>NAME</columns>
     <columns>Edition__c</columns>
-    <columns>Shelf__c</columns>
+    <columns>Location_Path__c</columns>
     <filterScope>Everything</filterScope>
     <label>Todos los registros</label>
 </ListView>

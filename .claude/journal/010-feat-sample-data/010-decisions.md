@@ -87,3 +87,27 @@ Alternatives rejected: sustituir también el lookup en las fichas (la fórmula n
 editar); verificación del dueño en el navegador (el dueño no quiere pruebas manuales).
 Files touched: `010-spec.md`, `010-plan.md`, `tasks/04-location-path.md`,
 `tasks/05-documentation.md`, `tasks/04-documentation.md` (borrado), `.claude/status.md`.
+
+### 2026-12-18 — Tarea 04 (location-path): ejecutada
+
+Decision: se entrega la tarea tal como estaba escrita: 4 campos fórmula `Location_Path__c`
+(«Ubicación») con permiso de solo lectura en `LibraryManager`, 4 compact layouts
+`Location_Path` asignados por defecto, `searchLayouts` en `Room__c`, `Bookcase__c` y
+`Shelf__c` (no en `Copy__c`), la lista de copias del layout de Edición con `NAME` y
+`Location_Path__c`, y las 4 list views `All` con «Ubicación» en lugar del padre directo.
+Why: decisiones del dueño en el replanteo. Único ajuste: `prettier --write` sobre los 7
+ficheros nuevos o editados que Prettier marcaba (3 `.object-meta.xml` y 4 campos): solo
+cambia el estilo (el `>` del `searchLayouts` queda con 4 espacios y se parte la línea de la
+`description`), no el contenido. Si una tarea futura escribe a mano XML con líneas largas
+o `searchLayouts`, debe dejarlo ya con ese formato.
+Alternatives rejected: ninguna; no hubo desviaciones de contenido.
+Files touched: 4 `fields/Location_Path__c.field-meta.xml`, 4
+`compactLayouts/Location_Path.compactLayout-meta.xml`, 4 `.object-meta.xml`, 4
+`listViews/All.listView-meta.xml`, `Edition__c-Edition Layout.layout-meta.xml`,
+`LibraryManager.permissionset-meta.xml`, `010-plan.md`, `.claude/status.md`.
+Checks: lint sin Critical/High; dry-run `Succeeded` con 393/393 tests y cobertura ≥ 90 % por
+clase; deploy `Succeeded` (207/207); retrieve igual a la tarea; las 4 consultas devuelven
+los caminos esperados (3 copias, 2 baldas, 1 estantería, 1 habitación). Sin comprobar a
+ojo (aceptado por el dueño): cabecera, desplegable de lookups, columnas y search layouts
+frente a la documentación. `docs/command-sheet.md` tenía cambios ajenos a la tarea y se
+dejó fuera del commit.

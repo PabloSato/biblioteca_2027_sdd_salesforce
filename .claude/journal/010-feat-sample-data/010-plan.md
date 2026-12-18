@@ -19,5 +19,5 @@ Extension (owner, 2026-12-14): list views `All`.
 Extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`). Re-plan:
 the pending documentation task (old 04) is replaced by 05, which covers both extensions.
 
-- [ ] 04 — location-path → tasks/04-location-path.md <!-- depends on: 03 -->
+- [x] 04 — location-path → tasks/04-location-path.md <!-- depends on: 03 -->
 - [ ] 05 — documentation → tasks/05-documentation.md <!-- depends on: 04; always last -->

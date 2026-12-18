@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Location_Path__c</fullName>
+    <description
+  >Ruta de la balda desde la casa (casa › habitación › estantería), para saber dónde está.</description>
+    <externalId>false</externalId>
+    <formula
+  ><![CDATA[Bookcase__r.Room__r.House__r.Name & " › " & Bookcase__r.Room__r.Name & " › " & Bookcase__r.Name]]></formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <label>Ubicación</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>
