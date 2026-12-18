@@ -55,17 +55,44 @@ patterns:
 
 ## `.claude/status.md`
 
-Snapshot of the current state. Overwrite on each update. It is the pointer the executor
-reads on start: it names the active branch, the branch `Status`, and the single current
-task file. Durable cross-task decisions the next executor must know are carried here (short
-form; full detail stays in the decisions log). Structure in
+Snapshot of the current state of the **active branch only**. Overwrite on each update. It
+is the pointer the executor reads on start: it names the active branch, the branch
+`Status`, and the single current task file. Structure in
 `.claude/templates/status-template.md`.
+
+- `Current focus` describes the active branch only. No history of previous branches
+  ("Previous: ..."): that lives in their journals.
+- `Key decisions` carries the durable cross-task decisions the next executor of **this
+  branch** must know (short form; full detail stays in the decisions log). They do not
+  carry over to the next branch.
+
+**Branch change cleanup.** When Phase 1 of a new branch points `status.md` at it, and
+before writing anything else there:
+
+1. Read the previous branch's `Key decisions` and propose to the owner, as a short list,
+   the entries that still hold for any branch, each with its destination. Never
+   `CLAUDE.md`: lessons are loaded only when they apply.
+   - `.claude/rules/apex-lessons.md` (`paths: **/*.{cls,trigger}`): Apex and platform
+     behaviour, user-facing message rules.
+   - `.claude/rules/metadata-lessons.md` (`paths: force-app/**/*-meta.xml`): metadata
+     (objects, fields, layouts, FlexiPages, list views, picklists).
+   - `.claude/rules/data-lessons.md` (`paths: data/**`, `scripts/sample-data.js`): seed
+     and sample data.
+   - `.claude/instructions/sf-cli.md`: how to run `sf` commands and the gates.
+   - `.claude/agents/test-writer.md` / `.claude/agents/sf-admin.md`: lessons for those
+     subagents only.
+     Entries that only applied to the previous branch are dropped. Skip entries already
+     present at their destination.
+2. Wait for the owner's approval; move the approved entries.
+3. Empty `Key decisions` and `Current focus`, and only then fill them for the new branch.
+
+Everything not moved stays in the previous branch's `NNN-decisions.md`.
 
 ## Creation order
 
 - **Phase 1:** create the branch, the branch folder and `NNN-spec.md` (copied from
   template). Fill the spec incrementally as points are settled. Point `status.md` at the
-  branch; `Status: In definition`.
+  branch (running the branch change cleanup above); `Status: In definition`.
 - **Phase 2:** create `NNN-plan.md`, the `tasks/` folder with one `NN-<slug>.md` per task
   (all copied from templates), and an empty `NNN-decisions.md`, before any code.
 - **Phase 3:** append to `NNN-decisions.md` AS decisions happen — not batched at the end.
