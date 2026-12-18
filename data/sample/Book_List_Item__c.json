@@ -1,0 +1,30 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Book_List_Item__c", "referenceId": "ItemRef1" },
+      "Book_List__c": "@BookListRef1",
+      "Book__c": "@BookRef3",
+      "Position__c": 1,
+      "Phase__c": "@PhaseRef1",
+      "Lane__c": "@LaneRef1",
+      "Inclusion_Status__c": "Included"
+    },
+    {
+      "attributes": { "type": "Book_List_Item__c", "referenceId": "ItemRef2" },
+      "Book_List__c": "@BookListRef1",
+      "Book__c": "@BookRef1",
+      "Position__c": 2,
+      "Phase__c": "@PhaseRef2",
+      "Lane__c": "@LaneRef1",
+      "Inclusion_Status__c": "Included"
+    },
+    {
+      "attributes": { "type": "Book_List_Item__c", "referenceId": "ItemRef3" },
+      "Book_List__c": "@BookListRef1",
+      "Book__c": "@BookRef4",
+      "Position__c": 3,
+      "Phase__c": "@PhaseRef2",
+      "Inclusion_Status__c": "Candidate"
+    }
+  ]
+}

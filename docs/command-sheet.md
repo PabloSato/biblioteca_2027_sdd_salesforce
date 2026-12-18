@@ -49,17 +49,19 @@ Comandos usados en el proyecto, por dónde se ejecutan. Se amplía al cerrar cad
 
 ### Datos
 
-| Comando                                      | Para qué                                                                                         | Punto |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----- |
-| `sf data import tree --files <fichero>.json` | Cargar en la org los datos semilla (el autor VV.AA.). Es una escritura de datos: pide aprobación | 1.5   |
+| Comando                                      | Para qué                                                                                                                                                                          | Punto |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `sf data import tree --files <fichero>.json` | Cargar en la org los datos semilla (el autor VV.AA.). Es una escritura de datos: pide aprobación                                                                                  | 1.5   |
+| `node scripts/sample-data.js load`           | Cargar los datos de ejemplo de `data/sample/` en `biblioteca` y guardar sus Ids en `data/sample/loaded-ids.json`. Si ese fichero ya existe, no carga nada                         | 1.13  |
+| `node scripts/sample-data.js clean`          | Borrar solo los registros cuyos Ids están en `data/sample/loaded-ids.json`, de los hijos a los padres, y eliminar el fichero. Si se para a medias, se relanza y sigue donde quedó | 1.13  |
 
 ### Código
 
-| Comando                                                                                                          | Para qué                                                                     | Punto |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----- |
-| `sf apex generate class --name <Nombre> --output-dir force-app/main/default/classes`                             | Crear una clase de Apex con su `-meta.xml`. Sin él, la clase no se despliega | 0.6   |
-| `sf apex generate class --name <Nombre>Test --template ApexUnitTest --output-dir force-app/main/default/classes` | Crear una clase de test de Apex                                              | 0.6   |
-| `sf static-resource generate --name <Nombre> --type <mime> --output-dir force-app/main/default/staticresources`  | Crear un static resource con su `-meta.xml` (comando deprecado, aún válido)  | 1.7   |
+| Comando                                                                                                          | Para qué                                                                                                                                                                         | Punto |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `sf apex generate class --name <Nombre> --output-dir force-app/main/default/classes`                             | Crear una clase de Apex con su `-meta.xml`. Sin él, la clase no se despliega                                                                                                     | 0.6   |
+| `sf apex generate class --name <Nombre>Test --template ApexUnitTest --output-dir force-app/main/default/classes` | Crear una clase de test de Apex. Ya no se usa desde el 1.6: los tests los escribe el subagente test-writer con Write, y `guard-bash.py` bloquea los comandos que nombran un test | 0.6   |
+| `sf static-resource generate --name <Nombre> --type <mime> --output-dir force-app/main/default/staticresources`  | Crear un static resource con su `-meta.xml` (comando deprecado, aún válido)                                                                                                      | 1.7   |
 
 ### Gates y calidad
 

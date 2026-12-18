@@ -1,0 +1,49 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Book_Author__c",
+        "referenceId": "BookAuthorRef1"
+      },
+      "Book__c": "@BookRef1",
+      "Author__c": "@AuthorRef1",
+      "Role__c": "Author"
+    },
+    {
+      "attributes": {
+        "type": "Book_Author__c",
+        "referenceId": "BookAuthorRef2"
+      },
+      "Book__c": "@BookRef2",
+      "Author__c": "@AuthorRef1",
+      "Role__c": "Author"
+    },
+    {
+      "attributes": {
+        "type": "Book_Author__c",
+        "referenceId": "BookAuthorRef3"
+      },
+      "Book__c": "@BookRef3",
+      "Author__c": "@AuthorRef1",
+      "Role__c": "Author"
+    },
+    {
+      "attributes": {
+        "type": "Book_Author__c",
+        "referenceId": "BookAuthorRef4"
+      },
+      "Book__c": "@BookRef4",
+      "Author__c": "@AuthorRef2",
+      "Role__c": "Author"
+    },
+    {
+      "attributes": {
+        "type": "Book_Author__c",
+        "referenceId": "BookAuthorRef5"
+      },
+      "Book__c": "@BookRef5",
+      "Author__c": "@AuthorRef2",
+      "Role__c": "Author"
+    }
+  ]
+}

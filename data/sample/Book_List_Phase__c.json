@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Book_List_Phase__c",
+        "referenceId": "PhaseRef1"
+      },
+      "Name": "Primeros pasos",
+      "Book_List__c": "@BookListRef1",
+      "Order__c": 1
+    },
+    {
+      "attributes": {
+        "type": "Book_List_Phase__c",
+        "referenceId": "PhaseRef2"
+      },
+      "Name": "Profundizar",
+      "Book_List__c": "@BookListRef1",
+      "Order__c": 2
+    }
+  ]
+}

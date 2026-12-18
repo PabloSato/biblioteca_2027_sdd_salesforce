@@ -41,3 +41,19 @@ Lo que pasa al guardar o borrar un registro de `Bookcase__c` y no se ve en el pr
 - **Hace:** mientras al menos una estantería tenga esa habitación, la habitación no se puede borrar. Detalle en [Room__c — No se puede borrar si tiene estanterías](Room__c.md#no-se-puede-borrar-si-tiene-estanterías).
 - **Código:** `force-app/main/default/triggers/RoomTrigger.trigger` (→ `LocationHandler`)
 - **Desde:** 002-feat-location-hierarchy
+
+## Ruta de ubicación
+
+- **Tipo:** fórmula (entre objetos)
+- **Se dispara:** cada vez que se muestra o se consulta la estantería; no hace falta guardarla.
+- **Hace:** `Location_Path__c` (campo «Ubicación») muestra la ruta de la estantería desde la casa: casa › habitación (por ejemplo «Casa de ejemplo › Salón»). Si cambia el nombre de la casa o de la habitación, o la estantería pasa a otra habitación, la estantería lo muestra ya cambiado sin editarla.
+- **Código:** `force-app/main/default/objects/Bookcase__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data
+
+## Su nombre forma la ruta de ubicación de lo que contiene (resumen)
+
+- **Tipo:** fórmula (en `Shelf__c` y `Copy__c`)
+- **Se dispara:** al mostrar o consultar una balda o copia que cuelga de esta estantería.
+- **Hace:** el nombre de la estantería aparece en la «Ubicación» de sus baldas y de las copias de esas baldas; si se cambia el nombre, todas lo muestran ya cambiado sin editarlas. Detalle en [Shelf__c — Ruta de ubicación](Shelf__c.md#ruta-de-ubicación) y [Copy__c — Ruta de ubicación](Copy__c.md#ruta-de-ubicación).
+- **Código:** `force-app/main/default/objects/Shelf__c/fields/Location_Path__c.field-meta.xml`; `force-app/main/default/objects/Copy__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data

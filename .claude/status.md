@@ -3,19 +3,25 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-14
-Branch: feat/app-navigation
-Journal: .claude/journal/008-feat-app-navigation/
+Date: 2026-12-18
+Branch: feat/sample-data
+Journal: .claude/journal/010-feat-sample-data/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 008 `feat/app-navigation` COMPLETE: tasks 01–05 done (app `Library` «Biblioteca» with
-12 tabs; `Book_Record_Page` and `Edition_Record_Page` default on desktop and phone;
-`Edition__c.Cover__c` «Portada»; task 05 found nothing to document in `docs/behaviour/`).
-Next: the owner pushes and opens the PR; no further work on this branch.
+Branch 010 extension 2 (owner, 2026-12-18): location path «Ubicación» (`Location_Path__c`)
+on `Room__c`, `Bookcase__c`, `Shelf__c`, `Copy__c`. Re-plan approved (2026-12-18): task 04
+(`location-path`, no `On review`) then 05 (documentation, replaces the old pending 04).
+Branch 010 is COMPLETE again: tasks 01–05 done (03: 12 `All` list views, owner-verified; 04:
+`Location_Path__c` deployed and checked by retrieve and queries; 05: documented in
+`docs/behaviour` for House, Room, Bookcase, Shelf, Copy). Owner pushes and opens the PR.
+Previous state: branch 010 complete: tasks 01 (sample data + `scripts/sample-data.js` `load`/`clean`) and
+02 (documentation: nothing to document) done; the org holds the 41 sample records. Owner
+pushes and opens the PR. Branch 010 is numbered 010 because folder 009
+(`feat/library-manager-access`) exists empty with no commits.
 
 ## Key decisions (durable)
 
@@ -27,7 +33,7 @@ Next: the owner pushes and opens the PR; no further work on this branch.
 - Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
   (also written into `.claude/agents/sf-admin.md`).
 - Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
-  owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
+  owner approval; sample data goes to `data/sample/`, never mixed — owner decision.
 - Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
   `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
 - User-facing messages are custom, in Spanish, non-technical — owner rule.
@@ -139,10 +145,28 @@ keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `c
 - Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
   blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
   commit, then `git stash pop`.
+- Branch 010 (owner, Phase 2): names `scripts/sample-data.js` (`load` / `clean`),
+  `data/sample/sample-plan.json`, `data/sample/<ObjectApiName>.json`, Ids file
+  `data/sample/loaded-ids.json` (git-ignored), blocker test book «Bloqueo de prueba».
+- `sf data import tree --plan` loses the Ids already created when a later file fails
+  (plugin-data 5.1.32): the script imports one object per `--files` call and resolves the
+  `@Ref` itself — owner-approved.
+- `ListView` metadata has no sort field: the `All` list views set no row order (owner removed
+  the sort requirement from the spec, 2026-12-18).
+
+- Branch 010 extension 2 (owner): field `Location_Path__c` («Ubicación»), compact layouts
+  `Location_Path` («Ubicación»); «Ubicación» replaces the parent column where the parent is
+  only displayed; record layouts keep the parent lookups. Search layouts get it in BOTH
+  «Search Results» and «Lookup Dialogs»: NOT checked against the docs (help.salesforce.com
+  renders empty, developer.salesforce.com 403 via the proxy). No `On review` (owner).
 
 ## Next steps
 
-- Branch 008 is complete: the owner pushes and opens the PR. New work starts with `/definir`.
+- Branch complete: the owner pushes and opens the PR (reference branch is `develop`,
+  not `main`).
+- Sample data lives in `biblioteca` now: `node scripts/sample-data.js clean` removes it
+  (takes > 2 min: run it in the background); `loaded-ids.json` is git-ignored.
+- Sample data is temporary test data (load → test → clean): no collision pre-checks — owner.
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.

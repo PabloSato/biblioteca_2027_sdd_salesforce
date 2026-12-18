@@ -47,7 +47,7 @@
     </relatedLists>
     <relatedLists>
         <fields>NAME</fields>
-        <fields>Shelf__c</fields>
+        <fields>Location_Path__c</fields>
         <relatedList>Copy__c.Edition__c</relatedList>
     </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>

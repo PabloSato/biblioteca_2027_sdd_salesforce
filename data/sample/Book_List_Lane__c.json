@@ -1,0 +1,9 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Book_List_Lane__c", "referenceId": "LaneRef1" },
+      "Name": "Tolkien",
+      "Book_List__c": "@BookListRef1"
+    }
+  ]
+}

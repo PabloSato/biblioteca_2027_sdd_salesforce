@@ -1,0 +1,8 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "House__c", "referenceId": "HouseRef1" },
+      "Name": "Casa de ejemplo"
+    }
+  ]
+}

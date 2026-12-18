@@ -1,0 +1,9 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Bookcase__c", "referenceId": "BookcaseRef1" },
+      "Name": "Estantería del salón",
+      "Room__c": "@RoomRef1"
+    }
+  ]
+}

@@ -41,3 +41,19 @@ Lo que pasa al guardar o borrar un registro de `Shelf__c` y no se ve en el propi
 - **Hace:** mientras al menos una balda tenga esa estantería, la estantería no se puede borrar. Detalle en [Bookcase__c — No se puede borrar si tiene baldas](Bookcase__c.md#no-se-puede-borrar-si-tiene-baldas).
 - **Código:** `force-app/main/default/triggers/BookcaseTrigger.trigger` (→ `LocationHandler`)
 - **Desde:** 002-feat-location-hierarchy
+
+## Ruta de ubicación
+
+- **Tipo:** fórmula (entre objetos)
+- **Se dispara:** cada vez que se muestra o se consulta la balda; no hace falta guardarla.
+- **Hace:** `Location_Path__c` (campo «Ubicación») muestra la ruta de la balda desde la casa: casa › habitación › estantería (por ejemplo «Casa de ejemplo › Salón › Estantería del salón»). Si cambia el nombre de alguno de ellos, o la balda pasa a otra estantería, la balda lo muestra ya cambiado sin editarla.
+- **Código:** `force-app/main/default/objects/Shelf__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data
+
+## Su nombre forma la ruta de ubicación de sus copias (resumen)
+
+- **Tipo:** fórmula (en `Copy__c`)
+- **Se dispara:** al mostrar o consultar una copia de esta balda.
+- **Hace:** el nombre de la balda es el último tramo de la «Ubicación» de sus copias; si se cambia el nombre, las copias lo muestran ya cambiado sin editarlas. Detalle en [Copy__c — Ruta de ubicación](Copy__c.md#ruta-de-ubicación).
+- **Código:** `force-app/main/default/objects/Copy__c/fields/Location_Path__c.field-meta.xml`
+- **Desde:** 010-feat-sample-data
