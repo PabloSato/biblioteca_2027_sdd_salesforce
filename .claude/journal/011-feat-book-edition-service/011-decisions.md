@@ -33,3 +33,17 @@ Decision: El owner amplió la Regla B con `BookTriggerTest.deleteBookWithEdition
 Why: Cada método que inserta un libro necesita VV.AA. antes (Regla A) y los recuentos de enlaces por libro deben ignorarla (Regla B).
 Alternatives rejected: Leer entero cada archivo con Read para revisar las Reglas A y B (mucho contexto y no da el diff).
 Files touched: `.claude/journal/011-feat-book-edition-service/tasks/02-book-insert-guard.md`, clases de test ajustadas por `test-writer`.
+
+### 2026-12-19 — Tarea 03: guard de alta directa de `Edition__c` y marca `Skip_Copy_Guard__c`
+
+Decision: `Edition__c` rechaza el insert sin `Skip_Copy_Guard__c` = `true` (error de registro, mensaje del spec). La marca se pone a `false` en before insert y before update. Se añadieron `EditionHandler.requireSkipFlagOnInsert` (solo se llama en insert, `Trigger.isInsert`) y `EditionHandler.clearSkipFlag`, ambos antes de las dos llamadas existentes del trigger, que no cambian. Campo y permiso escritos por `sf-admin`, sin diferencias con la asignación; el campo no está en ningún layout. `test-writer` añadió 4 tests a `EditionTriggerTest` y aplicó la Regla A (`Skip_Copy_Guard__c = true` en los builders de `Edition__c`) en `EditionTriggerTest`, `BookEditionTriggerTest`, `BookTriggerTest`, `ShelfTriggerTest` y `CollectionTriggerTest`, sin tocar aserciones. Rojo: exactamente los 4 tests nuevos fallaron por aserción (400/404 pasaban). Verde: 404/404, lint sin Critical ni High, cobertura ≥ 90 % por clase, deploy a `biblioteca` correcto (`0Affj00000eUMYjCAO`).
+Why: Que una edición solo se cree con el alta de ediciones (tarea 07), junto con su primera copia, o con la marca en cargas de datos y tests.
+Alternatives rejected: Ninguna.
+Files touched: `force-app/main/default/objects/Edition__c/fields/Skip_Copy_Guard__c.field-meta.xml`, `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`, `force-app/main/default/classes/EditionHandler.cls`, `force-app/main/default/triggers/EditionTrigger.trigger`, `EditionTriggerTest.cls` y las clases de test ajustadas por Regla A.
+
+### 2026-12-19 — Tarea 03: cobertura de la Regla A sin poder buscar en los tests
+
+Decision: `test-writer` no pudo listar la carpeta `classes/` ni hacer `grep` (el shell solo le deja ejecutar el gate; `guard-bash.py` también me bloqueó el `grep` a mí), así que la Regla A se aplicó sobre las clases que localizó por nombre. La comprobación real fue el gate completo con la implementación aplicada: 404/404, sin ningún fallo con el mensaje del guard.
+Why: Una clase de test que inserte `Edition__c` sin la marca fallaría con el mensaje del guard; no falló ninguna.
+Alternatives rejected: Buscar `Edition__c` en los tests con `grep` por el shell (bloqueado por el hook; no se rodea).
+Files touched: ninguno.

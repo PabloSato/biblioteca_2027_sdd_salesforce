@@ -327,7 +327,8 @@ private class CollectionTriggerTest {
       Name = name,
       Pages__c = 300,
       Edition_Type__c = 'Pocket',
-      Collection__c = collectionId
+      Collection__c = collectionId,
+      Skip_Copy_Guard__c = true
     );
   }
 

@@ -11,6 +11,10 @@ trigger EditionTrigger on Edition__c(
       'No se puede borrar esta edición porque tiene copias. Bórralas o asígnalas a otra edición antes de borrarla.'
     );
   } else {
+    if (Trigger.isInsert) {
+      EditionHandler.requireSkipFlagOnInsert(Trigger.new);
+    }
+    EditionHandler.clearSkipFlag(Trigger.new);
     EditionHandler.trimAndRequireName(Trigger.new);
     EditionHandler.enforceUniqueIsbn(Trigger.new, Trigger.oldMap);
   }

@@ -14,7 +14,8 @@ private class EditionTriggerTest {
       Name = name,
       ISBN__c = isbn,
       Pages__c = 300,
-      Edition_Type__c = 'Pocket'
+      Edition_Type__c = 'Pocket',
+      Skip_Copy_Guard__c = true
     );
   }
 
@@ -664,6 +665,128 @@ private class EditionTriggerTest {
       100,
       [SELECT COUNT() FROM Copy__c WHERE Shelf__c = :shelf.Id],
       'Deben quedar 100 copias'
+    );
+  }
+
+  // ---- Control de alta directa ----
+
+  private static final String GUARD_MESSAGE = 'Las ediciones solo se pueden crear con el alta de ediciones, junto con su primera copia.';
+
+  private static void assertGuardRejected(Database.SaveResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'StatusCode inesperado: ' + error.getMessage()
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser de registro, sin campo'
+    );
+    Assert.areEqual(GUARD_MESSAGE, error.getMessage(), 'Mensaje inesperado');
+  }
+
+  @IsTest
+  static void insertWithoutSkipFlagIsRejected() {
+    Edition__c edition = buildEdition('Sin marca', null);
+    edition.Skip_Copy_Guard__c = false;
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(edition);
+    Test.stopTest();
+
+    assertGuardRejected(result);
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c LIMIT 1000],
+      'No debe existir ninguna edición'
+    );
+  }
+
+  @IsTest
+  static void insertWithSkipFlagSavesAndClearsFlag() {
+    Edition__c edition = buildEdition('Con marca', null);
+    edition.Skip_Copy_Guard__c = true;
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(edition);
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.isFalse(
+      [
+        SELECT Skip_Copy_Guard__c
+        FROM Edition__c
+        WHERE Id = :result.getId()
+        LIMIT 1
+      ]
+      .Skip_Copy_Guard__c,
+      'La marca no debe quedar guardada a verdadero'
+    );
+  }
+
+  @IsTest
+  static void updateClearsSkipFlag() {
+    Edition__c edition = buildEdition('Con marca', null);
+    insert edition;
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Edition__c>{
+        new Edition__c(Id = edition.Id, Skip_Copy_Guard__c = true)
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.isFalse(
+      [SELECT Skip_Copy_Guard__c FROM Edition__c WHERE Id = :edition.Id LIMIT 1]
+      .Skip_Copy_Guard__c,
+      'La marca no debe quedar guardada a verdadero tras actualizar'
+    );
+  }
+
+  @IsTest
+  static void bulkInsertWithoutSkipFlagIsRejected() {
+    List<Edition__c> editions = new List<Edition__c>();
+    for (Integer i = 0; i < 200; i++) {
+      Edition__c edition = buildEdition('Guard ' + i, null);
+      edition.Skip_Copy_Guard__c = Math.mod(i, 2) == 0;
+      editions.add(edition);
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(editions, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < 200; i++) {
+      if (Math.mod(i, 2) == 0) {
+        assertSuccess(results[i]);
+      } else {
+        assertGuardRejected(results[i]);
+      }
+    }
+    Assert.areEqual(
+      100,
+      [SELECT COUNT() FROM Edition__c WHERE Name LIKE 'Guard %' LIMIT 1000],
+      'Deben existir las 100 ediciones con marca'
+    );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM Edition__c
+        WHERE Skip_Copy_Guard__c = TRUE
+        LIMIT 1000
+      ],
+      'Ninguna edición debe quedar con la marca a verdadero'
     );
   }
 }

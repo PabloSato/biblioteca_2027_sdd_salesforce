@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Skip_Copy_Guard__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description
+  >Solo para cargas de datos y tests: deja crear la edición sin el alta de ediciones y sin su primera copia. El sistema lo vuelve a poner a falso al guardar.</description>
+    <label>Saltar control de copia</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

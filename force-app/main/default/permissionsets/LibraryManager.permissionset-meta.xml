@@ -250,6 +250,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>true</editable>
+        <field>Edition__c.Skip_Copy_Guard__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>false</editable>
         <field>Room__c.Location_Path__c</field>
         <readable>true</readable>

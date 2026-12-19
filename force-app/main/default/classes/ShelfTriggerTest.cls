@@ -280,7 +280,8 @@ private with sharing class ShelfTriggerTest {
     Edition__c edition = new Edition__c(
       Name = 'Edición',
       Pages__c = 300,
-      Edition_Type__c = 'Pocket'
+      Edition_Type__c = 'Pocket',
+      Skip_Copy_Guard__c = true
     );
     insert edition;
     return edition;

@@ -1004,7 +1004,8 @@ private with sharing class BookTriggerTest {
     Edition__c edition = new Edition__c(
       Name = name,
       Pages__c = 300,
-      Edition_Type__c = 'Pocket'
+      Edition_Type__c = 'Pocket',
+      Skip_Copy_Guard__c = true
     );
     insert edition;
     return edition;
