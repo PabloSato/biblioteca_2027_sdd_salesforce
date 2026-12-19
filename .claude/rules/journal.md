@@ -79,8 +79,10 @@ before writing anything else there:
    - `.claude/rules/data-lessons.md` (`paths: data/**`, `scripts/sample-data.js`): seed
      and sample data.
    - `.claude/instructions/sf-cli.md`: how to run `sf` commands and the gates.
-   - `.claude/agents/test-writer.md` / `.claude/agents/sf-admin.md`: lessons for those
-     subagents only.
+   - `.claude/agents/test-writer.md` / `.claude/agents/sf-admin.md`: only lessons that
+     apply to that subagent alone. Subagents do not load `.claude/rules/` by themselves
+     (each definition tells its subagent which rule file to Read), so a lesson that also
+     applies to the main agent goes in its rule file above, not here.
      Entries that only applied to the previous branch are dropped. Skip entries already
      present at their destination.
 2. Wait for the owner's approval; move the approved entries.

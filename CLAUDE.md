@@ -18,10 +18,10 @@ Personal app to manage a home library. Salesforce DX project; the org is `biblio
 ## Project rules
 
 - **Everything as metadata in git** (`force-app/`), including picklist values. If something cannot be done as metadata, stop and tell me: I do it by hand and it is recorded as an exception.
-- **API names in English, labels in Spanish**: `Book__c` → "Libro". Never invent object, field or relationship names: if I have not given them, ask.
+- **API names in English, labels in Spanish**: `Book__c` → "Libro". Never invent object or field names: if I have not given them, ask. Relationship names follow the `custom-object-metadata` skill's rule; if it gives none, ask.
 - **Never invent picklist values or names.** If I have not given them, ask once and wait.
 - **Before creating metadata**, check `force-app/` for something equivalent. If it exists, ask whether to reuse, extend or create new, and stop until I answer.
-- **Create metadata with the `sf` generators** (`sf apex generate class`, `sf apex generate trigger`…), never by hand: a class without its `-meta.xml` does not deploy. Exception: Apex tests, which only `test-writer` writes (see `.claude/rules/testing.md`).
+- Use an `sf` generator (`sf apex generate class`, `sf apex generate trigger`…) only when it runs with flags alone, with no prompts; otherwise write the XML by hand, following existing files in `force-app/`. Either way, a class without its `-meta.xml` does not deploy. Exception: Apex tests, which only `test-writer` writes (see `.claude/rules/testing.md`).
 - **Never present a dependency or impact analysis as complete.**
 - The org has **no source tracking**: always deploy and retrieve with `--source-dir`, `--metadata` or `--manifest`.
 
@@ -150,9 +150,8 @@ Otherwise:
    entries. If a decision changes how a pending task must be executed (for example, it
    reclassifies an expected red), fix that pending task file in the same commit, or stop
    and ask the owner. A lesson only written in the log or in `status.md` is not applied.
-   Subagents read only their own definition and the task file: a lesson on how to write
-   tests goes into `.claude/agents/test-writer.md`; one on metadata, into
-   `.claude/agents/sf-admin.md`.
+   For where each lesson goes, the destinations listed in `.claude/rules/journal.md`
+   § Branch change cleanup apply here too.
    c. Update `.claude/status.md` to point to the next task (or mark the branch `Complete`
    if none remain).
    d. Commit per `.claude/instructions/git.md`, e.g.

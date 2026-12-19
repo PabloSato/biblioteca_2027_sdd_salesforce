@@ -17,7 +17,7 @@ Resume the branch from its persisted state. Read `.claude/status.md` first, then
   explicitly and go to Gate A.
 - **Status `On review`** → do NOT implement. The previous task awaits the owner's verdict.
   Report what needs verifying and stop. When the owner confirms it's OK, close the task
-  per CLAUDE.md § Phase 3 (mark it `[x]`, update `decisions.md` and `status.md`, commit).
+  per CLAUDE.md § Phase 3 (mark it `[x]`, update `NNN-decisions.md` and `status.md`, commit).
   If the owner reports a problem, record it in the task file and stop.
 - **Status `Complete`** → the branch is done. Say so, and remind the owner to push and open
   the PR; don't invent new work.

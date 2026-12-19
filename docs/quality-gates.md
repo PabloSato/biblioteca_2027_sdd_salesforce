@@ -220,7 +220,7 @@ Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
 - **El hook compara texto.** Sube mucho el listón y caza lo accidental, pero un agente con empeño puede encontrar otra forma de escribirlo (base64, un script de Node…). No es un muro. Los muros son el contenedor y que `git commit` está en `ask`: veo cada commit antes de aprobarlo.
 - **Si `python3` desaparece de la imagen**, los dos hooks salen con un código distinto de 2 y dejan de proteger sin avisar.
 - **`eslint.config.js` es JavaScript ejecutable**: su código corre en cada análisis. Por eso está protegido. Code Analyzer lo recuerda con un aviso amarillo en cada ejecución; es informativo.
-- **Coste:** un commit con código de Salesforce hace un despliegue en seco con tests en la org. Ahora tarda segundos; con más tests irá a uno o dos minutos.
+- **Coste:** un commit con código de Salesforce hace un despliegue en seco con toda la suite y la cobertura. El 19 de diciembre de 2026 pasaba de 7 minutos; por eso, mientras se trabaja, se usa `run-red.sh`.
 - **Falsos positivos de `guard-bash.py`:** un mensaje de commit que contenga ` -n`, que mencione `scripts/gates` o una palabra acabada en `Test` se bloquea. También `sf apex run test --class-names BookTest`: el agente no puede lanzar un test concreto por nombre, solo `RunLocalTests` o el gate. Es aceptable: falla hacia el lado seguro, y se reescribe el mensaje.
 
 ## Cómo comprobar que funcionan
