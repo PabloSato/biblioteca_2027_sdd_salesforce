@@ -20,7 +20,8 @@
       "Bash(npm run test:unit:coverage *)",
       "Bash(npm run prettier:verify *)",
       "Bash(scripts/gates/run-lint.sh)",
-      "Bash(scripts/gates/run-tests.sh)"
+      "Bash(scripts/gates/run-tests.sh)",
+      "Bash(scripts/gates/run-red.sh)"
     ],
     "ask": [
       "Bash(sf project deploy start *)",

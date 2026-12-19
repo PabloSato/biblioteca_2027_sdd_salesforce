@@ -1,9 +1,9 @@
-# Task 07 — `BookService`: `createBook` and `createEdition`
+# Task 08 — `BookService`: `createBook` and `createEdition`
 
 Branch: feat/book-edition-service
-Depends on: 02 (book guard, `findDefaultAuthorId()`), 03 (edition guard), 05 (last-author
-rules), 06 (`CopyTrigger`)
-Next: 08
+Depends on: 02 (book guard, `findDefaultAuthorId()`), 03 (edition guard), 06 (last-author
+rules), 07 (`CopyTrigger`)
+Next: 09
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -186,7 +186,7 @@ pointer). "Not a single X" = `COUNT()` of X is 0.
 - `createBookWithEditionBlock`: author A; edition `Name` 'Edición' with shelf S → book
   created; `edition.editionId` and `edition.copyId` not null; `edition.errors` empty; one
   `Book_Edition__c` (book, edition); the copy has that edition and S; stored edition has
-  `Skip_Copy_Guard__c` false and `Languages__c` 'Spanish'.
+  `Skip_Copy_Guard__c` false. (The `Languages__c` default is platform: not asserted.)
 - `failedEditionBlockKeepsBookAndAuthors`: author A; edition with `ISBN__c` 'abc' and
   shelf S → book created with link A; `edition.editionId` and `edition.copyId` null;
   `edition.errors` contains «El ISBN debe tener 10 caracteres (9 dígitos y un dígito o una
@@ -195,9 +195,6 @@ pointer). "Not a single X" = `COUNT()` of X is 0.
 - `editionBlockWithoutShelfCreatesNoBlock`: author A; valid edition; shelf null → book
   created; `edition.errors` equals [«Indica la balda donde está la copia.»]; not a single
   `Edition__c`.
-- `nonexistentAuthorIdCountsAsFailure`: author X inserted and then deleted; authors X and A
-  → book created; link A saved; one `authorFailures` entry with `authorId` X and a
-  non-blank message.
 - `guardStillAppliesAfterServiceCall`: `createBook` with author A → `bookId` not null;
   then a direct `Database.insert(new Book__c(Name = 'Directo'), false)` → rejected with
   «Los libros solo se pueden crear con el alta de libros, no directamente.»
@@ -209,17 +206,21 @@ pointer). "Not a single X" = `COUNT()` of X is 0.
   copy with that edition and S.
 - `createEditionWithoutBooksCreatesNothing`: [] → `errors` equals [«Indica al menos un
   libro para la edición.»]; with `null` → the same; not a single `Edition__c`.
-- `createEditionWithoutShelfCreatesNothing`: [B1], shelf null → `errors` equals [«Indica la
-  balda donde está la copia.»]; not a single `Edition__c`.
 - `sameBookTwiceFailsWholeBlock`: [B1, B1], shelf S → `editionId` and `copyId` null;
   `errors` contains «Este libro ya está en esta edición.»; not a single `Edition__c`,
   `Book_Edition__c` or `Copy__c`.
-- `invalidEditionCreatesNothing`: edition `Name` ' ', [B1], S → `errors` contains «El
-  nombre es obligatorio.»; not a single `Edition__c`, `Book_Edition__c` or `Copy__c`.
 - `nonexistentShelfCreatesNothing`: shelf inserted then deleted; [B1] → `errors` not empty;
-  not a single `Edition__c`, `Book_Edition__c` or `Copy__c`.
-- `nonexistentBookCreatesNothing`: [Id of a book inserted then deleted] with S → `errors`
-  not empty; not a single `Edition__c`, `Book_Edition__c` or `Copy__c`.
+  not a single `Edition__c`, `Book_Edition__c` or `Copy__c`. (The only test of a failure
+  in the copy step.)
+
+Not written, each covered by the same code path in another test (one case, one test):
+
+- nonexistent author Id: same path as `failedAuthorDoesNotStopOthers`;
+- `createEdition` without a shelf: same check as `editionBlockWithoutShelfCreatesNoBlock`
+  (shared block);
+- invalid edition in `createEdition`: same edition-insert failure as
+  `failedEditionBlockKeepsBookAndAuthors`;
+- nonexistent book Id: same `Book_Edition__c` step failure as `sameBookTwiceFailsWholeBlock`.
 
 Never throws:
 
@@ -230,33 +231,31 @@ Never throws:
 
 **Expected red** (stub returns empty results):
 
-| Test                                              | At red           | Why (with the stub, what happens?) |
-| ------------------------------------------------- | ---------------- | ---------------------------------- |
-| `createBookWithAuthorsCreatesBookAndLinks`        | red on assertion | `bookId` null.                     |
-| `authorWithoutRoleGetsAuthor`                     | red on assertion | No link saved.                     |
-| `failedAuthorDoesNotStopOthers`                   | red on assertion | `bookId` null; no failures listed. |
-| `noAuthorsLinksDefaultAuthor`                     | red on assertion | `bookId` null.                     |
-| `allAuthorsFailLinksDefaultAuthor`                | red on assertion | `bookId` null.                     |
-| `noDefaultAuthorAndNoAuthorSavedCreatesNothing`   | red on assertion | `errors` empty.                    |
-| `noDefaultAuthorAndAllAuthorsFailReturnsFailures` | red on assertion | `errors` empty.                    |
-| `noDefaultAuthorButRealAuthorSavedCreatesBook`    | red on assertion | `bookId` null.                     |
-| `invalidBookCreatesNothing`                       | red on assertion | `errors` empty.                    |
-| `bookWithSeveralErrorsReturnsAll`                 | red on assertion | `errors` empty.                    |
-| `createBookWithEditionBlock`                      | red on assertion | `bookId` null / `edition` null.    |
-| `failedEditionBlockKeepsBookAndAuthors`           | red on assertion | `bookId` null.                     |
-| `editionBlockWithoutShelfCreatesNoBlock`          | red on assertion | `bookId` null.                     |
-| `nonexistentAuthorIdCountsAsFailure`              | red on assertion | `bookId` null.                     |
-| `guardStillAppliesAfterServiceCall`               | red on assertion | `bookId` null.                     |
-| `createEditionForExistingBooks`                   | red on assertion | `editionId` null.                  |
-| `createEditionWithoutBooksCreatesNothing`         | red on assertion | `errors` empty.                    |
-| `createEditionWithoutShelfCreatesNothing`         | red on assertion | `errors` empty.                    |
-| `sameBookTwiceFailsWholeBlock`                    | red on assertion | `errors` empty.                    |
-| `invalidEditionCreatesNothing`                    | red on assertion | `errors` empty.                    |
-| `nonexistentShelfCreatesNothing`                  | red on assertion | `errors` empty.                    |
-| `nonexistentBookCreatesNothing`                   | red on assertion | `errors` empty.                    |
-| `nullArgumentsDoNotThrow`                         | red on assertion | `errors` empty.                    |
+| Test                                              | At red                | Why (with the stub, what happens?) |
+| ------------------------------------------------- | --------------------- | ---------------------------------- |
+| `createBookWithAuthorsCreatesBookAndLinks`        | red on assertion      | `bookId` null.                     |
+| `authorWithoutRoleGetsAuthor`                     | red on assertion      | No link saved.                     |
+| `failedAuthorDoesNotStopOthers`                   | red on assertion      | `bookId` null; no failures listed. |
+| `noAuthorsLinksDefaultAuthor`                     | red on assertion      | `bookId` null.                     |
+| `allAuthorsFailLinksDefaultAuthor`                | red on assertion      | `bookId` null.                     |
+| `noDefaultAuthorAndNoAuthorSavedCreatesNothing`   | red on assertion      | `errors` empty.                    |
+| `noDefaultAuthorAndAllAuthorsFailReturnsFailures` | red on assertion      | `errors` empty.                    |
+| `noDefaultAuthorButRealAuthorSavedCreatesBook`    | red on assertion      | `bookId` null.                     |
+| `invalidBookCreatesNothing`                       | red on assertion      | `errors` empty.                    |
+| `bookWithSeveralErrorsReturnsAll`                 | red on assertion      | `errors` empty.                    |
+| `createBookWithEditionBlock`                      | red on assertion      | `bookId` null / `edition` null.    |
+| `failedEditionBlockKeepsBookAndAuthors`           | red on assertion      | `bookId` null.                     |
+| `editionBlockWithoutShelfCreatesNoBlock`          | red on assertion      | `bookId` null.                     |
+| `guardStillAppliesAfterServiceCall`               | red on assertion      | `bookId` null.                     |
+| `createEditionForExistingBooks`                   | red on assertion      | `editionId` null.                  |
+| `createEditionWithoutBooksCreatesNothing`         | red on assertion      | `errors` empty.                    |
+| `sameBookTwiceFailsWholeBlock`                    | red on assertion      | `errors` empty.                    |
+| `nonexistentShelfCreatesNothing`                  | red on assertion      | `errors` empty.                    |
+| `nullArgumentsDoNotThrow`                         | red on assertion      | `errors` empty.                    |
+| `Languages__c` default `Spanish`                  | not tested — platform | Field default.                     |
 
-Every existing test must still pass at red.
+No 200-record test: the service creates one book or one edition per call (no trigger).
+Every existing test must still pass at red. No existing test is adjusted in this task.
 
 ### 3. Implementation
 
@@ -304,14 +303,15 @@ AccessLevel.USER_MODE)`). Failure → `errors` = the messages of the `SaveResult
 
 **Automatic checks (agent verifies, in order):**
 
-- [ ] Red matches the table (23 red on assertion); then all green.
+- [ ] Red matches the table (19 red on assertion); then all green.
 - [ ] Every contract case above holds: book + links + optional block; failed authors listed
       and not blocking; VV.AA. only when no author saved; no VV.AA. → nothing created;
       block all-or-nothing; wrong inputs return their messages; no exception escapes;
       direct inserts still rejected after a service call.
 - [ ] `BookService` uses no skip flag; flags of created records stored `false`.
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] `scripts/gates/run-red.sh` green (the task's test classes, in the org). The full
+      suite, with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
@@ -323,4 +323,4 @@ AccessLevel.USER_MODE)`). Failure → `errors` = the messages of the `SaveResult
 
 - Any UI (LWC, flow, action) calling the service; replacing the «Nuevo» button.
 - Creating catalogues or copies outside the block.
-- `data/sample/` (task 08); `docs/behaviour/` (task 09).
+- `data/sample/` (task 09); `docs/behaviour/` (task 10).

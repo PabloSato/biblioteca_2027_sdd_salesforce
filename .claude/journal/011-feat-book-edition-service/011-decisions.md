@@ -47,3 +47,25 @@ Decision: `test-writer` no pudo listar la carpeta `classes/` ni hacer `grep` (el
 Why: Una clase de test que inserte `Edition__c` sin la marca fallaría con el mensaje del guard; no falló ninguna.
 Alternatives rejected: Buscar `Edition__c` en los tests con `grep` por el shell (bloqueado por el hook; no se rodea).
 Files touched: ninguno.
+
+### 2026-12-19 — Replanificación: tarea nueva 04 de recorte de tests y tareas pendientes rehechas
+
+Decision: El owner pidió recortar la suite de Apex (404 métodos, más de 7 minutos) aplicando las reglas actualizadas de `.claude/rules/testing.md` y `.claude/agents/test-writer.md`. Se añadió la tarea 04 `trim-existing-tests`, que va justo después de las tareas hechas, y las pendientes se renumeraron de 05 a 10. Con ella la suite pasa de 404 a 200 métodos: se borran 221, se añaden 7 a `RecordNameUniquenessTest` y `LocationHandlerTest`, y la clase nueva `BookListNumberingTest` tiene 10. La ejecuta `test-writer` con `Existing tests to adjust`, que lista cada método: si se borra o, si cambia, cómo exactamente. El owner fijó además:
+
+- Lo que el mecanismo no cubría (espacios interiores, metacaracteres LIKE, renombrarse a sí mismo, intercambio de nombres, «el primero gana», bloqueo de borrado y un error por registro con varios hijos, numeración de las listas) va a la clase del mecanismo y se quita de cada objeto.
+- Los «borrar sin hijos funciona» de los objetos que usan `LocationHandler.blockDeleteWithChildren` se quitan. Universo conserva el suyo porque su bloqueo es código propio.
+- El borrado en cascada de una lista lo hace la plataforma, según la decisión del 2026-12-13 de la rama 007. Se queda un solo test que lo protege, `BookListTriggerTest.deletingListDeletesEverythingInside`, porque depende de que fase y carril sean SetNull.
+- `bulkSkipFlagInsertLinksOneDefaultAuthorEach` y `bulkInsertWithoutSkipFlagIsRejected` de Libro pasan a 3 registros, porque prueban la alineación por libro en el after insert. El de Edición y `changingOnlyRoleDoesNotRecheck` se borran, porque los cubren tests de un solo registro o no prueban nada.
+- En la 07, `changingOnlyShelfKeepsEdition` se queda como guarda negativa.
+- Las tareas pendientes se reescribieron con las reglas nuevas:
+  - 05: `bulkRejectsLaterDuplicateOnly` de Libro-Autor pasa a 3 registros.
+  - 06: de 9 a 7 tests, y se borra `bulkReplaceFlag`.
+  - 07: de 7 a 6 tests, sin ajustes de tests existentes.
+  - 08: de 23 a 19 tests, sin la aserción del valor por defecto de `Languages__c`.
+  - Todas cambian en la Definition of done `run-tests.sh` por `run-red.sh`.
+    Why: Cada caso de un mecanismo compartido se prueba una vez, en su clase. Cada objeto solo prueba su cableado, y cada trigger tiene un único test de 200 registros. Con la tarea de recorte en primer lugar, los commits de las tareas siguientes ya ejecutan la suite corta.
+    Alternatives rejected:
+- Poner la tarea justo antes de la documentación: los 5 commits siguientes seguirían ejecutando la suite larga.
+- Dejar copias del mismo caso en seis objetos porque el mecanismo no lo cubría.
+- Mantener las tareas pendientes tal como estaban: volverían a meter tests de más.
+  Files touched: `.claude/journal/011-feat-book-edition-service/011-plan.md`, `tasks/04-trim-existing-tests.md` (nueva), `tasks/05`–`10` (renombradas desde `04`–`09` y ajustadas), `.claude/status.md`, `docs/quality-gates.md`.

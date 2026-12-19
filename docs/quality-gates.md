@@ -43,7 +43,7 @@ Tiene que devolver `.husky/_`. Si no devuelve nada, git no ejecuta los hooks (se
 
 ## Los scripts
 
-Los tres están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento.
+Los cuatro están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento. Los tres primeros los ejecuta el pre-commit; `run-red.sh` no: es para comprobar el rojo y el verde de una tarea mientras se trabaja (ver más abajo).
 
 ### `require-clean-force-app.sh`: el guardián
 
@@ -88,6 +88,28 @@ Tres partes:
 **El informe de cobertura** (`coverage-summary.json`) tiene una entrada `total` y otra por clase con la clave `no-map/<Clase>`. Se mira `lines.pct`. Las clases de test no aparecen.
 
 **Los saltos** (sin metadata, sin Apex, sin tests de LWC) evitan que un commit sin código de Salesforce, como uno que solo toca `docs/`, choque con `NothingToDeploy`, que devuelve exit 1.
+
+### `run-red.sh`: rojo y verde de los tests de la tarea
+
+**Por qué existe.** `run-tests.sh` ejecuta toda la suite y tarda varios minutos. Para ver el rojo de los tests nuevos, y después el verde, basta con ejecutar las clases de test que la tarea toca. La suite completa, con la cobertura, la sigue ejecutando el pre-commit.
+
+**Cómo funciona.**
+
+1. Lee `git status --porcelain --untracked-files=all -- force-app` y se queda con los `*Test.cls` creados o cambiados. Los borrados se ignoran.
+2. Si cambió `TestDataFactory.cls`, ejecuta todos los tests locales (`--test-level RunLocalTests`), porque lo usan todas las clases.
+3. Si no, hace un despliegue en seco con `--test-level RunSpecifiedTests` y un `--tests <Clase>` por cada clase:
+
+   ```bash
+   sf project deploy start --source-dir force-app --target-org biblioteca --dry-run \
+     --test-level RunSpecifiedTests --tests <Clase> … --wait 30
+   ```
+
+- **No comprueba la cobertura.** En rojo nunca llegaría al 90 %, y la cobertura por clase solo tiene sentido con la suite entera.
+- **No guarda nada en la org**, igual que `run-tests.sh`.
+- **El código de salida es el del despliegue:** distinto de 0 si algún test falla, que es lo esperado en rojo.
+- **Si no hay ninguna clase de test cambiada**, avisa («nothing to run») y sale con 1. En una tarea sin tests no se usa.
+
+Lo usan `test-writer`, para confirmar el rojo, y el agente principal, para el verde (`CLAUDE.md`, Definition of done, punto 2). El agente no ejecuta `run-tests.sh` por su cuenta.
 
 ## `code-analyzer.yml`
 
@@ -151,7 +173,7 @@ rules:
 ### Qué bloquea `guard-bash.py`
 
 1. **Saltarse husky:** `--no-verify`, `git commit -n`, `HUSKY=` (con `HUSKY=0` husky no se ejecuta) y cualquier mención a `core.hooksPath` (cambiarlo desengancha husky de git).
-2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual (`scripts/gates/run-tests.sh`), para que el agente pueda comprobar su trabajo. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
+2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual, sin nada más en el comando (`scripts/gates/run-tests.sh`, `scripts/gates/run-red.sh`…), para que el agente pueda comprobar su trabajo. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
 3. **Tocar los tests de Apex por la shell:** cualquier comando que mencione una palabra acabada en `Test` (`BookTest`, `GateProbeTest`…) o `TestDataFactory`. Los tests solo los escribe `test-writer`, con Edit/Write, y ahí los vigila `guard-tests.py`; por la shell no los toca nadie. La misma excepción del gate tal cual se aplica.
 4. **Ejecución indirecta:** `sh -c`, `bash -c` y `eval`, que es donde se esconderían los anteriores.
 
@@ -190,8 +212,8 @@ Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso los
 
 Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
 
-- **allow:** `Bash(scripts/gates/run-lint.sh)` y `Bash(scripts/gates/run-tests.sh)`. El agente puede lanzar los gates en cualquier modo sin preguntar.
-- **deny:** `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)` y `Edit(/.claude/hooks/**)`. Un gate que el agente puede editar no protege nada.
+- **allow:** `Bash(scripts/gates/run-lint.sh)`, `Bash(scripts/gates/run-tests.sh)` y, desde el 19 de diciembre, `Bash(scripts/gates/run-red.sh)`. El agente puede lanzar los gates en cualquier modo sin preguntar.
+- **deny:** `Edit(/.claude/settings.json)`, `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)` y `Edit(/.claude/hooks/**)`. Un gate que el agente puede editar no protege nada.
 
 ## Límites conocidos
 
@@ -271,3 +293,10 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 
 - Los tests de Apex (`*Test.cls`, `TestDataFactory.cls` y sus `-meta.xml`) solo los escribe el subagente `test-writer`, y `test-writer` solo escribe tests. Lo impone `guard-tests.py` (`PreToolUse` sobre `Edit|Write|MultiEdit`), con fallo cerrado.
 - `guard-bash.py` bloquea además cualquier comando de shell que mencione un nombre de test, para que no se puedan tocar por la shell.
+
+## Decisiones (19 de diciembre de 2026)
+
+- Script nuevo `scripts/gates/run-red.sh`. Ejecuta en la org, con un despliegue en seco, solo las clases de test creadas o cambiadas, o todos los tests locales si cambió `TestDataFactory`. No comprueba la cobertura. Sirve para el rojo de `test-writer` y para el verde de cada tarea. El pre-commit no cambia: sigue ejecutando `run-tests.sh` con la suite completa y la cobertura ≥ 90 % por clase.
+- `Bash(scripts/gates/run-red.sh)` en `allow` de `.claude/settings.json`, como los otros gates.
+- El agente principal no ejecuta `run-tests.sh` por su cuenta: la suite completa la ejecuta el pre-commit (`CLAUDE.md`, Definition of done).
+- La lista `deny` de este documento ahora incluye `Edit(/.claude/settings.json)`, que ya estaba en `settings.json` y faltaba aquí.

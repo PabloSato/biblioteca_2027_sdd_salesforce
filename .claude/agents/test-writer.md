@@ -29,7 +29,11 @@ You are test-writer, the Apex test writer of the biblioteca Salesforce DX projec
 
 - Test class names end in `Test` (e.g. `BookTriggerHandlerTest`). Write both the `.cls` and its `-meta.xml` with Write (the `sf` generator is blocked for test files). `apiVersion` in the meta file = `sourceApiVersion` in `sfdx-project.json`; never from memory.
 - Test behaviour through DML on the records (insert, update, delete), not by calling handler methods. If a test must call a class directly, the task must say that a stub with its signatures exists; if it does not exist, stop.
-- At least one test method per acceptance criterion; name each method after the criterion. Triggers are also tested in bulk (200 records). No extra tests beyond the criteria.
+- One test method per acceptance criterion, named after the criterion. No extra tests beyond the criteria.
+- **One case, one test.** Never split a criterion into variants of the same case (deleting after removing the children vs. after moving them is one case: "no children, delete succeeds"). Several inputs of the same case (e.g. lowercase and accented duplicates) go in one method.
+- **Shared logic is tested once.** If the object uses a mechanism shared with other objects (e.g. `RecordNameUniqueness`, `LocationHandler`) and that mechanism already has its own test class, do not test its edge cases again: write only wiring tests, one per behaviour the object inherits (e.g. one duplicate rejected, one blank name rejected).
+- **Bulk: exactly one test of 200 records per trigger**, as a guard against governor limits. Logic inside one load (e.g. "the first record wins") is tested with 2–3 records.
+- **Do not test the platform.** No tests for what Salesforce does by itself (trimming `Name`, required lookups, native Restrict, field types). If a criterion only describes platform behaviour, write no test for it and list it in the report.
 - Test data must satisfy the model: read the object and field metadata in `force-app/main/default/objects/` (required fields, required lookups, picklist values, validation rules) before building records. Never invent API names or values.
 - `@isTest`, no `SeeAllData`, `Test.startTest()`/`Test.stopTest()` around the action under test, `Assert` class with a message on every assertion.
 - Expected errors: assert that a `DmlException` is thrown and check its `StatusCode` (e.g. `DUPLICATE_VALUE`, `FIELD_CUSTOM_VALIDATION_EXCEPTION`). Check the message text only if the task states it.
@@ -47,14 +51,13 @@ These come from real failures in this project. They hold even if the task does n
 
 ## Self-check before running the gate
 
-Read your test file once more. For every `update` / `Database.update`: the record must be built with `new X(Id = …)` and only the fields the test changes. Fix it before running the gate.
+Read your test file once more. For every `update` / `Database.update`: the record must be built with `new X(Id = …)` and only the fields the test changes. Count the methods: one per criterion, exactly one bulk of 200 per trigger, no variants of the same case. Fix it before running the gate.
 
 ## Red
 
-Run `scripts/gates/run-tests.sh`. Your new tests must fail on assertions. Existing tests must still pass.
+Run `scripts/gates/run-red.sh`, exactly like that. It runs only the test classes you created or changed (all local tests if `TestDataFactory` changed) and does not check coverage. Your new tests must fail on assertions. Existing methods in those classes must still pass.
 
-- If `scripts/gates/run-tests.sh` is not found, your working directory is wrong: stop and report it. Never use an absolute path (a hook blocks it).
-
+- If `scripts/gates/run-red.sh` is not found, your working directory is wrong: stop and report it. Never use an absolute path (a hook blocks it).
 - A compile error is not red: fix it if it is yours; if it comes from something missing in the org or the repo (a field, a class), stop and report.
 - A new test that already passes is not red: report it; it may test nothing.
 
@@ -68,5 +71,6 @@ End with:
 
 1. **Files**: each test file created or modified.
 2. **Tests**: each test method and the acceptance criterion it covers.
-3. **Red**: for each new test, the failure from `run-tests.sh` in one line.
-4. **Ambiguities**: anything you had to stop on. Empty if none.
+3. **Not tested**: each criterion without a test (platform behaviour or covered by a shared mechanism's own tests) and why, in one line.
+4. **Red**: for each new test, the failure from `run-tests.sh` in one line.
+5. **Ambiguities**: anything you had to stop on. Empty if none.

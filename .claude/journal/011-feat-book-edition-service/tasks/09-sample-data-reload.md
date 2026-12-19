@@ -1,9 +1,9 @@
-# Task 08 — Sample data with the new rules: files, load, clean check, reload
+# Task 09 — Sample data with the new rules: files, load, clean check, reload
 
 Branch: feat/book-edition-service
-Depends on: 01–07 (all deployed; org sample data cleaned in task 01; VV.AA. has
+Depends on: 01–08 (all deployed; org sample data cleaned in task 01; VV.AA. has
 `Code__c` = `VVAA` in the org)
-Next: 09
+Next: 10
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -107,7 +107,8 @@ recorded before the clean>)` → 0 (keep a copy of `loaded-ids.json` in the scra
 - [ ] Second load succeeded; the five checks pass again. The org ends with the sample data
       loaded.
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] No Apex test changed: `scripts/gates/run-red.sh` does not apply. The full suite,
+      with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors (nothing new to deploy: run the deploy only
       if `force-app/` changed; otherwise state it at Gate B).
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
@@ -120,4 +121,4 @@ recorded before the clean>)` → 0 (keep a copy of `loaded-ids.json` in the scra
 
 - Changing `scripts/sample-data.js` or `sample-plan.json` (only with the owner's approval
   after a STOP).
-- Seed data (`data/seed/`, task 01); any Apex; `docs/behaviour/` (task 09).
+- Seed data (`data/seed/`, task 01); any Apex; `docs/behaviour/` (task 10).

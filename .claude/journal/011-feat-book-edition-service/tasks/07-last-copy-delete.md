@@ -1,8 +1,9 @@
-# Task 06 — The edition goes when its last copy goes
+# Task 07 — The edition goes when its last copy goes
 
 Branch: feat/book-edition-service
-Depends on: 03 (editions in tests carry `Skip_Copy_Guard__c = true`)
-Next: 07
+Depends on: 03 (editions in tests carry `Skip_Copy_Guard__c = true`), 04 (the two-step
+delete tests of `EditionTriggerTest` are already removed)
+Next: 08
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -69,40 +70,30 @@ Moves use `new Copy__c(Id = copy.Id, Edition__c = …)` / `(Id = …, Shelf__c =
   copy.
 - `moveLastCopyDeletesSourceEdition`: E1 with one copy, E2 with one copy; move E1's copy to
   E2 → success; E1 no longer exists; E2 exists; the copy is in E2.
-- `moveCopyWithOtherCopiesKeepsSourceEdition`: E1 with two copies, E2; move one to E2 → E1
-  and E2 exist.
 - `changingOnlyShelfKeepsEdition`: E with one copy in S1; move it to S2 → E exists.
-- `deleteAllCopiesOfEditionAtOnceDeletesItOnce`: 100 editions with two copies each (200
-  copies); delete the 200 copies in one `Database.delete(…, false)` → 200 succeed; 0 of
-  those editions exist.
+- `deleteAllCopiesOfEditionAtOnceDeletesItOnce`: one edition E with two copies; delete both
+  copies in one `Database.delete(…, false)` → both succeed; E no longer exists (a second
+  delete of E in the same call would make the copy deletes fail).
 - `bulkMoveDeletesEachSourceEdition`: 200 editions with one copy each, plus target edition
   T with one copy; move the 200 copies to T in one `Database.update(…, false)` → 200
-  succeed; the 200 source editions no longer exist; T exists with 201 copies.
+  succeed; the 200 source editions no longer exist; T exists with 201 copies. This is the
+  trigger's only 200-record test.
 
-#### 2b. Existing tests to adjust (owner-approved exception in `test-writer.md`)
-
-Remove these two methods: they test the two-step path («move or delete the copy, then
-delete the edition») that no longer exists; `moveLastCopyDeletesSourceEdition` and
-`deleteLastCopyDeletesEdition` replace them:
-
-- `EditionTriggerTest.deleteEditionSucceedsAfterMovingCopy`
-- `EditionTriggerTest.deleteEditionSucceedsAfterDeletingCopy`
-
-Nothing else changes in existing tests.
+No existing test is adjusted in this task. The two `EditionTriggerTest` tests of the
+two-step path («move or delete the copy, then delete the edition») were removed in task 04.
 
 **Expected red:**
 
-| Test                                          | At red           | Why (without the new code, what does the platform do?) |
-| --------------------------------------------- | ---------------- | ------------------------------------------------------ |
-| `deleteLastCopyDeletesEdition`                | red on assertion | E and its Libro-Edición stay.                          |
-| `deleteCopyWithOtherCopiesKeepsEdition`       | expected to pass | Plain delete; E stays today too.                       |
-| `moveLastCopyDeletesSourceEdition`            | red on assertion | E1 stays.                                              |
-| `moveCopyWithOtherCopiesKeepsSourceEdition`   | expected to pass | Plain update; E1 stays today too.                      |
-| `changingOnlyShelfKeepsEdition`               | expected to pass | Plain update.                                          |
-| `deleteAllCopiesOfEditionAtOnceDeletesItOnce` | red on assertion | The 100 editions stay.                                 |
-| `bulkMoveDeletesEachSourceEdition`            | red on assertion | The 200 source editions stay.                          |
+| Test                                          | At red           | Why (without the new code, what does the platform do?)                                                                 |
+| --------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `deleteLastCopyDeletesEdition`                | red on assertion | E and its Libro-Edición stay.                                                                                          |
+| `deleteCopyWithOtherCopiesKeepsEdition`       | expected to pass | Plain delete; E stays today too. Negative guard: fails if the implementation deletes an edition that still has copies. |
+| `moveLastCopyDeletesSourceEdition`            | red on assertion | E1 stays.                                                                                                              |
+| `changingOnlyShelfKeepsEdition`               | expected to pass | Plain update. Negative guard: fails if the implementation treats any update as a move.                                 |
+| `deleteAllCopiesOfEditionAtOnceDeletesItOnce` | red on assertion | E stays.                                                                                                               |
+| `bulkMoveDeletesEachSourceEdition`            | red on assertion | The 200 source editions stay.                                                                                          |
 
-Every remaining existing test must still pass at red. If an existing test fails after the
+Every existing test must still pass at red. If an existing test fails after the
 implementation: STOP and report to the owner.
 
 ### 3. Implementation
@@ -120,13 +111,14 @@ implementation: STOP and report to the owner.
 
 **Automatic checks (agent verifies, in order):**
 
-- [ ] Red matches the table (4 red on assertion, 3 expected to pass); then all green.
+- [ ] Red matches the table (4 red on assertion, 2 expected to pass); then all green.
 - [ ] Given an edition whose last copy is deleted or moved (single and bulk), then the
       edition and its Libro-Edición are deleted once and its books stay; with copies left,
       or when only the shelf changes, the edition stays.
-- [ ] Existing tests changed only as § 2b says (diff read at Gate B).
+- [ ] No existing test changed.
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] `scripts/gates/run-red.sh` green (the task's test classes, in the org). The full
+      suite, with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
@@ -138,4 +130,4 @@ implementation: STOP and report to the owner.
 
 - Restoring copies from the recycle bin (known limitation, nothing programmed).
 - Creating copies (standard form; not in the service).
-- `BookService` (task 07); `data/sample/` (task 08); `docs/behaviour/` (task 09).
+- `BookService` (task 08); `data/sample/` (task 09); `docs/behaviour/` (task 10).

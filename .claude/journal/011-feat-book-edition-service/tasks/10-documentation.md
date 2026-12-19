@@ -1,7 +1,7 @@
-# Task 09 — Documentation
+# Task 10 — Documentation
 
 Branch: feat/book-edition-service
-Depends on: 01–08
+Depends on: 01–09
 Next: none
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
@@ -220,7 +220,8 @@ gates (no code changed; they must still pass).
 - [ ] Every relative link points to an existing `##` title (checked by reading the target
       files).
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] No Apex test changed: `scripts/gates/run-red.sh` does not apply. The full suite,
+      with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors (nothing new to deploy: state it at Gate B).
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 

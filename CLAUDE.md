@@ -70,15 +70,18 @@ Read `NNN-spec.md`. Break it into ordered work orders:
 - **Every task with new or changed Apex logic assigns its tests to `test-writer`.** The task
   states what it needs: the acceptance criteria, the API names involved and, if a test must
   call a class directly, the signatures of a stub that the executor creates before the tests.
+  If an object reuses a shared mechanism (e.g. `RecordNameUniqueness`, `LocationHandler`),
+  the task says so and names the mechanism's own test class: `test-writer` then writes only
+  wiring tests for that object (see `.claude/rules/testing.md`).
   Within the task, the order is: metadata (including the `LibraryManager` object and field
   permissions for every new object and optional field the tests write or query) → stub (if
   any) → tests by `test-writer` → implementation. A `tabSettings` entry goes with its tab,
   not before it: a permission set that points to a missing tab fails the deploy.
 - **Every task with tests states the expected red per test**, in a table: red on assertion
   or expected to pass, and why, answering "without the new code, what does the platform
-  already do?". Typical "expected to pass": a delete after removing the children (Restrict
-  allows it), `Name` trimming (the platform trims it). Check the decisions log for known
-  cases before writing the table.
+  already do?". A criterion that only describes what the platform already does (e.g. `Name`
+  trimming, a delete with no children under Restrict) gets no test: list it in the table as
+  "not tested — platform". Check the decisions log for known cases before writing the table.
 - The **last task is always `NN-documentation`**, even if there turns out to be nothing to
   document. It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create
   or update and the exact entries to write (structure in
@@ -184,12 +187,15 @@ never on start. Always build journal/status files by copying the templates in
 **Automatic checks — the agent passes these itself, in this order:**
 
 1. `scripts/gates/run-lint.sh` green: Code Analyzer with no Critical or High violations.
-2. `scripts/gates/run-tests.sh` green: Apex tests passing **in the org** against the local
-   code (dry-run deploy), with coverage ≥ 90 % **per class**, and Jest passing if there is
-   LWC. New or changed logic was written test-first (red → green).
+2. `scripts/gates/run-red.sh` green: the task's Apex tests (the test classes created or
+   changed in the working tree) passing **in the org** against the local code (dry-run
+   deploy). New or changed logic was written test-first (red → green). **Do not run
+   `scripts/gates/run-tests.sh` yourself:** the full suite, with coverage ≥ 90 % **per
+   class** and Jest, runs once, in the pre-commit.
 3. Deploy to `biblioteca` with no errors (the owner approves it).
 4. The gates pass with this task applied alone — no dependency on a later task.
-5. Committed on the correct branch; journal and `status.md` updated.
+5. Committed on the correct branch; journal and `status.md` updated. The commit runs the
+   full suite: if it fails, there is no commit (see Quality gates).
 
 Do not say something is done without pasting the output of checks 1–3.
 
@@ -201,7 +207,8 @@ Do not say something is done without pasting the output of checks 1–3.
 
 ## Quality gates
 
-- Every commit runs `.husky/pre-commit`: `force-app` fully staged, Prettier/ESLint/Jest on staged files, `run-lint.sh` and `run-tests.sh`. If one fails, there is no commit.
+- Every commit runs `.husky/pre-commit`: `force-app` fully staged, Prettier/ESLint/Jest on staged files, `run-lint.sh` and `run-tests.sh` (full suite, coverage ≥ 90 % per class). If one fails, there is no commit.
+- **If the pre-commit fails**, report to me which tests failed and which classes are under the coverage minimum, in particular any failing test outside the current task (the task broke another object). Do not fix anything outside the task's scope on your own.
 - **Never bypass the gates** (`--no-verify`, `HUSKY=0`, `core.hooksPath`) and never try to edit them. If a gate or a hook blocks you, report it to me; do not work around it.
 - Stage everything under `force-app/` before asking to commit: the gates test the files on disk.
 - **`docs/quality-gates.md` must always describe the gates as they are.** Any change to the gate flow — `.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, the `hooks` or gate permissions in `.claude/settings.json`, or `lint-staged` in `package.json` — updates that document in the same commit, including its `Decisiones` section (append a new dated section; never rewrite past ones). If you notice the document no longer matches the files, say so.
@@ -211,7 +218,8 @@ Do not say something is done without pasting the output of checks 1–3.
 - Deploy: `sf project deploy start --source-dir force-app --target-org biblioteca`
 - Retrieve: `sf project retrieve start --metadata <Type:Name> --target-org biblioteca`
 - Lint gate: `scripts/gates/run-lint.sh`
-- Test gate: `scripts/gates/run-tests.sh`
+- Task tests (red and green): `scripts/gates/run-red.sh`
+- Full test suite (pre-commit only; do not run it yourself): `scripts/gates/run-tests.sh`
 - Apex tests against what is already deployed: `sf apex run test --target-org biblioteca --test-level RunLocalTests --code-coverage --result-format human --wait 10`
 - Jest: `npm run test:unit` (coverage: `npm run test:unit:coverage`)
 - ESLint (LWC): `npm run lint`

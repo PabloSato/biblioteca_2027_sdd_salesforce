@@ -1,9 +1,9 @@
-# Task 05 — Deleting the last author of a book
+# Task 06 — Deleting the last author of a book
 
 Branch: feat/book-edition-service
-Depends on: 04 (`Replace_Default_Author__c`; `BookAuthorHandler.findDefaultAuthorId()`
-from 02)
-Next: 06
+Depends on: 05 (`Replace_Default_Author__c`; `bulkReplaceFlag`;
+`BookAuthorHandler.findDefaultAuthorId()` from 02)
+Next: 07
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -34,7 +34,7 @@ or is prevented (if it is VV.AA., or if VV.AA. does not exist), also in bulk.
 - It is the only way an existing book could lose all authors: changing the author of a
   `Book_Author__c` leaves another author; `Book_Author__c.Book__c` is not reparentable; an
   `Author__c` with books cannot be deleted.
-- Existing since tasks 02 and 04: books inserted with `Skip_Author_Guard__c = true` get one
+- Existing since tasks 02 and 05: books inserted with `Skip_Author_Guard__c = true` get one
   VV.AA. link (role `Author`); a link inserted with `Replace_Default_Author__c = true`
   deletes the VV.AA. link of its book in after insert (at that moment the book already has
   the new link, so it is not the last one and must stay allowed).
@@ -68,8 +68,6 @@ insert link (B, A, `Replace_Default_Author__c = true`). Deletes with
   `Author__c` record (no longer linked, so allowed); delete the A link → rejected with
   «No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de
   quitar el último autor de un libro.»; the A link still exists.
-- `deleteNonLastAuthorKeepsOthers`: book with VV.AA. and A (A without flag); delete A →
-  success; links of the book = only VV.AA. (one).
 - `deleteDefaultAuthorWithOtherAuthorsSucceeds`: book with VV.AA. and A; delete VV.AA.'s link
   → success; links = only A.
 - `deleteAllRealAuthorsAtOnceLinksOneDefaultAuthor`: book with only A, then add C without
@@ -79,27 +77,34 @@ insert link (B, A, `Replace_Default_Author__c = true`). Deletes with
   flags); delete the three in one call → A and C succeed; VV.AA. rejected with the «Un
   libro siempre tiene…» message; links = only VV.AA.
 - `bulkDeleteLastAuthorsLinksDefaultAuthorPerBook`: 200 books, each with only A (one author
-  A, 200 flagged links); delete the 200 A links in one call → 200 succeed; exactly 200
-  links remain, all VV.AA., one per book, role `Author`.
-- `deletingBookSkipsLastAuthorRule`: book with only A; delete the book → success; 0
-  `Book_Author__c` with that book; author A still exists.
+  A; the 200 flagged links inserted in ONE insert, so the setup also runs the replacement
+  path of task 05 with 200 records); delete the 200 A links in one call → 200 succeed;
+  exactly 200 links remain, all VV.AA., one per book, role `Author`. This is the
+  trigger's only 200-record test.
 
 **Expected red:**
 
-| Test                                                 | At red           | Why (without the new code, what does the platform do?)                  |
-| ---------------------------------------------------- | ---------------- | ----------------------------------------------------------------------- |
-| `deleteLastRealAuthorLinksDefaultAuthor`             | red on assertion | The delete happens and nothing adds VV.AA.: 0 links.                    |
-| `deleteOnlyDefaultAuthorIsBlocked`                   | red on assertion | The delete succeeds.                                                    |
-| `deleteLastAuthorWithoutDefaultAuthorIsBlocked`      | red on assertion | The delete succeeds.                                                    |
-| `deleteNonLastAuthorKeepsOthers`                     | expected to pass | Plain delete; VV.AA. was already there.                                 |
-| `deleteDefaultAuthorWithOtherAuthorsSucceeds`        | expected to pass | Plain delete; A remains.                                                |
-| `deleteAllRealAuthorsAtOnceLinksOneDefaultAuthor`    | red on assertion | 0 links remain.                                                         |
-| `deleteAllAuthorsIncludingDefaultRejectsOnlyDefault` | red on assertion | All three deleted.                                                      |
-| `bulkDeleteLastAuthorsLinksDefaultAuthorPerBook`     | red on assertion | 0 links remain.                                                         |
-| `deletingBookSkipsLastAuthorRule`                    | expected to pass | Master-detail cascade; triggers do not run on cascade-deleted children. |
+| Test                                                 | At red                | Why (without the new code, what does the platform do?)                                                      |
+| ---------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `deleteLastRealAuthorLinksDefaultAuthor`             | red on assertion      | The delete happens and nothing adds VV.AA.: 0 links.                                                        |
+| `deleteOnlyDefaultAuthorIsBlocked`                   | red on assertion      | The delete succeeds.                                                                                        |
+| `deleteLastAuthorWithoutDefaultAuthorIsBlocked`      | red on assertion      | The delete succeeds.                                                                                        |
+| `deleteDefaultAuthorWithOtherAuthorsSucceeds`        | expected to pass      | Plain delete; A remains. Negative guard: fails if the implementation blocks a delete that leaves an author. |
+| `deleteAllRealAuthorsAtOnceLinksOneDefaultAuthor`    | red on assertion      | 0 links remain.                                                                                             |
+| `deleteAllAuthorsIncludingDefaultRejectsOnlyDefault` | red on assertion      | All three deleted.                                                                                          |
+| `bulkDeleteLastAuthorsLinksDefaultAuthorPerBook`     | red on assertion      | 0 links remain.                                                                                             |
+| Deleting the book skips the rule                     | not tested — platform | Master-detail cascade; the platform does not run triggers on cascade-deleted children.                      |
 
-Every existing test must still pass at red. No existing test is adjusted in this task. If
-an existing test fails after the implementation: STOP and report to the owner.
+#### Existing tests to adjust (owner-approved exception in `test-writer.md`)
+
+Only this change. Nothing else changes in existing methods:
+
+- Remove `BookAuthorTriggerTest.bulkReplaceFlag` (rule: one 200-record test per trigger;
+  `bulkDeleteLastAuthorsLinksDefaultAuthorPerBook` replaces it and its setup inserts 200
+  flagged links in one load).
+
+Every other existing test must still pass at red. If an existing test fails after the
+implementation: STOP and report to the owner.
 
 ### 2. Implementation
 
@@ -121,14 +126,16 @@ an existing test fails after the implementation: STOP and report to the owner.
 
 **Automatic checks (agent verifies, in order):**
 
-- [ ] Red matches the table (6 red on assertion, 3 expected to pass); then all green.
+- [ ] Red matches the table (6 red on assertion, 1 expected to pass); then all green.
+- [ ] Existing tests changed only as § «Existing tests to adjust» says.
 - [ ] Given a book whose last real author is deleted (single, several at once, bulk 200),
       then exactly one VV.AA. link with role `Author` is added per book; deleting VV.AA.
       when it is the only author is rejected with the exact record error (only that link,
       also in a mixed delete); without VV.AA. the delete of the last author is rejected
-      with the exact message; deleting the book applies none of this.
+      with the exact message.
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] `scripts/gates/run-red.sh` green (the task's test classes, in the org). The full
+      suite, with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
@@ -139,5 +146,5 @@ an existing test fails after the implementation: STOP and report to the owner.
 ## Out of scope for this task
 
 - Restoring `Book_Author__c` from the recycle bin (no rule in the spec).
-- Copies and editions (task 06); `BookService` (task 07); `data/sample/` (task 08);
-  `docs/behaviour/` (task 09).
+- Copies and editions (task 07); `BookService` (task 08); `data/sample/` (task 09);
+  `docs/behaviour/` (task 10).

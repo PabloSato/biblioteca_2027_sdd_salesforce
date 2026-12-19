@@ -1,9 +1,11 @@
-# Task 04 — «Sustituir VV.AA.» flag on Libro-Autor
+# Task 05 — «Sustituir VV.AA.» flag on Libro-Autor
 
 Branch: feat/book-edition-service
 Depends on: 02 (books inserted with `Skip_Author_Guard__c` get VV.AA.;
-`BookAuthorHandler.findDefaultAuthorId()`; `TestDataFactory.insertDefaultAuthor()`)
-Next: 05
+`BookAuthorHandler.findDefaultAuthorId()`; `TestDataFactory.insertDefaultAuthor()`),
+04 (trimmed tests: `BookAuthorTriggerTest` keeps `bulkRejectsLaterDuplicateOnly` as its
+only 200-record test)
+Next: 06
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->
 
@@ -112,7 +114,29 @@ book" = the `Book_Author__c` with that `Book__c`, re-queried.
 | `twoFlaggedLinksInOneInsertRemoveDefaultAuthorOnce` | red on assertion | VV.AA. stays.                                                                   |
 | `bulkReplaceFlag`                                   | red on assertion | 200 VV.AA. links remain; flags stored `true`.                                   |
 
-Every existing test must still pass at red. No existing test is adjusted in this task.
+`withoutFlagDefaultAuthorStays` and `failedLinkKeepsDefaultAuthor` pass at red on purpose.
+They are negative guards: they fail if the implementation removes VV.AA. without the flag,
+or before the new link is saved.
+
+`bulkReplaceFlag` is the trigger's only 200-record test from this task on (rule: one per
+trigger).
+
+#### Existing tests to adjust (owner-approved exception in `test-writer.md`)
+
+Only this change. Nothing else changes in existing methods:
+
+- `BookAuthorTriggerTest.bulkRejectsLaterDuplicateOnly`: 200 → 3 records (rule: logic
+  inside one load is tested with 2–3 records; `bulkReplaceFlag` is now the 200 test).
+  Keep its name, helpers, messages and assertion style. Change only the number of records,
+  the index of the duplicate and the expected count:
+  - one book (with the skip flag) and two authors A0, A1;
+  - 3 links in one `Database.insert(…, false)`: `[0]` (book, A0), `[1]` (book, A1),
+    `[2]` (book, A0);
+  - `[0]` and `[1]` saved; `[2]` rejected with the same duplicate assertion the method
+    uses today;
+  - the count the method asserts is the links with A0 or A1 (VV.AA. excluded, as today): 2.
+
+Every other existing test must still pass at red.
 
 ### 3. Implementation
 
@@ -138,9 +162,11 @@ Every existing test must still pass at red. No existing test is adjusted in this
       author remains (single, two in one insert, bulk 200) and the flag is stored `false`;
       without the flag, VV.AA. stays; on update the flag is reset and nothing else changes;
       no VV.AA. link or new author VV.AA. → saved without error; failed link → VV.AA. stays.
+- [ ] Existing tests changed only as § «Existing tests to adjust» says.
 - [ ] `Replace_Default_Author__c` not in any layout (`git diff` of `layouts/` empty).
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
+- [ ] `scripts/gates/run-red.sh` green (the task's test classes, in the org). The full
+      suite, with coverage ≥ 90 % per class, runs in the pre-commit.
 - [ ] Deployed to `biblioteca` with no errors.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
@@ -150,5 +176,5 @@ Every existing test must still pass at red. No existing test is adjusted in this
 
 ## Out of scope for this task
 
-- Deleting the last author of a book (task 05).
-- `BookService` (task 07); `data/sample/` (task 08); `docs/behaviour/` (task 09).
+- Deleting the last author of a book (task 06).
+- `BookService` (task 08); `data/sample/` (task 09); `docs/behaviour/` (task 10).
