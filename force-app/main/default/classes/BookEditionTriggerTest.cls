@@ -47,10 +47,6 @@ private with sharing class BookEditionTriggerTest {
     );
   }
 
-  private static void assertRejected(Database.SaveResult result) {
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-  }
-
   private static void assertDuplicate(Database.SaveResult result) {
     Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
     Assert.areEqual(
@@ -86,78 +82,6 @@ private with sharing class BookEditionTriggerTest {
 
   private static String expectedKey(Id editionId, Id bookId) {
     return String.valueOf(editionId) + '|' + String.valueOf(bookId);
-  }
-
-  @IsTest
-  static void nameIsAutoNumber() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book = newBook('Libro');
-    Edition__c edition = newEdition('Edición');
-
-    Test.startTest();
-    Book_Edition__c link = newLink(edition.Id, book.Id);
-    Test.stopTest();
-
-    Assert.isTrue(
-      Pattern.matches('LE-\\d{4,}', reload(link.Id).Name),
-      'El número debe tener el formato LE- seguido de al menos 4 dígitos'
-    );
-  }
-
-  @IsTest
-  static void anthologyWithTwoBooks() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book1 = newBook('Libro 1');
-    Book__c book2 = newBook('Libro 2');
-    Edition__c edition = newEdition('Antología');
-
-    Test.startTest();
-    assertSuccess(tryInsert(edition.Id, book1.Id));
-    assertSuccess(tryInsert(edition.Id, book2.Id));
-    Test.stopTest();
-
-    Set<Id> bookIds = new Set<Id>();
-    for (Book_Edition__c link : [
-      SELECT Book__c
-      FROM Book_Edition__c
-      WHERE Edition__c = :edition.Id
-    ]) {
-      bookIds.add(link.Book__c);
-    }
-    Assert.areEqual(
-      new Set<Id>{ book1.Id, book2.Id },
-      bookIds,
-      'La edición debe devolver los dos libros'
-    );
-
-    Edition__c fromEdition = [
-      SELECT Id, (SELECT Book__c FROM Book_Editions__r)
-      FROM Edition__c
-      WHERE Id = :edition.Id
-      LIMIT 1
-    ];
-    Assert.areEqual(
-      2,
-      fromEdition.Book_Editions__r.size(),
-      'Book_Editions desde la edición debe devolver dos enlaces'
-    );
-
-    for (Book__c book : [
-      SELECT Id, (SELECT Edition__c FROM Book_Editions__r)
-      FROM Book__c
-      WHERE Id IN :new List<Id>{ book1.Id, book2.Id }
-    ]) {
-      Assert.areEqual(
-        1,
-        book.Book_Editions__r.size(),
-        'Cada libro debe ver un enlace'
-      );
-      Assert.areEqual(
-        edition.Id,
-        book.Book_Editions__r[0].Edition__c,
-        'Cada libro debe ver la edición'
-      );
-    }
   }
 
   @IsTest
@@ -238,43 +162,6 @@ private with sharing class BookEditionTriggerTest {
   }
 
   @IsTest
-  static void editionCannotBeChanged() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book = newBook('Libro');
-    Edition__c edition1 = newEdition('Edición 1');
-    Edition__c edition2 = newEdition('Edición 2');
-    Book_Edition__c link = newLink(edition1.Id, book.Id);
-
-    Test.startTest();
-    Boolean rejected = false;
-    try {
-      link.Edition__c = edition2.Id;
-      rejected = !tryUpdate(link).isSuccess();
-    } catch (SObjectException e) {
-      rejected = true;
-    }
-    Test.stopTest();
-
-    Assert.isTrue(rejected, 'Cambiar la edición debe rechazarse');
-    Assert.areEqual(
-      edition1.Id,
-      reload(link.Id).Edition__c,
-      'La edición del enlace no debe cambiar'
-    );
-  }
-
-  @IsTest
-  static void missingBookIsRejected() {
-    Edition__c edition = newEdition('Edición');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(edition.Id, null);
-    Test.stopTest();
-
-    assertRejected(result);
-  }
-
-  @IsTest
   static void uniqueKeyIsEditionPipeBook() {
     TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
@@ -327,35 +214,6 @@ private with sharing class BookEditionTriggerTest {
     );
   }
 
-  @IsTest
-  static void deletingEditionDeletesLinksNotBooks() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book1 = newBook('Libro 1');
-    Book__c book2 = newBook('Libro 2');
-    Edition__c edition = newEdition('Edición');
-    newLink(edition.Id, book1.Id);
-    newLink(edition.Id, book2.Id);
-
-    Test.startTest();
-    delete edition;
-    Test.stopTest();
-
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_Edition__c WHERE Edition__c = :edition.Id],
-      'Los enlaces de la edición deben borrarse'
-    );
-    Assert.areEqual(
-      2,
-      [
-        SELECT COUNT()
-        FROM Book__c
-        WHERE Id IN :new List<Id>{ book1.Id, book2.Id }
-      ],
-      'Los libros deben seguir existiendo'
-    );
-  }
-
   private static List<Book__c> newBooks(Integer count) {
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < count; i++) {
@@ -363,31 +221,6 @@ private with sharing class BookEditionTriggerTest {
     }
     insert books;
     return books;
-  }
-
-  @IsTest
-  static void bulkDistinctPairsSave() {
-    TestDataFactory.insertDefaultAuthor();
-    List<Book__c> books = newBooks(200);
-    Edition__c edition = newEdition('Edición');
-    List<Book_Edition__c> links = new List<Book_Edition__c>();
-    for (Book__c book : books) {
-      links.add(
-        new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id)
-      );
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(links, false);
-    Test.stopTest();
-
-    Integer saved = 0;
-    for (Database.SaveResult result : results) {
-      if (result.isSuccess()) {
-        saved++;
-      }
-    }
-    Assert.areEqual(200, saved, 'Los 200 enlaces deben guardarse');
   }
 
   @IsTest

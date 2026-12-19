@@ -167,65 +167,6 @@ private with sharing class BookListItemLinkTriggerTest {
   }
 
   @IsTest
-  static void nameIsAutoNumber() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 2);
-
-    Test.startTest();
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-    Test.stopTest();
-
-    Assert.isTrue(
-      Pattern.matches('LD-\\d{5,}', reload(record.Id).Name),
-      'El número debe tener el formato LD- seguido de al menos 5 dígitos'
-    );
-  }
-
-  @IsTest
-  static void titlesShowBookNames() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book__c> books = new List<Book__c>{
-      new Book__c(Name = 'Rebeca', Skip_Author_Guard__c = true),
-      new Book__c(Name = 'Jane Eyre', Skip_Author_Guard__c = true)
-    };
-    insert books;
-    List<Book_List_Item__c> items = itemsFor(bookList, books);
-
-    Test.startTest();
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-    Test.stopTest();
-
-    Book_List_Item_Link__c stored = reload(record.Id);
-    Assert.areEqual('Rebeca', stored.Book_A_Title__c, 'Título A');
-    Assert.areEqual('Jane Eyre', stored.Book_B_Title__c, 'Título B');
-  }
-
-  @IsTest
-  static void titlesFollowBookRename() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book__c> books = new List<Book__c>{
-      new Book__c(Name = 'Rebeca', Skip_Author_Guard__c = true),
-      new Book__c(Name = 'Jane Eyre', Skip_Author_Guard__c = true)
-    };
-    insert books;
-    List<Book_List_Item__c> items = itemsFor(bookList, books);
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    update new Book__c(Id = books[0].Id, Name = 'Rebecca');
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Rebecca',
-      reload(record.Id).Book_A_Title__c,
-      'El título A debe seguir el nuevo nombre'
-    );
-  }
-
-  @IsTest
   static void missingAIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
@@ -265,27 +206,6 @@ private with sharing class BookListItemLinkTriggerTest {
     Assert.areEqual(MISSING_A, messageByField.get('Item_A__c'), 'Mensaje en A');
     Assert.areEqual(MISSING_B, messageByField.get('Item_B__c'), 'Mensaje en B');
     Assert.areEqual(0, countIn(bookList), 'No debe guardarse nada');
-  }
-
-  @IsTest
-  static void clearingBOnUpdateIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 2);
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_List_Item_Link__c(Id = record.Id, Item_B__c = null)
-    );
-    Test.stopTest();
-
-    assertError(result, MISSING_B, 'Item_B__c');
-    Assert.areEqual(
-      items[1].Id,
-      reload(record.Id).Item_B__c,
-      'B debe seguir guardado'
-    );
   }
 
   @IsTest
@@ -362,26 +282,6 @@ private with sharing class BookListItemLinkTriggerTest {
       messageByField.get('Item_B__c'),
       'Mensaje en B'
     );
-  }
-
-  @IsTest
-  static void missingBAndAFromOtherListShowTogether() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    List<Book_List_Item__c> itemsTwo = newItems(second, 1);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(link(first, itemsTwo[0], null));
-    Test.stopTest();
-
-    Map<String, String> messageByField = twoErrors(result);
-    Assert.areEqual(
-      A_OTHER_LIST,
-      messageByField.get('Item_A__c'),
-      'Mensaje en A'
-    );
-    Assert.areEqual(MISSING_B, messageByField.get('Item_B__c'), 'Mensaje en B');
   }
 
   @IsTest
@@ -526,96 +426,6 @@ private with sharing class BookListItemLinkTriggerTest {
       reload(record.Id).Unique_Key__c,
       'La clave sigue calculada tras actualizar'
     );
-  }
-
-  @IsTest
-  static void listCannotBeChanged() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    List<Book_List_Item__c> items = newItems(first, 2);
-    Book_List_Item_Link__c record = savedLink(first, items[0], items[1]);
-
-    Boolean saved = false;
-    Test.startTest();
-    try {
-      Book_List_Item_Link__c change = new Book_List_Item_Link__c(
-        Id = record.Id
-      );
-      change.Book_List__c = second.Id;
-      saved = tryUpdate(change).isSuccess();
-    } catch (SObjectException e) {
-      saved = false;
-    }
-    Test.stopTest();
-
-    Assert.isFalse(saved, 'La lista no debe poder cambiarse');
-    Assert.areEqual(
-      first.Id,
-      reload(record.Id).Book_List__c,
-      'El diálogo sigue en la lista original'
-    );
-  }
-
-  @IsTest
-  static void deletingLinkKeepsItems() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 2);
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(record.Id, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(0, countIn(bookList), 'El diálogo debe borrarse');
-    Assert.areEqual(
-      2,
-      [SELECT COUNT() FROM Book_List_Item__c WHERE Id IN :items LIMIT 10],
-      'Los libros de la lista deben seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deletingListDeletesLinks() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 2);
-    savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(bookList.Id, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(0, countIn(bookList), 'No deben quedar diálogos');
-  }
-
-  @IsTest
-  static void bulkDistinctPairsSave() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 400);
-    List<Book_List_Item_Link__c> records = new List<Book_List_Item_Link__c>();
-    for (Integer k = 0; k < 200; k++) {
-      records.add(link(bookList, items[2 * k], items[2 * k + 1]));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSaved(result);
-    }
-    Assert.areEqual(200, countIn(bookList), 'Deben guardarse los 200');
   }
 
   @IsTest

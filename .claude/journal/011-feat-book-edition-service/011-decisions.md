@@ -69,3 +69,17 @@ Decision: El owner pidió recortar la suite de Apex (404 métodos, más de 7 min
 - Dejar copias del mismo caso en seis objetos porque el mecanismo no lo cubría.
 - Mantener las tareas pendientes tal como estaban: volverían a meter tests de más.
   Files touched: `.claude/journal/011-feat-book-edition-service/011-plan.md`, `tasks/04-trim-existing-tests.md` (nueva), `tasks/05`–`10` (renombradas desde `04`–`09` y ajustadas), `.claude/status.md`, `docs/quality-gates.md`.
+
+### 2026-12-19 — Tarea 04: suite recortada de 404 a 200 métodos
+
+Decision: `test-writer` aplicó § 1a, § 1b y § 1c sin tocar código de producción. Creó `BookListNumberingTest` (10 métodos), añadió 4 métodos a `RecordNameUniquenessTest` y 3 a `LocationHandlerTest` (más el helper `assertDeleteBlocked`), borró 221 métodos en 19 clases de trigger y bajó 4 tests de 200 a 3 registros (`BookTriggerTest` ×3, `BookListItemTriggerTest` ×1, `EditionTriggerTest` ×1, con los cambios exactos de la tarea). Quitó los helpers que quedaron sin uso, cada uno dentro de su clase. En § 1b se interpretó la clave de las filas partidas por el `|` de la tabla como `<Id de la lista>|<entero>`. El recuento por clase lo verificó el owner con `grep -ci '@istest' … | awk` (22 clases, total 200, cada una con la cifra de § 1c; `grep` sobre tests está bloqueado para mí por `guard-bash.py`). Cada clase de trigger tiene un solo test de 200 registros; `BookAuthorTriggerTest` lo mantiene a 200 hasta la tarea 05. Los 17 métodos «cobertura movida» pasan, aunque solo se ve el total (200/200). Lint: 325 violaciones sin Critical ni High (93 Moderate, 209 Low, 23 Info; los 10 nuevos de `BookListNumberingTest` son Low). Red: dry-run correcto, 200/200 (`0Affj00000eXUptCAG`). Deploy a `biblioteca` correcto, 212/212 componentes sin tests (`0Affj00000eXYYXCA4`).
+Why: Cada caso de un mecanismo compartido se prueba una vez, en su clase; cada objeto solo prueba su cableado y cada trigger tiene un único test de 200 registros.
+Alternatives rejected: Ninguna.
+Files touched: `force-app/main/default/classes/BookListNumberingTest.cls` y `.cls-meta.xml` (nuevos) y las 21 clases de test modificadas: `RecordNameUniquenessTest`, `LocationHandlerTest` y 19 `*TriggerTest`.
+
+### 2026-12-19 — Tarea 04: primer deploy atascado en `Pending` y cancelado
+
+Decision: El primer `sf project deploy start` (`0Affj00000eXVh7CAG`) se quedó 11 minutos en «Waiting for the org to respond», en estado `Pending` con 0 componentes, y el owner no lo veía en Deployment Status. Se paró el CLI con `kill`, lo que no cancela el despliegue en el org (confirmado con `sf project deploy report`: seguía `Pending`). Se canceló con `sf project deploy cancel --job-id 0Affj00000eXVh7CAG --target-org biblioteca` (con aprobación del owner) y el deploy relanzado fue bien (1 min 14 s). Un deploy real no ejecuta tests (`runTestsEnabled` = `false`), a diferencia del dry-run de `run-red.sh`. Se añadió una lección a `.claude/instructions/sf-cli.md`.
+Why: Matar el CLI no cancela el despliegue en el org y un `Pending` que no se ve en Deployment Status bloquea la cola de despliegues siguientes.
+Alternatives rejected: Relanzar el deploy sin cancelar el pendiente (se habría puesto en cola detrás de él).
+Files touched: `.claude/instructions/sf-cli.md`.

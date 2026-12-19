@@ -43,32 +43,6 @@ private with sharing class ShelfTriggerTest {
   }
 
   @IsTest
-  static void keyHasParentIdAndLowercasedTrimmedName() {
-    setup();
-    Shelf__c shelf = new Shelf__c(
-      Name = ' Balda Alta ',
-      Bookcase__c = bookcase1.Id
-    );
-
-    Test.startTest();
-    insert shelf;
-    Test.stopTest();
-
-    Shelf__c saved = [
-      SELECT Name, Unique_Key__c
-      FROM Shelf__c
-      WHERE Id = :shelf.Id
-      LIMIT 1
-    ];
-    Assert.areEqual('Balda Alta', saved.Name, 'El nombre debe recortarse');
-    Assert.areEqual(
-      String.valueOf(bookcase1.Id) + '|balda alta',
-      saved.Unique_Key__c,
-      'Clave inesperada'
-    );
-  }
-
-  @IsTest
   static void duplicateInSameBookcaseShowsShelfMessage() {
     setup();
     insert new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id);
@@ -83,42 +57,6 @@ private with sharing class ShelfTriggerTest {
     Test.stopTest();
 
     assertError(result, DUPLICATE_MESSAGE);
-  }
-
-  @IsTest
-  static void accentsCount() {
-    setup();
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(
-      new List<Shelf__c>{
-        new Shelf__c(Name = 'Balda Única', Bookcase__c = bookcase1.Id),
-        new Shelf__c(Name = 'Balda Unica', Bookcase__c = bookcase1.Id)
-      },
-      false
-    );
-    Test.stopTest();
-
-    Assert.isTrue(results[0].isSuccess(), 'Debe guardarse con acento');
-    Assert.isTrue(results[1].isSuccess(), 'Debe guardarse sin acento');
-  }
-
-  @IsTest
-  static void sameNameInDifferentBookcaseIsAllowed() {
-    setup();
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(
-      new List<Shelf__c>{
-        new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id),
-        new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase2.Id)
-      },
-      false
-    );
-    Test.stopTest();
-
-    Assert.isTrue(results[0].isSuccess(), 'Debe guardarse en B1');
-    Assert.isTrue(results[1].isSuccess(), 'Debe guardarse en B2');
   }
 
   @IsTest
@@ -145,41 +83,6 @@ private with sharing class ShelfTriggerTest {
   }
 
   @IsTest
-  static void moveToBookcaseWithSameNameIsRejected() {
-    setup();
-    Shelf__c inB2 = new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase2.Id);
-    Shelf__c third = new Shelf__c(Name = 'Balda 3', Bookcase__c = bookcase2.Id);
-    insert new List<Shelf__c>{
-      new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id),
-      inB2,
-      third
-    };
-
-    inB2.Bookcase__c = bookcase1.Id;
-    third.Bookcase__c = bookcase1.Id;
-    Test.startTest();
-    List<Database.SaveResult> results = Database.update(
-      new List<Shelf__c>{ inB2, third },
-      false
-    );
-    Test.stopTest();
-
-    assertError(results[0], DUPLICATE_MESSAGE);
-    Assert.isTrue(results[1].isSuccess(), 'Balda 3 debe poder moverse');
-    Shelf__c moved = [
-      SELECT Unique_Key__c
-      FROM Shelf__c
-      WHERE Id = :third.Id
-      LIMIT 1
-    ];
-    Assert.areEqual(
-      String.valueOf(bookcase1.Id) + '|balda 3',
-      moved.Unique_Key__c,
-      'La clave debe recalcularse con la nueva estantería'
-    );
-  }
-
-  @IsTest
   static void blankNameIsRejected() {
     setup();
 
@@ -200,78 +103,6 @@ private with sharing class ShelfTriggerTest {
 
     assertError(nullName, REQUIRED_MESSAGE);
     assertError(blankName, REQUIRED_MESSAGE);
-  }
-
-  @IsTest
-  static void bulkDistinctNamesSucceed() {
-    setup();
-    List<Shelf__c> shelves = buildDistinct(bookcase1, 200);
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(shelves, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      Assert.isTrue(
-        result.isSuccess(),
-        'Se esperaba guardar: ' + result.getErrors()
-      );
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Shelf__c LIMIT 1000],
-      'Deben guardarse las 200'
-    );
-  }
-
-  @IsTest
-  static void bulkRejectsLaterDuplicateOnly() {
-    setup();
-    List<Shelf__c> shelves = buildDistinct(bookcase1, 200);
-    shelves[199].Name = 'BALDA 0';
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(shelves, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (i == 199) {
-        assertError(results[i], DUPLICATE_MESSAGE);
-      } else {
-        Assert.isTrue(
-          results[i].isSuccess(),
-          'Se esperaba guardar: ' + results[i].getErrors()
-        );
-      }
-    }
-    Assert.areEqual(
-      199,
-      [SELECT COUNT() FROM Shelf__c LIMIT 1000],
-      'Deben guardarse 199'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Shelf__c WHERE Name = 'Balda 0' LIMIT 1000],
-      'El índice 0 debe haberse guardado'
-    );
-  }
-
-  @IsTest
-  static void deleteShelfSucceeds() {
-    setup();
-    Shelf__c shelf = new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id);
-    insert shelf;
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(shelf, false);
-    Test.stopTest();
-
-    Assert.isTrue(result.isSuccess(), 'Una balda debe poder borrarse');
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Shelf__c WHERE Id = :shelf.Id LIMIT 1],
-      'La balda debe haberse borrado'
-    );
   }
 
   private static final String DELETE_MESSAGE = 'No se puede borrar esta balda porque tiene copias. Bórralas o muévelas a otra balda antes de borrarla.';
@@ -329,67 +160,6 @@ private with sharing class ShelfTriggerTest {
       1,
       [SELECT COUNT() FROM Copy__c WHERE Shelf__c = :shelf.Id LIMIT 1],
       'La copia debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteShelfSucceedsAfterMovingCopy() {
-    setup();
-    Edition__c edition = newEdition();
-    Shelf__c shelf1 = new Shelf__c(
-      Name = 'Balda 1',
-      Bookcase__c = bookcase1.Id
-    );
-    Shelf__c shelf2 = new Shelf__c(
-      Name = 'Balda 2',
-      Bookcase__c = bookcase1.Id
-    );
-    insert new List<Shelf__c>{ shelf1, shelf2 };
-    Copy__c copy = new Copy__c(Edition__c = edition.Id, Shelf__c = shelf1.Id);
-    insert copy;
-
-    copy.Shelf__c = shelf2.Id;
-    Database.SaveResult moved = Database.update(copy, false);
-    Assert.isTrue(moved.isSuccess(), 'La copia debe poder moverse');
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(shelf1, false);
-    Test.stopTest();
-
-    Assert.isTrue(result.isSuccess(), 'La balda vacía debe poder borrarse');
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Shelf__c WHERE Id = :shelf1.Id LIMIT 1],
-      'La balda debe haberse borrado'
-    );
-    Copy__c saved = [
-      SELECT Shelf__c
-      FROM Copy__c
-      WHERE Id = :copy.Id
-      LIMIT 1
-    ];
-    Assert.areEqual(shelf2.Id, saved.Shelf__c, 'La copia debe estar en S2');
-  }
-
-  @IsTest
-  static void deleteShelfSucceedsAfterDeletingCopy() {
-    setup();
-    Edition__c edition = newEdition();
-    Shelf__c shelf = new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id);
-    insert shelf;
-    Copy__c copy = new Copy__c(Edition__c = edition.Id, Shelf__c = shelf.Id);
-    insert copy;
-    delete copy;
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(shelf, false);
-    Test.stopTest();
-
-    Assert.isTrue(result.isSuccess(), 'La balda sin copias debe borrarse');
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Shelf__c WHERE Id = :shelf.Id LIMIT 1],
-      'La balda debe haberse borrado'
     );
   }
 

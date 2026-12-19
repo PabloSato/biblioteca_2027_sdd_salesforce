@@ -31,13 +31,6 @@ private with sharing class AuthorTriggerTest {
     );
   }
 
-  private static void assertSuccess(Database.SaveResult result) {
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba guardar correctamente: ' + result.getErrors()
-    );
-  }
-
   @IsTest
   static void insertWithoutNameFails() {
     Test.startTest();
@@ -73,30 +66,6 @@ private with sharing class AuthorTriggerTest {
   }
 
   @IsTest
-  static void innerSpacesCount() {
-    insertOne('J.R.R. Tolkien');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('J. R. R. Tolkien');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void nameIsStoredTrimmed() {
-    Test.startTest();
-    Author__c record = insertOne(' Ursula K. Le Guin ');
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Ursula K. Le Guin',
-      [SELECT Name FROM Author__c WHERE Id = :record.Id].Name,
-      'El nombre debe guardarse recortado'
-    );
-  }
-
-  @IsTest
   static void renameToExistingNameFails() {
     insertOne('Tolkien');
     Author__c other = insertOne('Pratchett');
@@ -117,95 +86,12 @@ private with sharing class AuthorTriggerTest {
     );
   }
 
-  @IsTest
-  static void sameNameAsOtherObjectIsAllowed() {
-    insert new Collection__c(Name = 'Mundodisco');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Mundodisco');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void optionalFieldsAreStored() {
-    String biography = 'a'.repeat(32768);
-
-    Test.startTest();
-    Author__c record = new Author__c(
-      Name = 'Tolkien',
-      Alias__c = 'JRRT',
-      Biography__c = biography
-    );
-    insert record;
-    Test.stopTest();
-
-    Author__c stored = [
-      SELECT Alias__c, Biography__c
-      FROM Author__c
-      WHERE Id = :record.Id
-    ];
-    Assert.areEqual('JRRT', stored.Alias__c, 'El alias debe conservarse');
-    Assert.areEqual(
-      biography,
-      stored.Biography__c,
-      'La biografía debe conservarse sin cambios'
-    );
-  }
-
   private static List<Author__c> buildDistinct(Integer count) {
     List<Author__c> records = new List<Author__c>();
     for (Integer i = 0; i < count; i++) {
       records.add(new Author__c(Name = 'Autor ' + i));
     }
     return records;
-  }
-
-  @IsTest
-  static void bulkInsertOfDistinctNamesSucceeds() {
-    List<Author__c> records = buildDistinct(200);
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Author__c LIMIT 1000],
-      'Deben guardarse las 200'
-    );
-  }
-
-  @IsTest
-  static void bulkInsertRejectsLaterDuplicateOnly() {
-    List<Author__c> records = buildDistinct(200);
-    records[199].Name = 'AUTOR 0';
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (i == 199) {
-        assertError(results[i], DUPLICATE_MESSAGE);
-      } else {
-        assertSuccess(results[i]);
-      }
-    }
-    Assert.areEqual(
-      199,
-      [SELECT COUNT() FROM Author__c LIMIT 1000],
-      'Deben guardarse 199'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Author__c WHERE Name = 'Autor 0' LIMIT 1000],
-      'El índice 0 debe haberse guardado'
-    );
   }
 
   private static final String DELETE_MESSAGE = 'No se puede borrar este autor porque participa en algún libro. Quítalo de esos libros antes de borrarlo.';
@@ -258,47 +144,6 @@ private with sharing class AuthorTriggerTest {
       1,
       [SELECT COUNT() FROM Book_Author__c WHERE Id = :link.Id LIMIT 1],
       'El vínculo debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteAuthorWithoutBooksSucceeds() {
-    Author__c author = insertOne('Tolkien');
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(author, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
-      'El autor debe haberse borrado'
-    );
-  }
-
-  @IsTest
-  static void deleteSucceedsAfterRemovingLinks() {
-    TestDataFactory.insertDefaultAuthor();
-    Author__c author = insertOne('Tolkien');
-    Book_Author__c link = linkToNewBook(author.Id);
-    delete link;
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(author, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Author__c WHERE Id = :author.Id LIMIT 1],
-      'El autor debe haberse borrado'
     );
   }
 

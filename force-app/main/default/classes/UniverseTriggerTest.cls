@@ -32,13 +32,6 @@ private with sharing class UniverseTriggerTest {
     );
   }
 
-  private static void assertSuccess(Database.SaveResult result) {
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba guardar correctamente: ' + result.getErrors()
-    );
-  }
-
   @IsTest
   static void insertWithoutNameFails() {
     Test.startTest();
@@ -74,30 +67,6 @@ private with sharing class UniverseTriggerTest {
   }
 
   @IsTest
-  static void innerSpacesCount() {
-    insertOne('Universo Marvel');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Universo  Marvel');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void nameIsStoredTrimmed() {
-    Test.startTest();
-    Universe__c record = insertOne(' Tierra Media ');
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Tierra Media',
-      [SELECT Name FROM Universe__c WHERE Id = :record.Id].Name,
-      'El nombre debe guardarse recortado'
-    );
-  }
-
-  @IsTest
   static void renameToExistingNameFails() {
     insertOne('Universo Marvel');
     Universe__c other = insertOne('Otro Universo');
@@ -118,17 +87,6 @@ private with sharing class UniverseTriggerTest {
     );
   }
 
-  @IsTest
-  static void sameNameAsCollectionIsAllowed() {
-    insert new Collection__c(Name = 'Mundodisco');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Mundodisco');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
   private static List<Universe__c> buildDistinct(Integer count) {
     List<Universe__c> records = new List<Universe__c>();
     for (Integer i = 0; i < count; i++) {
@@ -137,52 +95,6 @@ private with sharing class UniverseTriggerTest {
       );
     }
     return records;
-  }
-
-  @IsTest
-  static void bulkInsertOfDistinctNamesSucceeds() {
-    List<Universe__c> records = buildDistinct(200);
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Universe__c LIMIT 1000],
-      'Deben guardarse los 200'
-    );
-  }
-
-  @IsTest
-  static void bulkInsertRejectsLaterDuplicateOnly() {
-    List<Universe__c> records = buildDistinct(200);
-    records[199].Name = ' UNIVERSO 000 ';
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (i == 199) {
-        assertError(results[i], DUPLICATE_MESSAGE);
-      } else {
-        assertSuccess(results[i]);
-      }
-    }
-    Assert.areEqual(
-      199,
-      [SELECT COUNT() FROM Universe__c LIMIT 1000],
-      'Deben guardarse 199'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Universe__c WHERE Name = 'Universo 000'],
-      'El índice 0 debe haberse guardado'
-    );
   }
 
   private static void assertDeleteBlocked(Database.DeleteResult result) {
@@ -238,63 +150,6 @@ private with sharing class UniverseTriggerTest {
       0,
       [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id],
       'El universo debe haberse borrado'
-    );
-  }
-
-  @IsTest
-  static void deleteSucceedsAfterMovingOrClearingSaga() {
-    Universe__c first = insertOne('Primero');
-    Universe__c second = insertOne('Segundo');
-    Saga__c saga = new Saga__c(Name = 'Guardias', Universe__c = first.Id);
-    insert saga;
-
-    saga.Universe__c = second.Id;
-    update saga;
-    Database.DeleteResult firstResult = Database.delete(first, false);
-    Database.DeleteResult blocked = Database.delete(second, false);
-
-    saga.Universe__c = null;
-    update saga;
-    Database.DeleteResult secondResult = Database.delete(second, false);
-
-    Assert.isTrue(firstResult.isSuccess(), 'Debe borrarse tras mover la saga');
-    assertDeleteBlocked(blocked);
-    Assert.isTrue(
-      secondResult.isSuccess(),
-      'Debe borrarse tras vaciar el universo'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Saga__c WHERE Id = :saga.Id],
-      'La saga debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void bulkDeleteRejectsOnlyUniversesWithSagas() {
-    List<Universe__c> universes = buildDistinct(200);
-    insert universes;
-    List<Saga__c> sagas = new List<Saga__c>();
-    for (Integer i = 0; i < 200; i += 2) {
-      sagas.add(new Saga__c(Name = 'Saga ' + i, Universe__c = universes[i].Id));
-    }
-    insert sagas;
-
-    Test.startTest();
-    List<Database.DeleteResult> results = Database.delete(universes, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (Math.mod(i, 2) == 0) {
-        assertDeleteBlocked(results[i]);
-      } else {
-        Assert.isTrue(results[i].isSuccess(), 'Debe borrarse sin sagas');
-      }
-    }
-    Assert.areEqual(
-      100,
-      [SELECT COUNT() FROM Universe__c LIMIT 1000],
-      'Deben quedar los 100 con sagas'
     );
   }
 
@@ -399,40 +254,6 @@ private with sharing class UniverseTriggerTest {
       1,
       [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id],
       'El universo debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteUniverseSucceedsAfterRemovingBooks() {
-    TestDataFactory.insertDefaultAuthor();
-    Universe__c universe = insertOne('Mundodisco');
-    Book__c book = new Book__c(
-      Name = 'Mort',
-      Universe__c = universe.Id,
-      Skip_Author_Guard__c = true
-    );
-    insert book;
-
-    book.Universe__c = null;
-    update book;
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(universe, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id],
-      'El universo debe haberse borrado'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id],
-      'El libro debe seguir existiendo'
     );
   }
 

@@ -77,54 +77,12 @@ private class EditionTriggerTest {
   }
 
   @IsTest
-  static void nameIsTrimmed() {
-    Test.startTest();
-    Database.SaveResult result = tryInsert(
-      buildEdition('  Cien años de soledad  ', null)
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Edition__c stored = [
-      SELECT Name
-      FROM Edition__c
-      WHERE Id = :result.getId()
-    ];
-    Assert.areEqual(
-      'Cien años de soledad',
-      stored.Name,
-      'El nombre debe guardarse sin espacios laterales'
-    );
-  }
-
-  @IsTest
   static void blankNameIsRejected() {
     Test.startTest();
     Database.SaveResult result = tryInsert(buildEdition('   ', null));
     Test.stopTest();
 
     assertValidationError(result, 'Name', NAME_REQUIRED_MESSAGE);
-  }
-
-  @IsTest
-  static void sameNameIsAllowed() {
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(
-      new List<Edition__c>{
-        buildEdition('Cien años de soledad', null),
-        buildEdition('Cien años de soledad', null)
-      },
-      false
-    );
-    Test.stopTest();
-
-    assertSuccess(results[0]);
-    assertSuccess(results[1]);
-    Assert.areEqual(
-      2,
-      [SELECT COUNT() FROM Edition__c WHERE Name = 'Cien años de soledad'],
-      'Deben existir las dos ediciones'
-    );
   }
 
   @IsTest
@@ -232,29 +190,6 @@ private class EditionTriggerTest {
   }
 
   @IsTest
-  static void editingOtherFieldsSaves() {
-    Edition__c edition = buildEdition('E1', ISBN_A);
-    insert edition;
-
-    edition.Pages__c = 450;
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Edition__c>{ edition },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    Edition__c stored = [
-      SELECT Pages__c, ISBN__c
-      FROM Edition__c
-      WHERE Id = :edition.Id
-    ];
-    Assert.areEqual(450, stored.Pages__c, 'Las páginas deben actualizarse');
-    Assert.areEqual(ISBN_A, stored.ISBN__c, 'El ISBN no debe cambiar');
-  }
-
-  @IsTest
   static void malformedDuplicateIsbnShowsOnlyFormatError() {
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
@@ -286,50 +221,6 @@ private class EditionTriggerTest {
     for (Database.SaveResult result : results) {
       assertValidationError(result, 'Pages__c', PAGES_MESSAGE);
     }
-  }
-
-  @IsTest
-  static void pagesAreRequired() {
-    Edition__c edition = buildEdition('Sin páginas', null);
-    edition.Pages__c = null;
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(edition);
-    Test.stopTest();
-
-    assertRejected(result, StatusCode.REQUIRED_FIELD_MISSING, 'Pages__c', null);
-  }
-
-  @IsTest
-  static void editionTypeIsRequired() {
-    Edition__c edition = buildEdition('Sin tipo', null);
-    edition.Edition_Type__c = null;
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(edition);
-    Test.stopTest();
-
-    assertRejected(
-      result,
-      StatusCode.REQUIRED_FIELD_MISSING,
-      'Edition_Type__c',
-      null
-    );
-  }
-
-  @IsTest
-  static void languagesDefaultToSpanish() {
-    Edition__c edition = buildEdition('Idiomas', null);
-
-    Test.startTest();
-    insert edition;
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Spanish',
-      [SELECT Languages__c FROM Edition__c WHERE Id = :edition.Id].Languages__c,
-      'Idiomas debe valer Spanish por defecto'
-    );
   }
 
   @IsTest
@@ -372,62 +263,15 @@ private class EditionTriggerTest {
     }
   }
 
-  @IsTest
-  static void collectionNumberIsOptionalAndNotUnique() {
-    Collection__c collection = insertCollection('Austral');
-    List<Decimal> numbers = new List<Decimal>{ null, 1, 2, 7, 2 };
-    List<Edition__c> editions = new List<Edition__c>();
-    for (Decimal value : numbers) {
-      Edition__c edition = buildEdition('Número ' + value, null);
-      edition.Collection__c = collection.Id;
-      edition.Collection_Number__c = value;
-      editions.add(edition);
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(editions, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      5,
-      [SELECT COUNT() FROM Edition__c WHERE Collection__c = :collection.Id],
-      'Deben guardarse las cinco ediciones'
-    );
-  }
-
   private static String bulkIsbn(Integer index) {
     return '978' + String.valueOf(1000000 + index);
   }
 
   @IsTest
-  static void bulkDistinctIsbnsSave() {
-    List<Edition__c> editions = new List<Edition__c>();
-    for (Integer i = 0; i < 200; i++) {
-      editions.add(buildEdition('Bulk ' + i, bulkIsbn(i)));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(editions, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Edition__c WHERE Name LIKE 'Bulk %'],
-      'Deben guardarse las 200 ediciones'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicateIsbnOnly() {
     List<Edition__c> editions = new List<Edition__c>();
-    for (Integer i = 0; i < 200; i++) {
-      String isbn = i == 199 ? bulkIsbn(0) : bulkIsbn(i);
+    for (Integer i = 0; i < 3; i++) {
+      String isbn = i == 2 ? bulkIsbn(0) : bulkIsbn(i);
       editions.add(buildEdition('Bulk ' + i, isbn));
     }
 
@@ -436,14 +280,12 @@ private class EditionTriggerTest {
     Test.stopTest();
 
     assertSuccess(results[0]);
-    for (Integer i = 1; i < 199; i++) {
-      Assert.isTrue(results[i].isSuccess(), 'Debe guardarse el índice ' + i);
-    }
-    assertValidationError(results[199], 'ISBN__c', ISBN_DUPLICATE_MESSAGE);
+    assertSuccess(results[1]);
+    assertValidationError(results[2], 'ISBN__c', ISBN_DUPLICATE_MESSAGE);
     Assert.areEqual(
-      199,
+      2,
       [SELECT COUNT() FROM Edition__c WHERE Name LIKE 'Bulk %'],
-      'Deben guardarse 199 ediciones'
+      'Deben guardarse 2 ediciones'
     );
   }
 
@@ -523,108 +365,6 @@ private class EditionTriggerTest {
       1,
       [SELECT COUNT() FROM Book__c WHERE Id = :book.Id],
       'El libro debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteEditionWithoutCopiesSucceeds() {
-    TestDataFactory.insertDefaultAuthor();
-    Edition__c edition = buildEdition('E1', null);
-    insert edition;
-    Book__c book = new Book__c(Name = 'Libro', Skip_Author_Guard__c = true);
-    insert book;
-    insert new Book_Edition__c(Edition__c = edition.Id, Book__c = book.Id);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(
-      new List<Edition__c>{ edition },
-      false
-    )[0];
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
-      'La edición no debe existir'
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_Edition__c WHERE Book__c = :book.Id],
-      'El Libro-Edición no debe existir'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Book__c WHERE Id = :book.Id],
-      'El libro debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteEditionSucceedsAfterMovingCopy() {
-    Shelf__c shelf = insertShelf();
-    Edition__c first = buildEdition('E1', null);
-    Edition__c second = buildEdition('E2', null);
-    insert new List<Edition__c>{ first, second };
-    Copy__c copy = new Copy__c(Edition__c = first.Id, Shelf__c = shelf.Id);
-    insert copy;
-
-    Test.startTest();
-    copy.Edition__c = second.Id;
-    Database.SaveResult updateResult = Database.update(
-      new List<Copy__c>{ copy },
-      false
-    )[0];
-    Database.DeleteResult result = Database.delete(
-      new List<Edition__c>{ first },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(updateResult);
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Edition__c WHERE Id = :first.Id],
-      'E1 no debe existir'
-    );
-    Assert.areEqual(
-      second.Id,
-      [SELECT Edition__c FROM Copy__c WHERE Id = :copy.Id].Edition__c,
-      'La copia debe estar en E2'
-    );
-  }
-
-  @IsTest
-  static void deleteEditionSucceedsAfterDeletingCopy() {
-    Shelf__c shelf = insertShelf();
-    Edition__c edition = buildEdition('E1', null);
-    insert edition;
-    Copy__c copy = new Copy__c(Edition__c = edition.Id, Shelf__c = shelf.Id);
-    insert copy;
-
-    Test.startTest();
-    delete copy;
-    Database.DeleteResult result = Database.delete(
-      new List<Edition__c>{ edition },
-      false
-    )[0];
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
-      'La edición no debe existir'
     );
   }
 
@@ -750,43 +490,6 @@ private class EditionTriggerTest {
       [SELECT Skip_Copy_Guard__c FROM Edition__c WHERE Id = :edition.Id LIMIT 1]
       .Skip_Copy_Guard__c,
       'La marca no debe quedar guardada a verdadero tras actualizar'
-    );
-  }
-
-  @IsTest
-  static void bulkInsertWithoutSkipFlagIsRejected() {
-    List<Edition__c> editions = new List<Edition__c>();
-    for (Integer i = 0; i < 200; i++) {
-      Edition__c edition = buildEdition('Guard ' + i, null);
-      edition.Skip_Copy_Guard__c = Math.mod(i, 2) == 0;
-      editions.add(edition);
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(editions, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < 200; i++) {
-      if (Math.mod(i, 2) == 0) {
-        assertSuccess(results[i]);
-      } else {
-        assertGuardRejected(results[i]);
-      }
-    }
-    Assert.areEqual(
-      100,
-      [SELECT COUNT() FROM Edition__c WHERE Name LIKE 'Guard %' LIMIT 1000],
-      'Deben existir las 100 ediciones con marca'
-    );
-    Assert.areEqual(
-      0,
-      [
-        SELECT COUNT()
-        FROM Edition__c
-        WHERE Skip_Copy_Guard__c = TRUE
-        LIMIT 1000
-      ],
-      'Ninguna edición debe quedar con la marca a verdadero'
     );
   }
 }

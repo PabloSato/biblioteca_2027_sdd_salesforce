@@ -106,15 +106,6 @@ private with sharing class BookListThreadItemTriggerTest {
     )[0];
   }
 
-  private static Database.SaveResult tryUpdate(
-    Book_List_Thread_Item__c change
-  ) {
-    return Database.update(
-      new List<Book_List_Thread_Item__c>{ change },
-      false
-    )[0];
-  }
-
   private static void assertSaved(Database.SaveResult result) {
     Assert.isTrue(
       result.isSuccess(),
@@ -169,81 +160,6 @@ private with sharing class BookListThreadItemTriggerTest {
       WHERE Thread__c = :thread.Id
       LIMIT 1000
     ];
-  }
-
-  @IsTest
-  static void nameIsAutoNumber() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-
-    Test.startTest();
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, null);
-    Test.stopTest();
-
-    Assert.isTrue(
-      Pattern.matches('LH-\\d{5,}', reload(record.Id).Name),
-      'El número debe tener el formato LH- seguido de al menos 5 dígitos'
-    );
-  }
-
-  @IsTest
-  static void titleShowsBookName() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList, newBook('Rebeca'));
-
-    Test.startTest();
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, null);
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Rebeca',
-      reload(record.Id).Book_Title__c,
-      'El título debe ser el del libro'
-    );
-  }
-
-  @IsTest
-  static void titleFollowsBookRename() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book__c book = newBook('Rebeca');
-    Book_List_Item__c item = newItem(bookList, book);
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, null);
-
-    Test.startTest();
-    update new Book__c(Id = book.Id, Name = 'Rebecca');
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Rebecca',
-      reload(record.Id).Book_Title__c,
-      'El título debe seguir al nombre actual del libro'
-    );
-  }
-
-  @IsTest
-  static void titleFollowsItemBookChange() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList, newBook('Rebeca'));
-    Book__c other = newBook('Jane Eyre');
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, null);
-
-    Test.startTest();
-    update new Book_List_Item__c(Id = item.Id, Book__c = other.Id);
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Jane Eyre',
-      reload(record.Id).Book_Title__c,
-      'El título debe seguir al libro actual del elemento'
-    );
   }
 
   @IsTest
@@ -389,50 +305,6 @@ private with sharing class BookListThreadItemTriggerTest {
   }
 
   @IsTest
-  static void manyWithoutOrderAreAllowed() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    List<Book_List_Item__c> items = newItems(bookList, 3);
-    List<Book_List_Thread_Item__c> records = new List<Book_List_Thread_Item__c>();
-    for (Book_List_Item__c item : items) {
-      records.add(threadItem(thread, item, null));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSaved(result);
-      Assert.isNull(
-        reload(result.getId()).Order_Key__c,
-        'Order_Key__c debe estar vacía sin orden'
-      );
-    }
-    Assert.areEqual(3, countIn(thread), 'Deben guardarse los tres');
-  }
-
-  @IsTest
-  static void manualOrderKeyWithoutOrderIsCleared() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-    Book_List_Thread_Item__c record = threadItem(thread, item, null);
-    record.Order_Key__c = 'manual';
-
-    Test.startTest();
-    insert record;
-    Test.stopTest();
-
-    Assert.isNull(
-      reload(record.Id).Order_Key__c,
-      'Order_Key__c debe quedar vacía sin orden'
-    );
-  }
-
-  @IsTest
   static void zeroOrderIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
@@ -441,36 +313,6 @@ private with sharing class BookListThreadItemTriggerTest {
 
     Test.startTest();
     Database.SaveResult result = tryInsert(threadItem(thread, item, 0));
-    Test.stopTest();
-
-    assertError(result, ORDER_INVALID, 'Order__c');
-    Assert.areEqual(0, countIn(thread), 'No debe guardarse nada');
-  }
-
-  @IsTest
-  static void negativeOrderIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(threadItem(thread, item, -4));
-    Test.stopTest();
-
-    assertError(result, ORDER_INVALID, 'Order__c');
-    Assert.areEqual(0, countIn(thread), 'No debe guardarse nada');
-  }
-
-  @IsTest
-  static void decimalOrderIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(threadItem(thread, item, 1.5));
     Test.stopTest();
 
     assertError(result, ORDER_INVALID, 'Order__c');
@@ -492,82 +334,6 @@ private with sharing class BookListThreadItemTriggerTest {
 
     assertError(result, ORDER_DUPLICATE, 'Order__c');
     Assert.areEqual(1, countIn(thread), 'Solo debe existir el primero');
-  }
-
-  @IsTest
-  static void sameOrderInOtherThreadIsAllowed() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread1 = newThread(bookList, 'T1');
-    Book_List_Thread__c thread2 = newThread(bookList, 'T2');
-    Book_List_Item__c item1 = newItem(bookList);
-    Book_List_Item__c item2 = newItem(bookList);
-
-    Test.startTest();
-    Database.SaveResult resultOne = tryInsert(threadItem(thread1, item1, 1));
-    Database.SaveResult resultTwo = tryInsert(threadItem(thread2, item2, 1));
-    Test.stopTest();
-
-    assertSaved(resultOne);
-    assertSaved(resultTwo);
-  }
-
-  @IsTest
-  static void changeOrderToExistingIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item1 = newItem(bookList);
-    Book_List_Item__c item2 = newItem(bookList);
-    savedThreadItem(thread, item1, 1);
-    Book_List_Thread_Item__c second = savedThreadItem(thread, item2, 2);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_List_Thread_Item__c(Id = second.Id, Order__c = 1)
-    );
-    Test.stopTest();
-
-    assertError(result, ORDER_DUPLICATE, 'Order__c');
-    Assert.areEqual(2, reload(second.Id).Order__c, 'El orden no debe cambiar');
-  }
-
-  @IsTest
-  static void clearingOrderSucceeds() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, 3);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_List_Thread_Item__c(Id = record.Id, Order__c = null)
-    );
-    Test.stopTest();
-
-    assertSaved(result);
-    Book_List_Thread_Item__c stored = reload(record.Id);
-    Assert.isNull(stored.Order__c, 'El orden debe quedar vacío');
-    Assert.isNull(stored.Order_Key__c, 'Order_Key__c debe quedar vacía');
-  }
-
-  @IsTest
-  static void orderKeyIsThreadPipeInteger() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-
-    Test.startTest();
-    Book_List_Thread_Item__c record = savedThreadItem(thread, item, 5);
-    Test.stopTest();
-
-    Assert.areEqual(
-      String.valueOf(thread.Id) + '|5',
-      reload(record.Id).Order_Key__c,
-      'Order_Key__c debe ser Id de hilo | 5'
-    );
   }
 
   @IsTest
@@ -607,124 +373,6 @@ private with sharing class BookListThreadItemTriggerTest {
   }
 
   @IsTest
-  static void threadAndItemCannotBeChanged() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread1 = newThread(bookList, 'T1');
-    Book_List_Thread__c thread2 = newThread(bookList, 'T2');
-    Book_List_Item__c item1 = newItem(bookList);
-    Book_List_Item__c item2 = newItem(bookList);
-    Book_List_Thread_Item__c record = savedThreadItem(thread1, item1, null);
-
-    Boolean threadChanged = false;
-    Boolean itemChanged = false;
-    Test.startTest();
-    try {
-      Book_List_Thread_Item__c change = new Book_List_Thread_Item__c(
-        Id = record.Id
-      );
-      change.Thread__c = thread2.Id;
-      threadChanged = tryUpdate(change).isSuccess();
-    } catch (SObjectException e) {
-      threadChanged = false;
-    }
-    try {
-      Book_List_Thread_Item__c change = new Book_List_Thread_Item__c(
-        Id = record.Id
-      );
-      change.Item__c = item2.Id;
-      itemChanged = tryUpdate(change).isSuccess();
-    } catch (SObjectException e) {
-      itemChanged = false;
-    }
-    Test.stopTest();
-
-    Assert.isFalse(threadChanged, 'El hilo no debe poder cambiarse');
-    Assert.isFalse(itemChanged, 'El elemento no debe poder cambiarse');
-    Book_List_Thread_Item__c stored = reload(record.Id);
-    Assert.areEqual(thread1.Id, stored.Thread__c, 'Sigue en el hilo original');
-    Assert.areEqual(item1.Id, stored.Item__c, 'Sigue el elemento original');
-  }
-
-  @IsTest
-  static void deletingItemDeletesItsThreadItems() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-    savedThreadItem(thread, item, null);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(item.Id, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(0, countIn(thread), 'No deben quedar libros del hilo');
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Book_List_Thread__c WHERE Id = :thread.Id LIMIT 1],
-      'El hilo debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deletingThreadDeletesThreadItemsNotItems() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    Book_List_Item__c item = newItem(bookList);
-    savedThreadItem(thread, item, null);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(thread.Id, false);
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [
-        SELECT COUNT()
-        FROM Book_List_Thread_Item__c
-        WHERE Item__c = :item.Id
-        LIMIT 1000
-      ],
-      'No deben quedar libros del hilo'
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Book_List_Item__c WHERE Id = :item.Id LIMIT 1],
-      'El elemento debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void bulkDistinctSave() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book_List_Thread__c thread = newThread(bookList, 'T');
-    List<Book_List_Item__c> items = newItems(bookList, 200);
-    List<Book_List_Thread_Item__c> records = new List<Book_List_Thread_Item__c>();
-    for (Integer i = 0; i < 200; i++) {
-      records.add(threadItem(thread, items[i], i + 1));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSaved(result);
-    }
-    Assert.areEqual(200, countIn(thread), 'Deben guardarse las 200');
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicatesOnly() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
@@ -751,35 +399,5 @@ private with sharing class BookListThreadItemTriggerTest {
       }
     }
     Assert.areEqual(198, countIn(thread), 'Deben guardarse 198');
-  }
-
-  @IsTest
-  static void bulkOtherList() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    Book_List_Thread__c thread = newThread(first, 'T');
-    List<Book_List_Item__c> ownItems = newItems(first, 100);
-    List<Book_List_Item__c> otherItems = newItems(second, 100);
-    List<Book_List_Thread_Item__c> records = new List<Book_List_Thread_Item__c>();
-    for (Integer i = 0; i < 200; i++) {
-      Book_List_Item__c item = Math.mod(i, 2) == 0
-        ? otherItems[i / 2]
-        : ownItems[i / 2];
-      records.add(threadItem(thread, item, i + 1));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (Math.mod(i, 2) == 0) {
-        assertError(results[i], OTHER_LIST, 'Item__c');
-      } else {
-        assertSaved(results[i]);
-      }
-    }
-    Assert.areEqual(100, countIn(thread), 'Deben guardarse 100');
   }
 }

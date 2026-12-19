@@ -66,65 +66,6 @@ private with sharing class RoomTriggerTest {
     assertError(blankName, REQUIRED_MESSAGE);
   }
 
-  @IsTest
-  static void bulkDistinctNamesSucceed() {
-    House__c house = newHouse();
-    List<Room__c> rooms = buildDistinct(house, 200);
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(rooms, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      Assert.isTrue(
-        result.isSuccess(),
-        'Se esperaba guardar: ' + result.getErrors()
-      );
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Room__c LIMIT 1000],
-      'Deben guardarse las 200'
-    );
-  }
-
-  @IsTest
-  static void bulkRejectsLaterDuplicateOnly() {
-    House__c house = newHouse();
-    List<Room__c> rooms = buildDistinct(house, 200);
-    rooms[199].Name = 'HABITACIÓN 0';
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(rooms, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      if (i == 199) {
-        assertError(results[i], DUPLICATE_MESSAGE);
-      } else {
-        Assert.isTrue(
-          results[i].isSuccess(),
-          'Se esperaba guardar: ' + results[i].getErrors()
-        );
-      }
-    }
-    Assert.areEqual(
-      199,
-      [SELECT COUNT() FROM Room__c LIMIT 1000],
-      'Deben guardarse 199'
-    );
-    Assert.areEqual(
-      1,
-      [
-        SELECT COUNT()
-        FROM Room__c
-        WHERE Name = 'Habitación 0'
-        LIMIT 1000
-      ],
-      'El índice 0 debe haberse guardado'
-    );
-  }
-
   private static final String DELETE_MESSAGE = 'No se puede borrar esta habitación porque tiene estanterías. Bórralas o muévelas a otra habitación antes de borrarla.';
 
   private static void assertDeleteBlocked(Database.DeleteResult result) {
@@ -165,62 +106,6 @@ private with sharing class RoomTriggerTest {
       1,
       [SELECT COUNT() FROM Bookcase__c WHERE Room__c = :room.Id LIMIT 1000],
       'La estantería debe seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void deleteRoomWithoutBookcasesSucceeds() {
-    House__c house = newHouse();
-    Room__c room = new Room__c(Name = 'Salón', House__c = house.Id);
-    insert room;
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(
-      new List<Room__c>{ room },
-      false
-    )[0];
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Room__c WHERE Id = :room.Id LIMIT 1000],
-      'La habitación debe haberse borrado'
-    );
-  }
-
-  @IsTest
-  static void deleteSucceedsAfterMovingBookcases() {
-    House__c house = newHouse();
-    Room__c room = new Room__c(Name = 'Salón', House__c = house.Id);
-    Room__c other = new Room__c(Name = 'Despacho', House__c = house.Id);
-    insert new List<Room__c>{ room, other };
-    Bookcase__c bookcase = new Bookcase__c(
-      Name = 'Librería',
-      Room__c = room.Id
-    );
-    insert bookcase;
-
-    bookcase.Room__c = other.Id;
-    update bookcase;
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(
-      new List<Room__c>{ room },
-      false
-    )[0];
-    Test.stopTest();
-
-    Assert.isTrue(
-      result.isSuccess(),
-      'Se esperaba borrar: ' + result.getErrors()
-    );
-    Assert.areEqual(
-      1,
-      [SELECT COUNT() FROM Bookcase__c WHERE Room__c = :other.Id LIMIT 1000],
-      'La estantería debe seguir en la otra habitación'
     );
   }
 

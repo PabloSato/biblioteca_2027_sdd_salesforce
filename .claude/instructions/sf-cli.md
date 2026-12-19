@@ -14,3 +14,9 @@ Durable lessons on running `sf` commands and the gates, moved from `status.md` (
 - Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
   does NOT cancel the validation in the org, and orphans queue up one behind another
   (branch 007). If one must be cancelled, the owner does it in Deployment Status.
+- A deploy stuck in «Waiting for the org to respond» can be `Pending` in the org without
+  showing in Deployment Status. Check it with
+  `sf project deploy report --job-id <id> --target-org biblioteca` and cancel it with
+  `sf project deploy cancel --job-id <id> --target-org biblioteca` (owner approves).
+  Do not relaunch before cancelling: the new one queues behind it (branch 011). A real
+  deploy runs no tests; only `run-red.sh` (dry-run) does.

@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-19
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/04-trim-existing-tests.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/05-replace-default-author.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -21,9 +21,10 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
     gives the book VV.AA. as author.
   - Task 03 (`edition-insert-guard`): `Edition__c` insert needs `Skip_Copy_Guard__c`,
     which never stays `true`.
-- Re-plan: new task 04 (`trim-existing-tests`) cuts the suite from 404 to 200 Apex
-  methods. The old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 04.
+  - Task 04 (`trim-existing-tests`): suite cut from 404 to 200 Apex methods (22 test
+    classes; new `BookListNumberingTest`). Deployed.
+- Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
+- Phase 3 next: task 05.
 
 ## Key decisions (durable)
 
@@ -49,4 +50,4 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
 
 ## Next steps
 
-- `/clear`, then Phase 3 with task 04. The org's sample data is already cleaned; it is reloaded in task 09.
+- `/clear`, then Phase 3 with task 05. The org's sample data is already cleaned; it is reloaded in task 09.
