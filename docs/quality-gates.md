@@ -2,7 +2,7 @@
 
 Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
 
-> **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en `CLAUDE.md`.
+> **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en la skill `ejecutar` (`.claude/skills/ejecutar/SKILL.md`, Quality gates).
 
 ## Resumen
 
@@ -109,7 +109,7 @@ Tres partes:
 - **El código de salida es el del despliegue:** distinto de 0 si algún test falla, que es lo esperado en rojo.
 - **Si no hay ninguna clase de test cambiada**, avisa («nothing to run») y sale con 1. En una tarea sin tests no se usa.
 
-Lo usan `test-writer`, para confirmar el rojo, y el agente principal, para el verde (`CLAUDE.md`, Definition of done, punto 2). El agente no ejecuta `run-tests.sh` por su cuenta.
+Lo usan `test-writer`, para confirmar el rojo, y el agente principal, para el verde (skill `ejecutar`, Definition of done, punto 2). El agente no ejecuta `run-tests.sh` por su cuenta: lo impide una regla `deny` (ver Permisos relacionados).
 
 ## `code-analyzer.yml`
 
@@ -173,7 +173,7 @@ rules:
 ### Qué bloquea `guard-bash.py`
 
 1. **Saltarse husky:** `--no-verify`, `git commit -n`, `HUSKY=` (con `HUSKY=0` husky no se ejecuta) y cualquier mención a `core.hooksPath` (cambiarlo desengancha husky de git).
-2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual, sin nada más en el comando (`scripts/gates/run-tests.sh`, `scripts/gates/run-red.sh`…), para que el agente pueda comprobar su trabajo. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
+2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual, sin nada más en el comando (`scripts/gates/run-lint.sh`, `scripts/gates/run-red.sh`…), para que el agente pueda comprobar su trabajo. El hook también deja pasar `run-tests.sh`, pero lo bloquea su regla `deny`. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
 3. **Tocar los tests de Apex por la shell:** cualquier comando que mencione una palabra acabada en `Test` (`BookTest`, `GateProbeTest`…) o `TestDataFactory`. Los tests solo los escribe `test-writer`, con Edit/Write, y ahí los vigila `guard-tests.py`; por la shell no los toca nadie. La misma excepción del gate tal cual se aplica.
 4. **Ejecución indirecta:** `sh -c`, `bash -c` y `eval`, que es donde se esconderían los anteriores.
 
@@ -212,8 +212,9 @@ Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso los
 
 Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
 
-- **allow:** `Bash(scripts/gates/run-lint.sh)`, `Bash(scripts/gates/run-tests.sh)` y, desde el 19 de diciembre, `Bash(scripts/gates/run-red.sh)`. El agente puede lanzar los gates en cualquier modo sin preguntar.
-- **deny:** `Edit(/.claude/settings.json)`, `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)` y `Edit(/.claude/hooks/**)`. Un gate que el agente puede editar no protege nada.
+- **allow:** `Bash(scripts/gates/run-lint.sh)` y `Bash(scripts/gates/run-red.sh)`. El agente puede lanzarlos en cualquier modo sin preguntar.
+- **deny:** `Bash(scripts/gates/run-tests.sh)` y `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-commit.
+- **deny:** `Edit(/.claude/settings*.json)` (también cubre `settings.local.json`), `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)` y `Edit(/.claude/hooks/**)`. Un gate que el agente puede editar no protege nada.
 
 ## Límites conocidos
 
@@ -300,3 +301,9 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - `Bash(scripts/gates/run-red.sh)` en `allow` de `.claude/settings.json`, como los otros gates.
 - El agente principal no ejecuta `run-tests.sh` por su cuenta: la suite completa la ejecuta el pre-commit (`CLAUDE.md`, Definition of done).
 - La lista `deny` de este documento ahora incluye `Edit(/.claude/settings.json)`, que ya estaba en `settings.json` y faltaba aquí.
+
+## Decisiones (19 de diciembre de 2026, rediseño de `CLAUDE.md`)
+
+- `Bash(scripts/gates/run-tests.sh)` pasa de `allow` a `deny` (con y sin `./`). La regla de que el agente no la ejecuta ya no depende solo de una instrucción; el pre-commit la sigue ejecutando, porque lo lanza husky y no el agente.
+- `Edit(/.claude/settings.json)` pasa a `Edit(/.claude/settings*.json)`, para proteger también `settings.local.json`.
+- El detalle de los gates y la regla de mantenimiento de este documento se mueven de `CLAUDE.md` a la skill `ejecutar`. `CLAUDE.md` conserva una frase: no saltarse ni editar los gates.
