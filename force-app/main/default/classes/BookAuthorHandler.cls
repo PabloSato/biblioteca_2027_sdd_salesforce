@@ -6,6 +6,9 @@ public with sharing class BookAuthorHandler {
   // Parallel to the books that reach after insert; recomputed on every before insert run.
   private static List<Boolean> survivorsFlagged;
 
+  // Same idea for Book_Author__c: replace flag of the links that reach after insert.
+  private static List<Boolean> survivorsReplace;
+
   /**
    * @description Returns the Id of the author VV.AA. (Code__c = 'VVAA'), or null.
    * @return The author Id, or null if it does not exist.
@@ -88,6 +91,78 @@ public with sharing class BookAuthorHandler {
       if (!results[i].isSuccess()) {
         flaggedBooks[i].addError(NO_DEFAULT_AUTHOR_MESSAGE);
       }
+    }
+  }
+
+  /**
+   * @description Sets Replace_Default_Author__c back to false on every record, so it never
+   * stays true. On insert it first remembers which of the records that passed validation
+   * carried it, aligned with Trigger.new of after insert. Call it after
+   * enforceOneLinkPerAuthorAndBook, so records with errors are left out.
+   * @param newRecords Trigger.new (before insert / before update).
+   * @param isInsert True on before insert.
+   */
+  public static void consumeReplaceFlag(
+    List<Book_Author__c> newRecords,
+    Boolean isInsert
+  ) {
+    if (isInsert) {
+      survivorsReplace = new List<Boolean>();
+    }
+    for (Book_Author__c record : newRecords) {
+      if (isInsert && !record.hasErrors()) {
+        survivorsReplace.add(record.Replace_Default_Author__c == true);
+      }
+      record.Replace_Default_Author__c = false;
+    }
+  }
+
+  /**
+   * @description Removes the VV.AA. link of the books whose new link was inserted with
+   * the replace flag, unless the new link is VV.AA. itself. Does nothing if VV.AA. does
+   * not exist.
+   * @param inserted Trigger.new of after insert.
+   */
+  public static void replaceDefaultAuthor(List<Book_Author__c> inserted) {
+    if (
+      survivorsReplace == null ||
+      survivorsReplace.size() != inserted.size()
+    ) {
+      return;
+    }
+    List<Book_Author__c> requested = new List<Book_Author__c>();
+    for (Integer i = 0; i < inserted.size(); i++) {
+      if (survivorsReplace[i]) {
+        requested.add(inserted[i]);
+      }
+    }
+    if (requested.isEmpty()) {
+      return;
+    }
+
+    Id defaultAuthorId = findDefaultAuthorId();
+    if (defaultAuthorId == null) {
+      return;
+    }
+    Set<Id> bookIds = new Set<Id>();
+    for (Book_Author__c record : requested) {
+      if (record.Author__c != defaultAuthorId) {
+        bookIds.add(record.Book__c);
+      }
+    }
+    if (bookIds.isEmpty()) {
+      return;
+    }
+
+    List<Book_Author__c> toDelete = [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Author__c = :defaultAuthorId AND Book__c IN :bookIds
+      WITH USER_MODE
+      LIMIT 50000
+    ];
+    if (!toDelete.isEmpty()) {
+      Database.delete(toDelete, AccessLevel.USER_MODE);
     }
   }
 

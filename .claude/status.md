@@ -3,10 +3,10 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-19
+Date: 2026-12-20
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/05-replace-default-author.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/06-last-author-delete.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -23,8 +23,11 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
     which never stays `true`.
   - Task 04 (`trim-existing-tests`): suite cut from 404 to 200 Apex methods (22 test
     classes; new `BookListNumberingTest`). Deployed.
+  - Task 05 (`replace-default-author`): `Book_Author__c.Replace_Default_Author__c` removes
+    the VV.AA. link of the book when a link is created with it `true`; it never stays
+    `true`. `BookAuthorTriggerTest` has 15 methods (one 200-record test). Deployed.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 05.
+- Phase 3 next: task 06.
 
 ## Key decisions (durable)
 
@@ -47,7 +50,14 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   - Exactly one 200-record test per trigger.
   - Negative guards that pass at red are accepted when they catch a plausible wrong
     implementation.
+- `run-red.sh` can exit 1 with `Status: Failed` while all its tests pass: the dry-run lists
+  org coverage warnings below 75 % for classes whose tests did not run. Read the
+  `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice: the
+  runs queue behind each other in the org (task 05 took 15 min).
+- `BookAuthorHandler.replaceDefaultAuthor` deletes the VV.AA. link in the `after insert` of
+  the new link, when the book already has the new author. Task 06's "last author" rule must
+  not block it.
 
 ## Next steps
 
-- `/clear`, then Phase 3 with task 05. The org's sample data is already cleaned; it is reloaded in task 09.
+- `/clear`, then Phase 3 with task 06.

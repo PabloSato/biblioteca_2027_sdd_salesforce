@@ -83,3 +83,24 @@ Decision: El primer `sf project deploy start` (`0Affj00000eXVh7CAG`) se quedó 1
 Why: Matar el CLI no cancela el despliegue en el org y un `Pending` que no se ve en Deployment Status bloquea la cola de despliegues siguientes.
 Alternatives rejected: Relanzar el deploy sin cancelar el pendiente (se habría puesto en cola detrás de él).
 Files touched: `.claude/instructions/sf-cli.md`.
+
+### 2026-12-20 — Tarea 05: marca «Sustituir VV.AA.» en Libro-Autor
+
+Decision: `Book_Author__c` tiene el campo `Replace_Default_Author__c` («Sustituir VV.AA.», casilla, falso por defecto, fuera de todos los layouts, con permiso en `LibraryManager`), escrito por `sf-admin` sin diferencias con la asignación. `BookAuthorHandler.consumeReplaceFlag` se llama en before insert y before update, después de `enforceOneLinkPerAuthorAndBook`, que no cambia: en el alta recuerda en una lista paralela qué enlaces sin errores traían la marca y en ambos eventos la deja a `false`. `BookAuthorHandler.replaceDefaultAuthor` se llama en `after insert`: para los enlaces con marca cuyo autor no es VV.AA. borra los enlaces de VV.AA. de sus libros, una vez por libro, en un solo DML en modo usuario (`Database.delete` con `AccessLevel.USER_MODE`). Si `findDefaultAuthorId()` es `null` no hace nada, y si la lista paralela no coincide en tamaño con `Trigger.new` tampoco (nunca borra a ciegas). `BookAuthorTrigger` pasa a `before insert, before update, after insert`. En la edición la marca solo se pone a `false`. Un enlace rechazado (autor repetido) no llega al `after insert`, así que VV.AA. se queda. `test-writer` añadió 8 tests a `BookAuthorTriggerTest` y bajó `bulkRejectsLaterDuplicateOnly` de 200 a 3 registros; `bulkReplaceFlag` es ahora el único de 200. Rojo: 6 tests fallaron por aserción y 2 pasaron a propósito (`withoutFlagDefaultAuthorStays`, `failedLinkKeepsDefaultAuthor`), tal como decía la tabla; los 7 existentes pasaron. Verde: `run-red.sh` 15/15 tests (`0Affj00000eZceTCAS`). Lint: 343 violaciones sin Critical ni High (103 Moderate, 217 Low, 23 Info); las nuevas Moderate son el parámetro Boolean de `consumeReplaceFlag`, la complejidad ciclomática de `replaceDefaultAuthor` y la complejidad total de la clase. Deploy a `biblioteca` correcto, 213/213 componentes sin tests (`0Affj00000eZiLhCAK`).
+Why: Que el owner pueda sustituir a VV.AA. al añadir el primer autor real de un libro sin dejar a VV.AA. a su lado, y que la marca nunca se quede a `true`.
+Alternatives rejected: Ninguna.
+Files touched: `force-app/main/default/objects/Book_Author__c/fields/Replace_Default_Author__c.field-meta.xml`, `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`, `force-app/main/default/classes/BookAuthorHandler.cls`, `force-app/main/default/triggers/BookAuthorTrigger.trigger`, `force-app/main/default/classes/BookAuthorTriggerTest.cls`.
+
+### 2026-12-20 — Tarea 05: `run-red.sh` sale con código 1 aunque los tests pasen
+
+Decision: El dry-run de `run-red.sh` terminó con `Status: Failed` y código 1 con los 15 tests correctos y 0 fallos, y la salida solo muestra avisos de cobertura por debajo del 75 % en clases y triggers cuyos tests no se ejecutaron. Lo más probable es que la org exija esa cobertura mínima al validar el despliegue, pero la salida no lo confirma. No se tocó el gate, porque `scripts/gates/` no se modifica; la cabecera del script dice «No coverage check» y el owner decide qué hacer. Los 15/15 se tomaron como el rojo y el verde de la tarea. Además, `test-writer` lanzó `run-red.sh` tres veces por error (la primera pasó a segundo plano) y las tres se bloquearon entre sí en la cola de la org; el owner canceló dos y la tercera tardó unos 23 minutos. Un dry-run y un deploy de esta tarea tardaron 15 y 19 minutos, casi todo esperando a la org.
+Why: Que quien ejecute las tareas siguientes sepa que un código de salida 1 con todos los tests en verde y avisos de cobertura no es un fallo de los tests, y que no relance `run-red.sh` mientras haya otro en marcha.
+Alternatives rejected: Modificar `run-red.sh` para que ignore la cobertura (`scripts/gates/` no se toca).
+Files touched: ninguno.
+
+### 2026-12-20 — Tarea 05: orden del borrado de VV.AA. respecto a la tarea 06
+
+Decision: `replaceDefaultAuthor` borra el enlace de VV.AA. en el `after insert` del enlace nuevo, es decir, cuando el libro ya tiene a su autor nuevo. Cuando la tarea 06 impida borrar el último autor de un libro, este borrado no debe saltar su regla: el libro nunca se queda sin autores.
+Why: Que la tarea 06 compruebe, al verificar su regla, que sustituir a VV.AA. con la marca sigue funcionando.
+Alternatives rejected: Ninguna.
+Files touched: ninguno.

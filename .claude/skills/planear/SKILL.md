@@ -19,6 +19,7 @@ Slice vertically, not by layer. Each task cuts through every layer a behaviour t
 
 ## Tests
 
+- Read `.claude/rules/testing.md` before writing acceptance criteria, because `test-writer` writes one test per criterion. A criterion that is a variant of another case (insert and update of the same rule, side A and side B, two rules broken at once without precedence), a wiring case the shared mechanism already covers, or platform behaviour is not written as a criterion.
 - Every task with new or changed Apex logic assigns its tests to `test-writer`. The task states the acceptance criteria, the API names involved and, if a test must call a class directly, the signatures of a stub the executor creates first.
 - If an object reuses a shared mechanism (such as `RecordNameUniqueness` or `LocationHandler`), the task names it and its own test class, so `test-writer` only writes wiring tests for that object (see `.claude/rules/testing.md`).
 - Order inside a task: metadata (including `LibraryManager` object and field permissions for every new object and optional field the tests write or query), then the stub if any, then tests by `test-writer`, then the implementation.
