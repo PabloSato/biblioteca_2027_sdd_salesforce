@@ -415,8 +415,207 @@ private with sharing class BookAuthorTriggerTest {
     );
   }
 
+  private static final String LAST_DEFAULT_MESSAGE = 'Un libro siempre tiene al menos un autor: no se puede quitar VV.AA. si es su único autor.';
+  private static final String NO_DEFAULT_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de quitar el último autor de un libro.';
+
+  private static Book_Author__c linkOf(Id bookId, Id authorId) {
+    return [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Book__c = :bookId AND Author__c = :authorId
+      LIMIT 1
+    ];
+  }
+
+  private static void assertDeleted(Database.DeleteResult result) {
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar correctamente: ' + result.getErrors()
+    );
+  }
+
+  private static void assertDeleteRejected(
+    Database.DeleteResult result,
+    String message
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado'
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser de registro, no de campo'
+    );
+    Assert.areEqual(message, error.getMessage(), 'Mensaje de error inesperado');
+  }
+
+  private static void assertOnlyDefaultAuthorLink(
+    Id bookId,
+    Id defaultAuthorId
+  ) {
+    List<Book_Author__c> links = [
+      SELECT Author__c, Role__c
+      FROM Book_Author__c
+      WHERE Book__c = :bookId
+      LIMIT 1000
+    ];
+    Assert.areEqual(1, links.size(), 'Debe quedar exactamente un vínculo');
+    Assert.areEqual(
+      defaultAuthorId,
+      links[0].Author__c,
+      'El vínculo debe ser el de VV.AA.'
+    );
+    Assert.areEqual('Author', links[0].Role__c, 'El rol debe ser Author');
+  }
+
   @IsTest
-  static void bulkReplaceFlag() {
+  static void deleteLastRealAuthorLinksDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    insert flaggedLink(book.Id, author.Id);
+    Book_Author__c link = linkOf(book.Id, author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleted(result);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteOnlyDefaultAuthorIsBlocked() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Book_Author__c link = linkOf(book.Id, defaultAuthor.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteRejected(result, LAST_DEFAULT_MESSAGE);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteLastAuthorWithoutDefaultAuthorIsBlocked() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    insert flaggedLink(book.Id, author.Id);
+    delete defaultAuthor;
+    Book_Author__c link = linkOf(book.Id, author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteRejected(result, NO_DEFAULT_MESSAGE);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'El vínculo del autor debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteDefaultAuthorWithOtherAuthorsSucceeds() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    newLink(book.Id, author.Id, null);
+    Book_Author__c link = linkOf(book.Id, defaultAuthor.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleted(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'Solo debe quedar el autor'
+    );
+  }
+
+  @IsTest
+  static void deleteAllRealAuthorsAtOnceLinksOneDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    insert flaggedLink(book.Id, first.Id);
+    newLink(book.Id, second.Id, null);
+    List<Book_Author__c> links = [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Book__c = :book.Id
+      LIMIT 1000
+    ];
+    Assert.areEqual(2, links.size(), 'Preparación: deben existir 2 vínculos');
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(links, false);
+    Test.stopTest();
+
+    assertDeleted(results[0]);
+    assertDeleted(results[1]);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteAllAuthorsIncludingDefaultRejectsOnlyDefault() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    newLink(book.Id, first.Id, null);
+    newLink(book.Id, second.Id, null);
+    List<Book_Author__c> links = [
+      SELECT Id, Author__c
+      FROM Book_Author__c
+      WHERE Book__c = :book.Id
+      LIMIT 1000
+    ];
+    Assert.areEqual(3, links.size(), 'Preparación: deben existir 3 vínculos');
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(links, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < links.size(); i++) {
+      if (links[i].Author__c == defaultAuthor.Id) {
+        assertDeleteRejected(results[i], LAST_DEFAULT_MESSAGE);
+      } else {
+        assertDeleted(results[i]);
+      }
+    }
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void bulkDeleteLastAuthorsLinksDefaultAuthorPerBook() {
     Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
@@ -424,48 +623,47 @@ private with sharing class BookAuthorTriggerTest {
     }
     insert books;
     Author__c author = newAuthor('Autor');
-    List<Book_Author__c> links = new List<Book_Author__c>();
+    List<Book_Author__c> flagged = new List<Book_Author__c>();
     for (Book__c book : books) {
-      links.add(flaggedLink(book.Id, author.Id));
+      flagged.add(flaggedLink(book.Id, author.Id));
     }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(links, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      0,
-      [
-        SELECT COUNT()
-        FROM Book_Author__c
-        WHERE Author__c = :defaultAuthor.Id
-        LIMIT 1000
-      ],
-      'No debe quedar ningún vínculo con VV.AA.'
-    );
+    insert flagged;
+    List<Book_Author__c> links = [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Author__c = :author.Id
+      LIMIT 1000
+    ];
     Assert.areEqual(
       200,
-      [
-        SELECT COUNT()
-        FROM Book_Author__c
-        WHERE Author__c = :author.Id
-        LIMIT 1000
-      ],
-      'Deben existir 200 vínculos con el autor'
+      links.size(),
+      'Preparación: deben existir 200 vínculos'
     );
-    Assert.areEqual(
-      0,
-      [
-        SELECT COUNT()
-        FROM Book_Author__c
-        WHERE Replace_Default_Author__c = TRUE
-        LIMIT 1000
-      ],
-      'Ningún indicador debe quedar a verdadero'
-    );
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(links, false);
+    Test.stopTest();
+
+    for (Database.DeleteResult result : results) {
+      assertDeleted(result);
+    }
+    List<Book_Author__c> remaining = [
+      SELECT Book__c, Author__c, Role__c
+      FROM Book_Author__c
+      LIMIT 1000
+    ];
+    Assert.areEqual(200, remaining.size(), 'Deben quedar 200 vínculos');
+    Set<Id> bookIds = new Set<Id>();
+    for (Book_Author__c link : remaining) {
+      Assert.areEqual(
+        defaultAuthor.Id,
+        link.Author__c,
+        'Todos los vínculos deben ser de VV.AA.'
+      );
+      Assert.areEqual('Author', link.Role__c, 'El rol debe ser Author');
+      bookIds.add(link.Book__c);
+    }
+    Assert.areEqual(200, bookIds.size(), 'Debe haber un vínculo por libro');
   }
 
   private static String storedKey(Id recordId) {

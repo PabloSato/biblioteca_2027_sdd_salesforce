@@ -104,3 +104,10 @@ Decision: `replaceDefaultAuthor` borra el enlace de VV.AA. en el `after insert` 
 Why: Que la tarea 06 compruebe, al verificar su regla, que sustituir a VV.AA. con la marca sigue funcionando.
 Alternatives rejected: Ninguna.
 Files touched: ninguno.
+
+### 2026-12-21 — Tarea 06: borrar el último autor de un libro
+
+Decision: `BookAuthorTrigger` añade `before delete` y `after delete`. `BookAuthorHandler.protectLastAuthor` (before delete) cuenta, con una sola consulta en modo usuario, los libros de `Trigger.old` que se quedan sin enlaces fuera del borrado. Para esos libros, si el enlace de VV.AA. está entre los borrados, rechaza solo ese enlace con «Un libro siempre tiene al menos un autor…»; si no, y VV.AA. no existe, rechaza todos los enlaces borrados del libro con «No se encuentra el autor VV.AA. …». `BookAuthorHandler.linkDefaultAuthorToEmptyBooks` (after delete) inserta un enlace de VV.AA. (`Role__c` = `Author`) por cada libro que se queda con 0 enlaces, en modo usuario. Ambos usan el helper privado `booksLeftWithoutAuthors`. El borrado de VV.AA. que hace `replaceDefaultAuthor` sigue permitido, porque en ese momento el libro ya tiene el enlace nuevo. `test-writer` añadió 7 métodos a `BookAuthorTriggerTest` y quitó `bulkReplaceFlag`; `bulkDeleteLastAuthorsLinksDefaultAuthorPerBook` es ahora el único test de 200 registros del trigger. Rojo, según el informe de `test-writer` (no lo repetí para no encolar otro dry-run): 6 fallos por aserción y 1 que pasa a propósito (`deleteDefaultAuthorWithOtherAuthorsSucceeds`). Verde: `run-red.sh` 21/21 (`0Affj00000ed3bhCAA`). Lint: 356 violaciones sin Critical ni High (110 Moderate, 223 Low, 23 Info). Deploy a `biblioteca` correcto, 213/213 componentes sin tests (`0Affj00000ed5qPCAQ`).
+Why: Que un libro siempre tenga al menos un autor también al borrar enlaces, sin que se pueda quitar a VV.AA. cuando es el único.
+Alternatives rejected: Ninguna.
+Files touched: `force-app/main/default/classes/BookAuthorHandler.cls`, `force-app/main/default/triggers/BookAuthorTrigger.trigger`, `force-app/main/default/classes/BookAuthorTriggerTest.cls`.

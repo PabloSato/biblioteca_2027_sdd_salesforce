@@ -3,10 +3,10 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-20
+Date: 2026-12-21
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/06-last-author-delete.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/07-last-copy-delete.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -26,8 +26,12 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   - Task 05 (`replace-default-author`): `Book_Author__c.Replace_Default_Author__c` removes
     the VV.AA. link of the book when a link is created with it `true`; it never stays
     `true`. `BookAuthorTriggerTest` has 15 methods (one 200-record test). Deployed.
+  - Task 06 (`last-author-delete`): deleting the last `Book_Author__c` of a book links
+    VV.AA. (role `Author`); VV.AA.'s link is rejected when it is the only one, and the
+    delete is rejected when VV.AA. does not exist. `BookAuthorTriggerTest` has 21 methods
+    (one 200-record test, `bulkReplaceFlag` removed). Deployed.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 06.
+- Phase 3 next: task 07.
 
 ## Key decisions (durable)
 
@@ -55,9 +59,9 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice: the
   runs queue behind each other in the org (task 05 took 15 min).
 - `BookAuthorHandler.replaceDefaultAuthor` deletes the VV.AA. link in the `after insert` of
-  the new link, when the book already has the new author. Task 06's "last author" rule must
-  not block it.
+  the new link, when the book already has the new author; the "last author" rule of task 06
+  does not block it (the book already has the new link).
 
 ## Next steps
 
-- `/clear`, then Phase 3 with task 06.
+- `/clear`, then Phase 3 with task 07.

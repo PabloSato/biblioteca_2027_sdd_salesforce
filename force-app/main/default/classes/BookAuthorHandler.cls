@@ -1,6 +1,8 @@
 public with sharing class BookAuthorHandler {
   private static final String DUPLICATE_MESSAGE = 'Este autor ya está en este libro.';
   private static final String NO_DEFAULT_AUTHOR_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.';
+  private static final String LAST_DEFAULT_AUTHOR_MESSAGE = 'Un libro siempre tiene al menos un autor: no se puede quitar VV.AA. si es su único autor.';
+  private static final String NO_DEFAULT_AUTHOR_ON_DELETE_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de quitar el último autor de un libro.';
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
 
   // Parallel to the books that reach after insert; recomputed on every before insert run.
@@ -164,6 +166,79 @@ public with sharing class BookAuthorHandler {
     if (!toDelete.isEmpty()) {
       Database.delete(toDelete, AccessLevel.USER_MODE);
     }
+  }
+
+  /**
+   * @description Before delete. For each book that would be left without authors: if the
+   * VV.AA. link is among the deleted ones, rejects only that link; otherwise, if VV.AA.
+   * does not exist, rejects every deleted link of that book.
+   * @param deleted Trigger.old of before delete.
+   */
+  public static void protectLastAuthor(List<Book_Author__c> deleted) {
+    Set<Id> emptiedBookIds = booksLeftWithoutAuthors(deleted);
+    if (emptiedBookIds.isEmpty()) {
+      return;
+    }
+    Id defaultAuthorId = findDefaultAuthorId();
+    for (Book_Author__c record : deleted) {
+      if (!emptiedBookIds.contains(record.Book__c)) {
+        continue;
+      }
+      if (record.Author__c == defaultAuthorId) {
+        record.addError(LAST_DEFAULT_AUTHOR_MESSAGE);
+      } else if (defaultAuthorId == null) {
+        record.addError(NO_DEFAULT_AUTHOR_ON_DELETE_MESSAGE);
+      }
+    }
+  }
+
+  /**
+   * @description After delete. Links VV.AA. (role Author) to each book that has no links
+   * left.
+   * @param deleted Trigger.old of after delete.
+   */
+  public static void linkDefaultAuthorToEmptyBooks(
+    List<Book_Author__c> deleted
+  ) {
+    Set<Id> emptiedBookIds = booksLeftWithoutAuthors(deleted);
+    if (emptiedBookIds.isEmpty()) {
+      return;
+    }
+    Id defaultAuthorId = findDefaultAuthorId();
+    if (defaultAuthorId == null) {
+      return;
+    }
+    List<Book_Author__c> links = new List<Book_Author__c>();
+    for (Id bookId : emptiedBookIds) {
+      links.add(
+        new Book_Author__c(
+          Book__c = bookId,
+          Author__c = defaultAuthorId,
+          Role__c = 'Author'
+        )
+      );
+    }
+    Database.insert(links, AccessLevel.USER_MODE);
+  }
+
+  // Books of the deleted links that have no link outside this delete (one query).
+  private static Set<Id> booksLeftWithoutAuthors(List<Book_Author__c> deleted) {
+    Set<Id> bookIds = new Set<Id>();
+    Set<Id> deletedIds = new Set<Id>();
+    for (Book_Author__c record : deleted) {
+      bookIds.add(record.Book__c);
+      deletedIds.add(record.Id);
+    }
+    for (Book_Author__c row : [
+      SELECT Book__c
+      FROM Book_Author__c
+      WHERE Book__c IN :bookIds AND Id NOT IN :deletedIds
+      WITH USER_MODE
+      LIMIT 50000
+    ]) {
+      bookIds.remove(row.Book__c);
+    }
+    return bookIds;
   }
 
   /**
