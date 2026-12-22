@@ -105,27 +105,6 @@ private class BookListTriggerTest {
   }
 
   @IsTest
-  static void renameToExistingNameIsRejected() {
-    insertOne('Primera');
-    Book_List__c second = insertOne('Segunda');
-
-    Test.startTest();
-    second.Name = 'primera';
-    Database.SaveResult result = Database.update(
-      new List<Book_List__c>{ second },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertDuplicateError(result);
-    Assert.areEqual(
-      'Segunda',
-      [SELECT Name FROM Book_List__c WHERE Id = :second.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
     List<Book_List__c> records = buildDistinct(200);
     records[199].Name = records[0].Name.toUpperCase();

@@ -1,7 +1,6 @@
 @IsTest
 private with sharing class BookListItemLinkTriggerTest {
   private static final String MISSING_A = 'Indica el libro A.';
-  private static final String MISSING_B = 'Indica el libro B.';
   private static final String A_OTHER_LIST = 'El libro A tiene que ser de esta lista.';
   private static final String B_OTHER_LIST = 'El libro B tiene que ser de esta lista.';
   private static final String SAME_ITEM = 'Un libro no puede dialogar consigo mismo.';
@@ -181,34 +180,6 @@ private with sharing class BookListItemLinkTriggerTest {
   }
 
   @IsTest
-  static void missingBIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 2);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(link(bookList, items[0], null));
-    Test.stopTest();
-
-    assertError(result, MISSING_B, 'Item_B__c');
-    Assert.areEqual(0, countIn(bookList), 'No debe guardarse nada');
-  }
-
-  @IsTest
-  static void bothMissingShowTogether() {
-    Book_List__c bookList = newList('L');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(link(bookList, null, null));
-    Test.stopTest();
-
-    Map<String, String> messageByField = twoErrors(result);
-    Assert.areEqual(MISSING_A, messageByField.get('Item_A__c'), 'Mensaje en A');
-    Assert.areEqual(MISSING_B, messageByField.get('Item_B__c'), 'Mensaje en B');
-    Assert.areEqual(0, countIn(bookList), 'No debe guardarse nada');
-  }
-
-  @IsTest
   static void aFromOtherListIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c first = newList('L1');
@@ -223,24 +194,6 @@ private with sharing class BookListItemLinkTriggerTest {
     Test.stopTest();
 
     assertError(result, A_OTHER_LIST, 'Item_A__c');
-    Assert.areEqual(0, countIn(first), 'No debe guardarse nada');
-  }
-
-  @IsTest
-  static void bFromOtherListIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    List<Book_List_Item__c> itemsOne = newItems(first, 1);
-    List<Book_List_Item__c> itemsTwo = newItems(second, 1);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(
-      link(first, itemsOne[0], itemsTwo[0])
-    );
-    Test.stopTest();
-
-    assertError(result, B_OTHER_LIST, 'Item_B__c');
     Assert.areEqual(0, countIn(first), 'No debe guardarse nada');
   }
 
@@ -353,29 +306,6 @@ private with sharing class BookListItemLinkTriggerTest {
       items[2].Id,
       reload(second.Id).Item_B__c,
       'B no debe cambiar'
-    );
-  }
-
-  @IsTest
-  static void changeBToNewItemSucceeds() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = newItems(bookList, 4);
-    Book_List_Item_Link__c record = savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_List_Item_Link__c(Id = record.Id, Item_B__c = items[3].Id)
-    );
-    Test.stopTest();
-
-    assertSaved(result);
-    Book_List_Item_Link__c stored = reload(record.Id);
-    Assert.areEqual(items[3].Id, stored.Item_B__c, 'B debe cambiar');
-    Assert.areEqual(
-      sortedKey(items[0].Id, items[3].Id),
-      stored.Unique_Key__c,
-      'La clave debe recalcularse'
     );
   }
 

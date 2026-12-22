@@ -61,21 +61,6 @@ private with sharing class BookListPhaseTriggerTest {
     );
   }
 
-  private static Book_List_Phase__c reload(Id phaseId) {
-    return [
-      SELECT
-        Name,
-        Book_List__c,
-        Order__c,
-        Description__c,
-        Unique_Key__c,
-        Order_Key__c
-      FROM Book_List_Phase__c
-      WHERE Id = :phaseId
-      LIMIT 1
-    ];
-  }
-
   private static Integer countIn(Book_List__c bookList) {
     return [
       SELECT COUNT()
@@ -115,27 +100,6 @@ private with sharing class BookListPhaseTriggerTest {
     Assert.areEqual(1, countIn(bookList), 'Solo debe existir la primera fase');
   }
 
-  @IsTest
-  static void renameToExistingNameIsRejected() {
-    Book_List__c bookList = newList('L');
-    savedPhase(bookList, 'Uno', 1);
-    Book_List_Phase__c second = savedPhase(bookList, 'Dos', 2);
-
-    Test.startTest();
-    Book_List_Phase__c change = new Book_List_Phase__c(
-      Id = second.Id,
-      Name = 'uno'
-    );
-    Database.SaveResult result = Database.update(
-      new List<Book_List_Phase__c>{ change },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, NAME_DUPLICATE, 'Name');
-    Assert.areEqual('Dos', reload(second.Id).Name, 'El nombre no debe cambiar');
-  }
-
   // Order
 
   @IsTest
@@ -161,39 +125,6 @@ private with sharing class BookListPhaseTriggerTest {
 
     assertError(result, ORDER_DUPLICATE, 'Order__c');
     Assert.areEqual(1, countIn(bookList), 'Solo debe existir la primera fase');
-  }
-
-  @IsTest
-  static void invalidOrderAndDuplicateNameShowTogether() {
-    Book_List__c bookList = newList('L');
-    savedPhase(bookList, 'Uno', 1);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(phase(bookList, 'uno', 0));
-    Test.stopTest();
-
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-    Assert.areEqual(2, result.getErrors().size(), 'Se esperaban dos errores');
-    Map<String, String> messageByField = new Map<String, String>();
-    for (Database.Error error : result.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado'
-      );
-      Assert.areEqual(1, error.getFields().size(), 'Un campo por error');
-      messageByField.put(error.getFields()[0], error.getMessage());
-    }
-    Assert.areEqual(
-      NAME_DUPLICATE,
-      messageByField.get('Name'),
-      'Mensaje de nombre repetido en Name'
-    );
-    Assert.areEqual(
-      ORDER_INVALID,
-      messageByField.get('Order__c'),
-      'Mensaje de orden inválido en Order__c'
-    );
   }
 
   // Delete blocks

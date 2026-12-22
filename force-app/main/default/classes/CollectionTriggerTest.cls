@@ -93,27 +93,6 @@ private class CollectionTriggerTest {
     );
   }
 
-  @IsTest
-  static void renameToExistingNameFails() {
-    insertOne('Clásicos del Pensamiento');
-    Collection__c other = insertOne('Otra Colección');
-
-    Test.startTest();
-    other.Name = 'CLASICOS DEL PENSAMIENTO';
-    Database.SaveResult result = Database.update(
-      new List<Collection__c>{ other },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertDuplicateError(result);
-    Assert.areEqual(
-      'Otra Colección',
-      [SELECT Name FROM Collection__c WHERE Id = :other.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
   private static List<Collection__c> buildDistinct(Integer count) {
     List<Collection__c> records = new List<Collection__c>();
     for (Integer i = 0; i < count; i++) {

@@ -3,9 +3,6 @@ private class EditionTriggerTest {
   private static final String NAME_REQUIRED_MESSAGE = 'El nombre es obligatorio.';
   private static final String ISBN_FORMAT_MESSAGE = 'El ISBN debe tener 10 caracteres (9 dígitos y un dígito o una X al final) o 13 dígitos, sin guiones ni espacios.';
   private static final String ISBN_DUPLICATE_MESSAGE = 'Ya existe una edición con ese ISBN.';
-  private static final String PAGES_MESSAGE = 'Las páginas deben ser un número entero mayor que 0.';
-  private static final String NUMBER_REQUIRES_COLLECTION_MESSAGE = 'El nº en la colección solo se puede indicar si la edición pertenece a una colección.';
-  private static final String NUMBER_POSITIVE_MESSAGE = 'El nº en la colección debe ser un número entero mayor que 0.';
   private static final String ISBN_A = '9788497592208';
   private static final String ISBN_B = '9788437604947';
 
@@ -17,12 +14,6 @@ private class EditionTriggerTest {
       Edition_Type__c = 'Pocket',
       Skip_Copy_Guard__c = true
     );
-  }
-
-  private static Collection__c insertCollection(String name) {
-    Collection__c collection = new Collection__c(Name = name);
-    insert collection;
-    return collection;
   }
 
   private static Database.SaveResult tryInsert(Edition__c edition) {
@@ -83,61 +74,6 @@ private class EditionTriggerTest {
     Test.stopTest();
 
     assertValidationError(result, 'Name', NAME_REQUIRED_MESSAGE);
-  }
-
-  @IsTest
-  static void validIsbnsSave() {
-    List<String> isbns = new List<String>{
-      '8437604947',
-      '843760494X',
-      '9788437604947'
-    };
-    List<Edition__c> editions = new List<Edition__c>();
-    for (String isbn : isbns) {
-      editions.add(buildEdition('Edición ' + isbn, isbn));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(editions, false);
-    Test.stopTest();
-
-    Set<String> stored = new Set<String>();
-    for (Edition__c e : [
-      SELECT ISBN__c
-      FROM Edition__c
-      WHERE ISBN__c IN :isbns
-    ]) {
-      stored.add(e.ISBN__c);
-    }
-    for (Integer i = 0; i < results.size(); i++) {
-      assertSuccess(results[i]);
-      Assert.isTrue(
-        stored.contains(isbns[i]),
-        'El ISBN debe guardarse tal cual: ' + isbns[i]
-      );
-    }
-  }
-
-  @IsTest
-  static void malformedIsbnIsRejected() {
-    List<String> malformed = new List<String>{
-      '843760494x',
-      '84-376-0494-7',
-      '97884376049',
-      '978843760494 ',
-      '84376049X7'
-    };
-
-    Test.startTest();
-    List<Database.SaveResult> results = new List<Database.SaveResult>();
-    for (String isbn : malformed) {
-      results.add(tryInsert(buildEdition('Mal formado', isbn)));
-    }
-    Test.stopTest();
-
-    for (Integer i = 0; i < results.size(); i++) {
-      assertValidationError(results[i], 'ISBN__c', ISBN_FORMAT_MESSAGE);
-    }
   }
 
   @IsTest
@@ -203,64 +139,6 @@ private class EditionTriggerTest {
 
     assertValidationError(results[0], 'ISBN__c', ISBN_FORMAT_MESSAGE);
     assertValidationError(results[1], 'ISBN__c', ISBN_FORMAT_MESSAGE);
-  }
-
-  @IsTest
-  static void pagesMustBePositiveInteger() {
-    List<Decimal> invalid = new List<Decimal>{ 0, -5, 2.5 };
-
-    Test.startTest();
-    List<Database.SaveResult> results = new List<Database.SaveResult>();
-    for (Decimal pages : invalid) {
-      Edition__c edition = buildEdition('Páginas', null);
-      edition.Pages__c = pages;
-      results.add(tryInsert(edition));
-    }
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertValidationError(result, 'Pages__c', PAGES_MESSAGE);
-    }
-  }
-
-  @IsTest
-  static void collectionNumberWithoutCollectionIsRejected() {
-    Edition__c edition = buildEdition('Sin colección', null);
-    edition.Collection_Number__c = 3;
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(edition);
-    Test.stopTest();
-
-    assertValidationError(
-      result,
-      'Collection_Number__c',
-      NUMBER_REQUIRES_COLLECTION_MESSAGE
-    );
-  }
-
-  @IsTest
-  static void collectionNumberMustBePositiveInteger() {
-    Collection__c collection = insertCollection('Austral');
-    List<Decimal> invalid = new List<Decimal>{ 0, -1, 1.5 };
-
-    Test.startTest();
-    List<Database.SaveResult> results = new List<Database.SaveResult>();
-    for (Decimal value : invalid) {
-      Edition__c edition = buildEdition('Con colección', null);
-      edition.Collection__c = collection.Id;
-      edition.Collection_Number__c = value;
-      results.add(tryInsert(edition));
-    }
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertValidationError(
-        result,
-        'Collection_Number__c',
-        NUMBER_POSITIVE_MESSAGE
-      );
-    }
   }
 
   private static String bulkIsbn(Integer index) {
@@ -468,28 +346,6 @@ private class EditionTriggerTest {
       ]
       .Skip_Copy_Guard__c,
       'La marca no debe quedar guardada a verdadero'
-    );
-  }
-
-  @IsTest
-  static void updateClearsSkipFlag() {
-    Edition__c edition = buildEdition('Con marca', null);
-    insert edition;
-
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Edition__c>{
-        new Edition__c(Id = edition.Id, Skip_Copy_Guard__c = true)
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.isFalse(
-      [SELECT Skip_Copy_Guard__c FROM Edition__c WHERE Id = :edition.Id LIMIT 1]
-      .Skip_Copy_Guard__c,
-      'La marca no debe quedar guardada a verdadero tras actualizar'
     );
   }
 }

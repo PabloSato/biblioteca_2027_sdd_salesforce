@@ -726,26 +726,4 @@ private with sharing class BookAuthorTriggerTest {
       'El valor manual de la edición debe sustituirse por la clave calculada'
     );
   }
-
-  @IsTest
-  static void uniqueKeyRecomputedWhenAuthorChanges() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book = newBook('Libro');
-    Author__c first = newAuthor('Autor 1');
-    Author__c second = newAuthor('Autor 2');
-    Book_Author__c link = newLink(book.Id, first.Id, null);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Author__c = second.Id)
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.areEqual(
-      String.valueOf(book.Id) + '|' + String.valueOf(second.Id),
-      storedKey(link.Id),
-      'La clave debe recalcularse con el nuevo autor'
-    );
-  }
 }

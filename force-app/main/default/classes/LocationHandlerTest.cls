@@ -100,23 +100,6 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void userValueIsOverwrittenOnUpdate() {
-    House__c house = newHouse('H');
-    Room__c room = insertRoom(house, 'Salón');
-
-    Test.startTest();
-    room.Unique_Key__c = 'basura';
-    update room;
-    Test.stopTest();
-
-    Assert.areEqual(
-      String.valueOf(house.Id) + '|salón',
-      reload(room.Id).Unique_Key__c,
-      'La clave del usuario debe sobrescribirse'
-    );
-  }
-
-  @IsTest
   static void caseAndOuterSpacesAreIgnored() {
     House__c house = newHouse('H');
     insertRoom(house, 'Salón');
@@ -168,25 +151,6 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void renameToSiblingNameIsRejected() {
-    House__c house = newHouse('H');
-    insertRoom(house, 'Salón');
-    Room__c kitchen = insertRoom(house, 'Cocina');
-
-    Test.startTest();
-    kitchen.Name = 'salón';
-    Database.SaveResult result = tryUpdate(kitchen);
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Cocina',
-      reload(kitchen.Id).Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
-  @IsTest
   static void renameChangingOnlyCaseOfItselfIsAllowed() {
     House__c house = newHouse('H');
     Room__c room = insertRoom(house, 'Salón');
@@ -201,22 +165,6 @@ private with sharing class LocationHandlerTest {
     Room__c stored = reload(room.Id);
     Assert.areEqual('SALÓN', stored.Name, 'El nombre debe haber cambiado');
     Assert.areEqual(keyBefore, stored.Unique_Key__c, 'La clave no cambia');
-  }
-
-  @IsTest
-  static void renameRecomputesKey() {
-    House__c house = newHouse('H');
-    Room__c room = insertRoom(house, 'Salón');
-
-    Test.startTest();
-    room.Name = 'Despacho';
-    update room;
-    Test.stopTest();
-
-    Assert.isTrue(
-      reload(room.Id).Unique_Key__c.endsWith('|despacho'),
-      'La clave debe recalcularse con el nuevo nombre'
-    );
   }
 
   @IsTest
@@ -236,24 +184,6 @@ private with sharing class LocationHandlerTest {
       house2.Id,
       reload(moving.Id).House__c,
       'La habitación debe seguir en la casa 2'
-    );
-  }
-
-  @IsTest
-  static void moveToParentWithoutSameNameSucceeds() {
-    House__c house1 = newHouse('H1');
-    House__c house2 = newHouse('H2');
-    Room__c room = insertRoom(house1, 'Salón');
-
-    Test.startTest();
-    room.House__c = house2.Id;
-    Database.SaveResult result = tryUpdate(room);
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.isTrue(
-      reload(room.Id).Unique_Key__c.startsWith(String.valueOf(house2.Id) + '|'),
-      'La clave debe llevar el Id de la nueva casa'
     );
   }
 

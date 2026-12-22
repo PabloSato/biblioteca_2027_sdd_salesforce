@@ -60,15 +60,6 @@ private with sharing class BookListThreadTriggerTest {
     );
   }
 
-  private static Book_List_Thread__c reload(Id recordId) {
-    return [
-      SELECT Name, Book_List__c, Description__c, Unique_Key__c
-      FROM Book_List_Thread__c
-      WHERE Id = :recordId
-      LIMIT 1
-    ];
-  }
-
   private static Integer countIn(Book_List__c bookList) {
     return [
       SELECT COUNT()
@@ -104,29 +95,6 @@ private with sharing class BookListThreadTriggerTest {
 
     assertError(result, NAME_DUPLICATE, 'Name');
     Assert.areEqual(1, countIn(bookList), 'Solo debe existir el primer hilo');
-  }
-
-  @IsTest
-  static void renameToExistingNameIsRejected() {
-    Book_List__c bookList = newList('L');
-    savedThread(bookList, 'Uno');
-    Book_List_Thread__c dos = savedThread(bookList, 'Dos');
-
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Book_List_Thread__c>{
-        new Book_List_Thread__c(Id = dos.Id, Name = 'UNO')
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, NAME_DUPLICATE, 'Name');
-    Assert.areEqual(
-      'Dos',
-      reload(dos.Id).Name,
-      'El nombre no debe haber cambiado'
-    );
   }
 
   @IsTest

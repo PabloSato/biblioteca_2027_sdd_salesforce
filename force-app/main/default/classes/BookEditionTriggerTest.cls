@@ -138,30 +138,6 @@ private with sharing class BookEditionTriggerTest {
   }
 
   @IsTest
-  static void changingBookToNewOneSucceeds() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book1 = newBook('Libro 1');
-    Book__c book3 = newBook('Libro 3');
-    Edition__c edition = newEdition('Edición');
-    Book_Edition__c link = newLink(edition.Id, book1.Id);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Edition__c(Id = link.Id, Book__c = book3.Id)
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Book_Edition__c stored = reload(link.Id);
-    Assert.areEqual(book3.Id, stored.Book__c, 'El libro debe haber cambiado');
-    Assert.areEqual(
-      expectedKey(edition.Id, book3.Id),
-      stored.Unique_Key__c,
-      'La clave debe recalcularse con el nuevo libro'
-    );
-  }
-
-  @IsTest
   static void uniqueKeyIsEditionPipeBook() {
     TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');

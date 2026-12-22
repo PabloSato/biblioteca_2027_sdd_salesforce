@@ -65,27 +65,6 @@ private with sharing class AuthorTriggerTest {
     );
   }
 
-  @IsTest
-  static void renameToExistingNameFails() {
-    insertOne('Tolkien');
-    Author__c other = insertOne('Pratchett');
-
-    Test.startTest();
-    other.Name = 'tolkien';
-    Database.SaveResult result = Database.update(
-      new List<Author__c>{ other },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Pratchett',
-      [SELECT Name FROM Author__c WHERE Id = :other.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
   private static List<Author__c> buildDistinct(Integer count) {
     List<Author__c> records = new List<Author__c>();
     for (Integer i = 0; i < count; i++) {

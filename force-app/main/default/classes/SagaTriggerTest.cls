@@ -65,27 +65,6 @@ private with sharing class SagaTriggerTest {
     );
   }
 
-  @IsTest
-  static void renameToExistingNameFails() {
-    insertOne('La Rueda del Tiempo');
-    Saga__c other = insertOne('Otra Saga');
-
-    Test.startTest();
-    other.Name = 'LA RUEDA DEL TIEMPO';
-    Database.SaveResult result = Database.update(
-      new List<Saga__c>{ other },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Otra Saga',
-      [SELECT Name FROM Saga__c WHERE Id = :other.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
   private static List<Saga__c> buildDistinct(Integer count) {
     List<Saga__c> records = new List<Saga__c>();
     for (Integer i = 0; i < count; i++) {

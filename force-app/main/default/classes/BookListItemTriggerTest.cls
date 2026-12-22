@@ -192,30 +192,6 @@ private with sharing class BookListItemTriggerTest {
   }
 
   @IsTest
-  static void changeBookToNewOneSucceeds() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book__c book1 = newBook('B1');
-    Book__c book3 = newBook('B3');
-    Book_List_Item__c record = savedItem(bookList, book1, 1);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_List_Item__c(Id = record.Id, Book__c = book3.Id)
-    );
-    Test.stopTest();
-
-    assertSaved(result);
-    Book_List_Item__c stored = reload(record.Id);
-    Assert.areEqual(book3.Id, stored.Book__c, 'El libro debe cambiar');
-    Assert.areEqual(
-      String.valueOf(bookList.Id) + '|' + String.valueOf(book3.Id),
-      stored.Unique_Key__c,
-      'La clave debe recalcularse con el nuevo libro'
-    );
-  }
-
-  @IsTest
   static void uniqueKeyIsListPipeBook() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
@@ -373,81 +349,6 @@ private with sharing class BookListItemTriggerTest {
   }
 
   @IsTest
-  static void phaseAndLaneFromOtherListShowTogether() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    Book__c book = newBook('B');
-    Book_List_Phase__c phase = newPhase(second, 'P');
-    Book_List_Lane__c lane = newLane(second, 'C');
-    Book_List_Item__c record = item(first, book, 1);
-    record.Phase__c = phase.Id;
-    record.Lane__c = lane.Id;
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(record);
-    Test.stopTest();
-
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-    Assert.areEqual(2, result.getErrors().size(), 'Se esperaban dos errores');
-    Map<String, String> messageByField = new Map<String, String>();
-    for (Database.Error error : result.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado'
-      );
-      Assert.areEqual(1, error.getFields().size(), 'Un campo por error');
-      messageByField.put(error.getFields()[0], error.getMessage());
-    }
-    Assert.areEqual(
-      PHASE_OTHER_LIST,
-      messageByField.get('Phase__c'),
-      'Mensaje de fase en Phase__c'
-    );
-    Assert.areEqual(
-      LANE_OTHER_LIST,
-      messageByField.get('Lane__c'),
-      'Mensaje de carril en Lane__c'
-    );
-  }
-
-  @IsTest
-  static void invalidPositionAndRepeatedBookShowTogether() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    Book__c book = newBook('B');
-    savedItem(bookList, book, 1);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(item(bookList, book, 0));
-    Test.stopTest();
-
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-    Assert.areEqual(2, result.getErrors().size(), 'Se esperaban dos errores');
-    Map<String, String> messageByField = new Map<String, String>();
-    for (Database.Error error : result.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado'
-      );
-      Assert.areEqual(1, error.getFields().size(), 'Un campo por error');
-      messageByField.put(error.getFields()[0], error.getMessage());
-    }
-    Assert.areEqual(
-      BOOK_DUPLICATE,
-      messageByField.get('Book__c'),
-      'Mensaje de libro repetido en Book__c'
-    );
-    Assert.areEqual(
-      POSITION_INVALID,
-      messageByField.get('Position__c'),
-      'Mensaje de posición inválida en Position__c'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicatesOnly() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');
@@ -552,32 +453,6 @@ private with sharing class BookListItemTriggerTest {
       ]
       .Item_A__c,
       'El libro A del diálogo no debe cambiar'
-    );
-  }
-
-  @IsTest
-  static void deletingItemLinkedAsBIsBlocked() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c bookList = newList('L');
-    List<Book_List_Item__c> items = savedItems(bookList, 2);
-    Book_List_Item_Link__c linkRecord = savedLink(bookList, items[0], items[1]);
-
-    Test.startTest();
-    Database.DeleteResult result = Database.delete(items[1].Id, false);
-    Test.stopTest();
-
-    assertLinkedDeleteBlocked(result);
-    Assert.areEqual(2, countIn(bookList), 'El libro debe seguir existiendo');
-    Assert.areEqual(
-      items[1].Id,
-      [
-        SELECT Item_B__c
-        FROM Book_List_Item_Link__c
-        WHERE Id = :linkRecord.Id
-        LIMIT 1
-      ]
-      .Item_B__c,
-      'El libro B del diálogo no debe cambiar'
     );
   }
 

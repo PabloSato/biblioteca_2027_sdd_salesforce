@@ -337,42 +337,6 @@ private with sharing class BookListThreadItemTriggerTest {
   }
 
   @IsTest
-  static void otherListAndInvalidOrderShowTogether() {
-    TestDataFactory.insertDefaultAuthor();
-    Book_List__c first = newList('L1');
-    Book_List__c second = newList('L2');
-    Book_List_Thread__c thread = newThread(first, 'T');
-    Book_List_Item__c item = newItem(second);
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(threadItem(thread, item, 0));
-    Test.stopTest();
-
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-    Assert.areEqual(2, result.getErrors().size(), 'Se esperaban dos errores');
-    Map<String, String> messageByField = new Map<String, String>();
-    for (Database.Error error : result.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado'
-      );
-      Assert.areEqual(1, error.getFields().size(), 'Un campo por error');
-      messageByField.put(error.getFields()[0], error.getMessage());
-    }
-    Assert.areEqual(
-      OTHER_LIST,
-      messageByField.get('Item__c'),
-      'Mensaje de otra lista en Item__c'
-    );
-    Assert.areEqual(
-      ORDER_INVALID,
-      messageByField.get('Order__c'),
-      'Mensaje de orden inválido en Order__c'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicatesOnly() {
     TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = newList('L');

@@ -65,27 +65,6 @@ private with sharing class HouseTriggerTest {
     );
   }
 
-  @IsTest
-  static void renameToExistingNameFails() {
-    insertOne('Piso Centro');
-    House__c other = insertOne('Chalet');
-
-    Test.startTest();
-    other.Name = 'piso centro';
-    Database.SaveResult result = Database.update(
-      new List<House__c>{ other },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Chalet',
-      [SELECT Name FROM House__c WHERE Id = :other.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
   private static List<House__c> buildDistinct(Integer count) {
     List<House__c> records = new List<House__c>();
     for (Integer i = 0; i < count; i++) {

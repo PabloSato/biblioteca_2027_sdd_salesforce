@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-22
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/10-prune-tests.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/11-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -42,10 +42,13 @@ Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. Ne
     `load` and `clean` work unchanged with the new rules; the org has the sample data
     loaded (second load, 41 records) and all checks pass. Committed as
     `feat(09-sample-data-reload)`.
+  - Task 10 (`prune-tests`): `test-writer` removed 36 whole test methods in 19 classes
+    (the five owner rules) and the helpers left unused; no production code touched. The
+    remaining methods of the changed classes pass (155/155). Deployed. Committed as
+    `feat(10-prune-tests)`. Side effect: no test covers "missing B" of
+    `Book_List_Item_Link__c` on its own (rules 2 and 3, as the task fixed them).
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 10 (`prune-tests`): `test-writer` removes, in every Apex test class,
-  the methods hit by the five owner rules (36 known ones listed in the task); then task 11
-  (`documentation`), the last one.
+- Phase 3 next: task 11 (`documentation`), the last one.
 
 ## Key decisions (durable)
 
@@ -84,4 +87,4 @@ Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. Ne
 
 ## Next steps
 
-- `/clear`, then `/start`: execute task 10 (`prune-tests`).
+- `/clear`, then `/start`: execute task 11 (`documentation`).

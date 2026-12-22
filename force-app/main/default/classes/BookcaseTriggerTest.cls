@@ -57,26 +57,6 @@ private with sharing class BookcaseTriggerTest {
   }
 
   @IsTest
-  static void renameToSiblingNameIsRejected() {
-    setup();
-    Bookcase__c vitrina = new Bookcase__c(Name = 'Vitrina', Room__c = room1.Id);
-    insert new List<Bookcase__c>{
-      new Bookcase__c(Name = 'Librería', Room__c = room1.Id),
-      vitrina
-    };
-
-    vitrina.Name = 'librería';
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Bookcase__c>{ vitrina },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-  }
-
-  @IsTest
   static void blankNameIsRejected() {
     setup();
 

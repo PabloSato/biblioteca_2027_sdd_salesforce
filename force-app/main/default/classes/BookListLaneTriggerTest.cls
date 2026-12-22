@@ -50,15 +50,6 @@ private with sharing class BookListLaneTriggerTest {
     );
   }
 
-  private static Book_List_Lane__c reload(Id recordId) {
-    return [
-      SELECT Name, Book_List__c, Description__c, Unique_Key__c
-      FROM Book_List_Lane__c
-      WHERE Id = :recordId
-      LIMIT 1
-    ];
-  }
-
   private static Integer countIn(Book_List__c bookList) {
     return [
       SELECT COUNT()
@@ -94,29 +85,6 @@ private with sharing class BookListLaneTriggerTest {
 
     assertError(result, NAME_DUPLICATE, 'Name');
     Assert.areEqual(1, countIn(bookList), 'Solo debe existir el primer carril');
-  }
-
-  @IsTest
-  static void renameToExistingNameIsRejected() {
-    Book_List__c bookList = newList('L');
-    savedLane(bookList, 'Uno');
-    Book_List_Lane__c dos = savedLane(bookList, 'Dos');
-
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Book_List_Lane__c>{
-        new Book_List_Lane__c(Id = dos.Id, Name = 'UNO')
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, NAME_DUPLICATE, 'Name');
-    Assert.areEqual(
-      'Dos',
-      reload(dos.Id).Name,
-      'El nombre no debe haber cambiado'
-    );
   }
 
   // Delete blocks

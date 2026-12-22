@@ -277,56 +277,6 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
-  static void severalBrokenRulesShowAllErrors() {
-    TestDataFactory.insertDefaultAuthor();
-    Saga__c saga = newSaga('Saga A');
-    Universe__c universe = newUniverse('Universo A');
-
-    Test.startTest();
-    Database.SaveResult a = Database.insert(
-      new Book__c(
-        Name = 'Libro A',
-        Saga__c = saga.Id,
-        Universe__c = universe.Id,
-        Skip_Author_Guard__c = true
-      ),
-      false
-    );
-    Database.SaveResult b = Database.insert(
-      new Book__c(
-        Name = 'Libro B',
-        Saga_Number__c = -1,
-        Skip_Author_Guard__c = true
-      ),
-      false
-    );
-    Test.stopTest();
-
-    Assert.isFalse(a.isSuccess(), 'El libro A debe rechazarse');
-    Assert.areEqual(2, a.getErrors().size(), 'El libro A debe tener 2 errores');
-    Map<String, String> fieldsA = new Map<String, String>();
-    for (Database.Error error : a.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado'
-      );
-      Assert.areEqual(1, error.getFields().size(), 'Un solo campo por error');
-      fieldsA.put(error.getMessage(), error.getFields()[0]);
-    }
-    Assert.areEqual(
-      new Map<String, String>{
-        MSG_NUMBER_REQUIRED => 'Saga_Number__c',
-        MSG_OWN_UNIVERSE => 'Universe__c'
-      },
-      fieldsA,
-      'Errores del libro A inesperados'
-    );
-
-    assertOneError(b, MSG_NUMBER_WITHOUT_SAGA, 'Saga_Number__c');
-  }
-
-  @IsTest
   static void negativeNumberIsNotCheckedForDuplicates() {
     TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
@@ -469,47 +419,6 @@ private with sharing class BookTriggerTest {
 
     Assert.isNull(
       reloadSaga(noSaga.Id).Unique_Key__c,
-      'Sin saga la clave debe quedar nula'
-    );
-  }
-
-  @IsTest
-  static void uniqueKeyFollowsChanges() {
-    TestDataFactory.insertDefaultAuthor();
-    Saga__c s1 = newSaga('Saga 1');
-    Saga__c s2 = newSaga('Saga 2');
-    Book__c book = new Book__c(
-      Name = 'Libro',
-      Saga__c = s1.Id,
-      Saga_Number__c = 1,
-      Skip_Author_Guard__c = true
-    );
-    insert book;
-
-    Test.startTest();
-    book.Saga_Number__c = 3;
-    update book;
-    Assert.areEqual(
-      String.valueOf(s1.Id) + '|3.00',
-      reloadSaga(book.Id).Unique_Key__c,
-      'La clave debe seguir al número'
-    );
-
-    book.Saga__c = s2.Id;
-    update book;
-    Assert.areEqual(
-      String.valueOf(s2.Id) + '|3.00',
-      reloadSaga(book.Id).Unique_Key__c,
-      'La clave debe seguir a la saga'
-    );
-
-    book.Saga__c = null;
-    book.Saga_Number__c = null;
-    update book;
-    Test.stopTest();
-
-    Assert.isNull(
-      reloadSaga(book.Id).Unique_Key__c,
       'Sin saga la clave debe quedar nula'
     );
   }
@@ -981,29 +890,6 @@ private with sharing class BookTriggerTest {
       0,
       [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
       'No debe existir ningún Libro-Autor'
-    );
-  }
-
-  @IsTest
-  static void updateClearsSkipFlag() {
-    TestDataFactory.insertDefaultAuthor();
-    Book__c book = new Book__c(Name = 'Libro', Skip_Author_Guard__c = true);
-    insert book;
-
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Book__c>{
-        new Book__c(Id = book.Id, Skip_Author_Guard__c = true)
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.isFalse(
-      [SELECT Skip_Author_Guard__c FROM Book__c WHERE Id = :book.Id LIMIT 1]
-      .Skip_Author_Guard__c,
-      'La marca no debe quedar guardada a verdadero tras actualizar'
     );
   }
 

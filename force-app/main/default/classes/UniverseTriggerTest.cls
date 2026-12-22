@@ -66,27 +66,6 @@ private with sharing class UniverseTriggerTest {
     );
   }
 
-  @IsTest
-  static void renameToExistingNameFails() {
-    insertOne('Universo Marvel');
-    Universe__c other = insertOne('Otro Universo');
-
-    Test.startTest();
-    other.Name = 'UNIVERSO MARVEL';
-    Database.SaveResult result = Database.update(
-      new List<Universe__c>{ other },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Otro Universo',
-      [SELECT Name FROM Universe__c WHERE Id = :other.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
   private static List<Universe__c> buildDistinct(Integer count) {
     List<Universe__c> records = new List<Universe__c>();
     for (Integer i = 0; i < count; i++) {

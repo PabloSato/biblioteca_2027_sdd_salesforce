@@ -60,29 +60,6 @@ private with sharing class ShelfTriggerTest {
   }
 
   @IsTest
-  static void renameToSiblingNameIsRejected() {
-    setup();
-    Shelf__c second = new Shelf__c(
-      Name = 'Balda 2',
-      Bookcase__c = bookcase1.Id
-    );
-    insert new List<Shelf__c>{
-      new Shelf__c(Name = 'Balda 1', Bookcase__c = bookcase1.Id),
-      second
-    };
-
-    second.Name = 'balda 1';
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Shelf__c>{ second },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-  }
-
-  @IsTest
   static void blankNameIsRejected() {
     setup();
 
