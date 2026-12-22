@@ -6,13 +6,14 @@ Status: In progress
 Date: 2026-12-22
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/10-documentation.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/10-prune-tests.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
+Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. New task 10
+(`prune-tests`) before the documentation, which is now task 11.
 
 - Done and deployed:
   - Task 01 (`author-code`): sample data cleaned, `Author__c.Code__c` deployed, VV.AA. has
@@ -42,7 +43,9 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
     loaded (second load, 41 records) and all checks pass. Committed as
     `feat(09-sample-data-reload)`.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 10 (`documentation`), the last one.
+- Phase 3 next: task 10 (`prune-tests`): `test-writer` removes, in every Apex test class,
+  the methods hit by the five owner rules (36 known ones listed in the task); then task 11
+  (`documentation`), the last one.
 
 ## Key decisions (durable)
 
@@ -68,6 +71,9 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   - Exactly one 200-record test per trigger.
   - Negative guards that pass at red are accepted when they catch a plausible wrong
     implementation.
+- Rule 1 of task 10 (owner, 2026-12-22): per uniqueness rule only one update test stays,
+  "change to a value already used → rejected"; "key recomputed" and "change to a free
+  value" update tests go.
 - `run-red.sh` can exit 1 with `Status: Failed` while all its tests pass: the dry-run lists
   org coverage warnings below 75 % for classes whose tests did not run. Read the
   `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice: the
@@ -78,4 +84,4 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
 
 ## Next steps
 
-- `/clear`, then `/start`: execute task 10 (`documentation`).
+- `/clear`, then `/start`: execute task 10 (`prune-tests`).

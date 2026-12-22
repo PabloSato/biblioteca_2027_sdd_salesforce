@@ -1,7 +1,7 @@
-# Task 10 — Documentation
+# Task 11 — Documentation
 
 Branch: feat/book-edition-service
-Depends on: 01–09
+Depends on: 01–10
 Next: none
 <!-- `Next` lets the executor advance status.md to the following task WITHOUT reading
      plan.md. On completion, point status.md `Current task` at this NN's Next. -->

@@ -139,3 +139,10 @@ Decision: `npm run prettier:verify` sale con código 1 por `.claude/journal/008-
 Why: Que quien vea ese código de salida sepa que no viene de los archivos de la tarea.
 Alternatives rejected: Reformatear esos archivos (fuera del alcance de la tarea).
 Files touched: ninguno.
+
+### 2026-12-22 — Replanificación: tarea 10 de poda de tests
+
+Decision: El spec no cambia. Antes de la documentación (ahora tarea 11) entra la tarea 10 (`prune-tests`), entera para `test-writer`, sin implementación ni stub. Su sección `Existing tests to adjust` aplica a todas las clases de test cinco reglas del owner: insert y update de una regla son un caso, salvo que el update tenga camino propio; las variantes simétricas (lado A o B) son un caso, y se queda el lado A; dos reglas rotas a la vez solo se prueban si hay precedencia; las validation rules declarativas no se prueban, salvo su interacción con Apex; y el test de la cascada al borrar una lista se queda. Sobre la regla 1, el owner decidió que las comprobaciones de unicidad tienen camino propio en el update, pero de cada regla se queda solo el test «cambiar a un valor ya usado → rechazo»; los de «la clave se recalcula» y «cambio a un valor libre» se quitan. Como `test-writer` no lee Apex de producción, la tarea incluye los datos del código (qué updates tienen camino propio, dónde hay precedencia y cuáles son las validation rules) y una lista de 36 métodos que se quitan y otra de los que se quedan. Todos los tests que quedan deben pasar en rojo. Si una clase baja del 90 % de cobertura en el pre-commit, vuelven todos los métodos quitados de su clase de test y se marcan como «se queda por cobertura».
+Why: Quitar los tests que repiten un caso, sin perder cobertura ni lo que decide nuestro código.
+Alternatives rejected: Mantener también los tests de «clave recalculada» en el update. Quitar todos los tests de update de los handlers propios.
+Files touched: `011-plan.md`, `tasks/10-prune-tests.md` (nuevo), `tasks/10-documentation.md` → `tasks/11-documentation.md`.
