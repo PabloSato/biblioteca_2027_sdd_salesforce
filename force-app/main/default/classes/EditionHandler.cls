@@ -11,14 +11,21 @@ public with sharing class EditionHandler {
   );
 
   /**
+   * Set to true by BookService only around its own Edition__c insert: the insert guard
+   * lets those editions through without the skip flag.
+   */
+  public static Boolean serviceInsertInProgress = false;
+
+  /**
    * @description Rejects the insert of every edition that does not carry
    * Skip_Copy_Guard__c = true: editions are created with the edition service,
-   * together with their first copy.
+   * together with their first copy. It does not reject while BookService is inserting
+   * (serviceInsertInProgress).
    * @param newRecords Trigger.new of a before insert trigger.
    */
   public static void requireSkipFlagOnInsert(List<Edition__c> newRecords) {
     for (Edition__c edition : newRecords) {
-      if (edition.Skip_Copy_Guard__c != true) {
+      if (edition.Skip_Copy_Guard__c != true && !serviceInsertInProgress) {
         edition.addError(DIRECT_INSERT_MESSAGE);
       }
     }

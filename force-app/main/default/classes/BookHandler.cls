@@ -9,8 +9,15 @@ public with sharing class BookHandler {
   private static final String DELETE_IN_LISTS_MESSAGE = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
 
   /**
+   * Set to true by BookService only around its own Book__c insert: the insert guard
+   * lets those books through without the skip flag.
+   */
+  public static Boolean serviceInsertInProgress = false;
+
+  /**
    * @description Rejects books created without the skip flag (insert only) and sets the
-   * flag back to false on every record, so it is never stored as true.
+   * flag back to false on every record, so it is never stored as true. It does not reject
+   * while BookService is inserting (serviceInsertInProgress).
    * @param newRecords Trigger.new (before insert / before update).
    * @param isInsert True on before insert.
    * @return For each record, whether it carried the flag before the reset.
@@ -23,7 +30,7 @@ public with sharing class BookHandler {
     for (Book__c record : newRecords) {
       Boolean hadFlag = record.Skip_Author_Guard__c == true;
       flagged.add(hadFlag);
-      if (isInsert && !hadFlag) {
+      if (isInsert && !hadFlag && !serviceInsertInProgress) {
         record.addError(DIRECT_CREATE_MESSAGE);
       }
       record.Skip_Author_Guard__c = false;

@@ -3,10 +3,10 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-21
+Date: 2026-12-22
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/08-book-service.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/09-sample-data-reload.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -34,8 +34,11 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
     without copies, when its last copy is deleted or moved to another edition (once, also
     in bulk). `CopyTriggerTest` has 6 methods (one 200-record test). Deployed, Gate B
     approved by the owner. Committed as `feat(07-last-copy-delete)`.
+  - Task 08 (`book-service`): `BookService.createBook` / `createEdition` (never throw; the
+    edition block is all or nothing). `BookServiceTest` has 19 methods. Deployed, committed
+    as `feat(08-book-service)`.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 08 (`book-service`).
+- Phase 3 next: task 09 (`sample-data-reload`).
 
 ## Key decisions (durable)
 
@@ -47,6 +50,9 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   `createEdition(Edition__c, List<Id>, Id)`), `CopyTrigger`, `CopyHandler`, tests
   `BookServiceTest`, `CopyTriggerTest`, helper `TestDataFactory`. VV.AA. logic in
   `BookAuthorHandler`; guards in `BookHandler` / `EditionHandler`. No other classes.
+- `BookService` bypasses the insert guards with `BookHandler.serviceInsertInProgress` /
+  `EditionHandler.serviceInsertInProgress` (true only around its own insert), never with the
+  `Skip_*` flags. Direct inserts of books and editions are still rejected.
 - `test-writer` may adjust existing tests only as a task's `Existing tests to adjust`
   section lists — owner-approved exception, written in `.claude/agents/test-writer.md`.
 - When `createBook` creates nothing because VV.AA. is missing, the result still lists the
@@ -68,4 +74,4 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
 
 ## Next steps
 
-- `/clear`, then `/start`: execute task 08 (`book-service`).
+- `/clear`, then `/start`: execute task 09 (`sample-data-reload`).
