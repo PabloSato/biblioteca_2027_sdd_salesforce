@@ -37,7 +37,10 @@ autor no puede tener dos libros con el mismo título normalizado (salvo VV.AA.).
 - Pruebas manuales del owner: todo se comprueba con tests de Apex y deploy.
 - Restaurar desde la papelera (owner, 2026-12-22): no recalcula los campos ni comprueba la
   unicidad ni el libro duplicado; el registro conserva lo que tenía y se corrige al volver
-  a guardarlo. Se documenta como limitación conocida en `docs/behaviour/`.
+  a guardarlo. Excepción: un libro duplicado restaurado no da error al volver a guardarlo
+  mientras no cambie su título normalizado, porque el libro duplicado solo se comprueba
+  cuando cambia el título normalizado. Se documenta así, como limitación conocida, en
+  `docs/behaviour/`.
 
 ## Requirements — observable behaviour
 
