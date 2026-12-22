@@ -24,6 +24,9 @@ paths:
   vs. after moving them is the same case: "no children, delete succeeds"). In particular:
   - Insert and update of the same rule are one case. The update gets its own test only when
     the code has its own update path (e.g. the key is recalculated when the parent changes).
+  - Uniqueness rules: only one update test stays, "change to a value already used →
+    rejected". No update tests for "key recalculated" or "change to a free value" — owner
+    (branch 011).
   - Symmetric variants (the record as side A or as side B) are one case.
   - Two rules broken at once get no test when each rule has its own. They get one only when
     the code decides which error wins (precedence), because that is a decision of ours.
@@ -34,9 +37,16 @@ paths:
 - **Assertion quality matters more than the number.** No tests that pass no matter what;
   no test whose only check is that something exists. Coverage guarantees quantity; good
   assertions guarantee value. Both are required.
+- **Negative guards may pass at red.** A test that checks something does NOT happen (e.g. a
+  record is not rejected) can pass before the implementation exists; it is accepted when it
+  catches a plausible wrong implementation — owner (branch 011).
 - **Apex tests only run in the org**, with a dry-run deploy to `biblioteca` against the local
   code, without saving anything: `scripts/gates/run-red.sh` for the task's tests,
   `scripts/gates/run-tests.sh` (pre-commit) for the full suite.
+- **`run-red.sh` can exit 1 with `Status: Failed` while all its tests pass**: the dry-run
+  lists org coverage warnings below 75 % for classes whose tests did not run. Read the
+  `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice in a
+  row: the runs queue behind each other in the org (branch 011).
 - **Coverage gate: 90 % or more per class, enforced — it blocks the commit.** Not a global
   average: one untested class cannot hide behind well-tested ones. Salesforce itself only
   requires 75 % in production; this gate is stricter on purpose. Trivial code gets a cheap
