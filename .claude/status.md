@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-21
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/07-last-copy-delete.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/08-book-service.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -30,8 +30,12 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
     VV.AA. (role `Author`); VV.AA.'s link is rejected when it is the only one, and the
     delete is rejected when VV.AA. does not exist. `BookAuthorTriggerTest` has 21 methods
     (one 200-record test, `bulkReplaceFlag` removed). Deployed.
+  - Task 07 (`last-copy-delete`): `CopyTrigger` → `CopyHandler` deletes an edition left
+    without copies, when its last copy is deleted or moved to another edition (once, also
+    in bulk). `CopyTriggerTest` has 6 methods (one 200-record test). Deployed, Gate B
+    approved by the owner. Committed as `feat(07-last-copy-delete)`.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 07.
+- Phase 3 next: task 08 (`book-service`).
 
 ## Key decisions (durable)
 
@@ -64,4 +68,4 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
 
 ## Next steps
 
-- `/clear`, then Phase 3 with task 07.
+- `/clear`, then `/start`: execute task 08 (`book-service`).
