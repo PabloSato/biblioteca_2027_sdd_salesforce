@@ -1,19 +1,18 @@
 # Status
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-22
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/11-documentation.md
+Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. New task 10
-(`prune-tests`) before the documentation, which is now task 11.
+Branch 011: all 11 tasks done and committed. Only the owner's push and PR are left.
 
 - Done and deployed:
   - Task 01 (`author-code`): sample data cleaned, `Author__c.Code__c` deployed, VV.AA. has
@@ -44,11 +43,13 @@ Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. Ne
     `feat(09-sample-data-reload)`.
   - Task 10 (`prune-tests`): `test-writer` removed 36 whole test methods in 19 classes
     (the five owner rules) and the helpers left unused; no production code touched. The
-    remaining methods of the changed classes pass (155/155). Deployed. Committed as
-    `feat(10-prune-tests)`. Side effect: no test covers "missing B" of
+    remaining methods of the changed classes pass (155/155; 203/203 in the full suite, all
+    classes at 90 % or more). Deployed. Committed as `test(10-prune-tests)`. Side effect: no test covers "missing B" of
     `Book_List_Item_Link__c` on its own (rules 2 and 3, as the task fixed them).
-- Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 11 (`documentation`), the last one.
+  - Task 11 (`documentation`): `docs/behaviour/` updated in six files (`Book__c`,
+    `Edition__c`, `Book_Author__c`, `Copy__c`, `Author__c`, `Book_Edition__c`). The claim
+    "cascade delete of a book does not apply the last-author rules" was checked in the org
+    with a rolled-back anonymous Apex: it holds. Committed as `docs(11-documentation)`.
 
 ## Key decisions (durable)
 
@@ -87,4 +88,5 @@ Branch 011: plan re-approved again (owner, 2026-12-22): 11 tasks in `tasks/`. Ne
 
 ## Next steps
 
-- `/clear`, then `/start`: execute task 11 (`documentation`).
+- The owner pushes `feat/book-edition-service` and opens the PR (target `develop`). No
+  more work is planned on this branch.

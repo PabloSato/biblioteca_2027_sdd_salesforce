@@ -1,6 +1,6 @@
 # Plan — 011 feat/book-edition-service
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -20,4 +20,4 @@ Status: In progress
 - [x] 08 — book-service → tasks/08-book-service.md <!-- depends on: 02, 03, 06, 07 -->
 - [x] 09 — sample-data-reload → tasks/09-sample-data-reload.md <!-- depends on: 01–08 -->
 - [x] 10 — prune-tests → tasks/10-prune-tests.md <!-- depends on: 01–09 -->
-- [ ] 11 — documentation → tasks/11-documentation.md <!-- always last; always present -->
+- [x] 11 — documentation → tasks/11-documentation.md <!-- always last; always present -->
