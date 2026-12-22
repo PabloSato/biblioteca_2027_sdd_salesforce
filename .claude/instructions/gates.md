@@ -3,8 +3,8 @@
 Run the gates exactly like this, from `/app/workspace`, one command per call:
 
     scripts/gates/run-lint.sh
-    scripts/gates/run-tests.sh
+    scripts/gates/run-red.sh
 
 - Nothing before or after: no `cd`, no `./`, no `2>&1`, no pipes (`| tail`, `| head`), no redirections, no `;` or `&&`.
 - Any other command that mentions `scripts/gates` is blocked by the `guard-bash.py` hook. If it blocks you, you deviated from this file: stop and report it. Do not look for a workaround.
-- Never read, list or modify anything under `scripts/gates/`.
+- Never modify anything under `scripts/gates/`, and never touch it through the shell; to read a gate, use the Read tool.

@@ -5,19 +5,22 @@
       "Name": "El Hobbit",
       "Edition_Type__c": "Pocket",
       "Pages__c": 320,
-      "Collection__c": "@CollectionRef1"
+      "Collection__c": "@CollectionRef1",
+      "Skip_Copy_Guard__c": true
     },
     {
       "attributes": { "type": "Edition__c", "referenceId": "EditionRef2" },
       "Name": "La Comunidad del Anillo",
       "Edition_Type__c": "Hardcover",
-      "Pages__c": 576
+      "Pages__c": 576,
+      "Skip_Copy_Guard__c": true
     },
     {
       "attributes": { "type": "Edition__c", "referenceId": "EditionRef3" },
       "Name": "Ficciones / El Aleph",
       "Edition_Type__c": "Cartone",
-      "Pages__c": 400
+      "Pages__c": 400,
+      "Skip_Copy_Guard__c": true
     }
   ]
 }

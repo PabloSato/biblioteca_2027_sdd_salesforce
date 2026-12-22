@@ -1,0 +1,30 @@
+---
+paths:
+  - "**/*.{cls,trigger}"
+---
+
+# Apex lessons
+
+Durable lessons on Apex and platform behaviour, moved from `status.md` (branches 001–010).
+Full detail lives in each branch's `NNN-decisions.md`.
+
+## User-facing behaviour
+
+- Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
+  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
+- User-facing messages are custom, in Spanish, non-technical — owner rule.
+
+## Platform behaviour
+
+- The platform does NOT reject a blank `Name` via API (it saves the Id as `Name`): the Apex
+  rule (`RecordNameUniqueness`) adds «El nombre es obligatorio.» on `Name`.
+- Salesforce keeps only ONE error per field (the last `addError` wins, also with
+  `record.addError(SObjectField, …)`): never design two errors on the same field — owner
+  decision (branch 004).
+- Apex DML does NOT round Number fields to their scale: round in the handler if the value
+  feeds a key (`BookHandler` rounds `Saga_Number__c` HALF_UP, 2 decimals) — branch 004.
+- Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
+- «fields being inaccessible» also appears when an update writes a non-reparentable
+  master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission.
+  Assigning such a field on a record with Id throws `SObjectException` «Field is not
+  writeable» — branch 005.

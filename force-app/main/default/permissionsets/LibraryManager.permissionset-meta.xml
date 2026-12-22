@@ -15,6 +15,16 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>true</editable>
+        <field>Author__c.Code__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Book_Author__c.Replace_Default_Author__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>false</editable>
         <field>Book_Author__c.Unique_Key__c</field>
         <readable>true</readable>
@@ -171,6 +181,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Book__c.Skip_Author_Guard__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Book__c.Subtitle__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -237,6 +252,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Edition__c.Languages__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Edition__c.Skip_Copy_Guard__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

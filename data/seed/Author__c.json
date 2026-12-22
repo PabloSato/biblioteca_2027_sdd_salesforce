@@ -2,7 +2,8 @@
   "records": [
     {
       "attributes": { "type": "Author__c", "referenceId": "AuthorVVAA" },
-      "Name": "VV.AA."
+      "Name": "VV.AA.",
+      "Code__c": "VVAA"
     }
   ]
 }

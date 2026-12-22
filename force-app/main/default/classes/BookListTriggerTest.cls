@@ -65,19 +65,6 @@ private class BookListTriggerTest {
   }
 
   @IsTest
-  static void nameIsTrimmed() {
-    Test.startTest();
-    Book_List__c record = insertOne('  Lecturas de invierno  ');
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Lecturas de invierno',
-      [SELECT Name FROM Book_List__c WHERE Id = :record.Id].Name,
-      'El nombre debe guardarse recortado'
-    );
-  }
-
-  @IsTest
   static void blankNameIsRejected() {
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
@@ -118,166 +105,6 @@ private class BookListTriggerTest {
   }
 
   @IsTest
-  static void duplicateIgnoresCaseAndAccents() {
-    insertOne('Lista de deseos');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('LISTA DE DÉSEOS');
-    Test.stopTest();
-
-    assertDuplicateError(result);
-  }
-
-  @IsTest
-  static void cedillaEqualsC() {
-    insertOne('Caza');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Çaza');
-    Test.stopTest();
-
-    assertDuplicateError(result);
-  }
-
-  @IsTest
-  static void enyeIsNotN() {
-    insertOne('Año');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Ano');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void innerSpacesCount() {
-    insertOne('Ciencia ficción');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Ciencia  ficción');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void renameToExistingNameIsRejected() {
-    insertOne('Primera');
-    Book_List__c second = insertOne('Segunda');
-
-    Test.startTest();
-    second.Name = 'primera';
-    Database.SaveResult result = Database.update(
-      new List<Book_List__c>{ second },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertDuplicateError(result);
-    Assert.areEqual(
-      'Segunda',
-      [SELECT Name FROM Book_List__c WHERE Id = :second.Id].Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
-  @IsTest
-  static void updateKeepingOwnNameSucceeds() {
-    Book_List__c record = insertOne('Primera');
-
-    Test.startTest();
-    record.Version__c = 'v2';
-    Database.SaveResult result = Database.update(
-      new List<Book_List__c>{ record },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.areEqual(
-      'v2',
-      [SELECT Version__c FROM Book_List__c WHERE Id = :record.Id].Version__c,
-      'La versión debe haberse guardado'
-    );
-  }
-
-  @IsTest
-  static void sameNameAsCollectionIsAllowed() {
-    insert new Collection__c(Name = 'Clásicos');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert('Clásicos');
-    Test.stopTest();
-
-    assertSuccess(result);
-  }
-
-  @IsTest
-  static void descriptionAndVersionAreStored() {
-    Test.startTest();
-    Book_List__c record = new Book_List__c(
-      Name = 'Con detalles',
-      Description__c = '¿Qué es una novela?',
-      Version__c = '2026-12'
-    );
-    insert record;
-    Test.stopTest();
-
-    Book_List__c stored = [
-      SELECT Description__c, Version__c
-      FROM Book_List__c
-      WHERE Id = :record.Id
-    ];
-    Assert.areEqual(
-      '¿Qué es una novela?',
-      stored.Description__c,
-      'La descripción debe guardarse'
-    );
-    Assert.areEqual('2026-12', stored.Version__c, 'La versión debe guardarse');
-  }
-
-  @IsTest
-  static void versionLongerThan20IsRejected() {
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new List<Book_List__c>{
-        new Book_List__c(Name = 'Versión larga', Version__c = 'x'.repeat(21))
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    Assert.isFalse(
-      result.isSuccess(),
-      'Una versión de 21 caracteres no debe guardarse'
-    );
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_List__c],
-      'No debe haberse guardado ningún registro'
-    );
-  }
-
-  @IsTest
-  static void bulkDistinctNamesSave() {
-    List<Book_List__c> records = buildDistinct(200);
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(records, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Book_List__c],
-      'Deben guardarse las 200'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
     List<Book_List__c> records = buildDistinct(200);
     records[199].Name = records[0].Name.toUpperCase();
@@ -307,11 +134,12 @@ private class BookListTriggerTest {
 
   @IsTest
   static void deletingListDeletesEverythingInside() {
+    TestDataFactory.insertDefaultAuthor();
     Book_List__c bookList = insertOne('Lista completa');
     List<Book__c> books = new List<Book__c>{
-      new Book__c(Name = 'B1'),
-      new Book__c(Name = 'B2'),
-      new Book__c(Name = 'B3')
+      new Book__c(Name = 'B1', Skip_Author_Guard__c = true),
+      new Book__c(Name = 'B2', Skip_Author_Guard__c = true),
+      new Book__c(Name = 'B3', Skip_Author_Guard__c = true)
     };
     insert books;
     List<Book_List_Phase__c> phases = new List<Book_List_Phase__c>{

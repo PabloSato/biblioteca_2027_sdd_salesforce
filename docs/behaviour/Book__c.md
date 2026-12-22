@@ -22,9 +22,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** borrado en cascada (master-detail)
 - **Se dispara:** al borrar un libro, desde la interfaz o por API/cargas de datos.
-- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian. Si el libro tiene algún Libro-Edición o está en alguna lista, no se puede borrar y sus Libro-Autor tampoco se borran (ver [No se puede borrar si tiene ediciones](#no-se-puede-borrar-si-tiene-ediciones) y [No se puede borrar si está en alguna lista](#no-se-puede-borrar-si-está-en-alguna-lista)).
+- **Hace:** borra todos los registros de `Book_Author__c` cuyo campo `Book__c` apunta a este libro. Los autores (`Author__c`) no cambian. Si el libro tiene algún Libro-Edición o está en alguna lista, no se puede borrar y sus Libro-Autor tampoco se borran (ver [No se puede borrar si tiene ediciones](#no-se-puede-borrar-si-tiene-ediciones) y [No se puede borrar si está en alguna lista](#no-se-puede-borrar-si-está-en-alguna-lista)). Este borrado en cascada no aplica las reglas del último autor de un libro.
 - **Código:** `force-app/main/default/objects/Book_Author__c/fields/Book__c.field-meta.xml`
-- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition y 007-feat-book-list
+- **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition y 007-feat-book-list; ampliado en 011-feat-book-edition-service
 
 ## Saga, número en la saga y universo: reglas al guardar
 
@@ -81,3 +81,35 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Hace:** las reglas de saga, número y universo y la unicidad del número se comprueban al crear y al editar un libro, no al restaurarlo. Si al restaurar un libro otro libro de la misma saga ya tiene su número, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Si el único libro de una saga está en la papelera, la saga puede borrarse (no cuenta como «con libros»); qué ocurre al restaurar después ese libro no se ha comprobado y podría quedar un libro con número y sin saga.
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Book__c/fields/Unique_Key__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
+
+## Solo se crea con el alta de libros
+
+- **Tipo:** trigger (before insert/update)
+- **Se dispara:** al crear un libro, desde la interfaz o por API/cargas de datos.
+- **Hace:** impide crear el libro con «Los libros solo se pueden crear con el alta de libros, no directamente.», como error del registro (no de un campo), salvo que lo cree el alta de libros (`BookService`) o que el registro traiga `Skip_Author_Guard__c` («Saltar control de autor») a verdadero. Ese checkbox es para cargas de datos y tests: el sistema lo vuelve a poner a falso al crear y al editar, así que nunca queda a verdadero. El botón «Nuevo» sigue visible y, si se usa, el guardado se rechaza con ese mensaje. Editar, borrar o restaurar libros sigue igual.
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`); `force-app/main/default/objects/Book__c/fields/Skip_Author_Guard__c.field-meta.xml`
+- **Desde:** 011-feat-book-edition-service
+
+## VV.AA. como autor al crear con «Saltar control de autor»
+
+- **Tipo:** trigger (after insert)
+- **Se dispara:** al crear un libro con `Skip_Author_Guard__c` a verdadero (cargas de datos, tests).
+- **Hace:** crea un Libro-Autor que une el libro con VV.AA. (el autor con `Code__c` = `VVAA`) con rol «Autor» (`Author`). El libro y ese vínculo van juntos: si no existe ningún autor con código `VVAA` o el vínculo no se puede guardar, el libro no se crea, con «No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.» como error del registro. Para dejar al libro solo con sus autores reales, sus Libro-Autor se crean con «Sustituir VV.AA.» (ver [Book_Author__c — Sustituir VV.AA. al crear un Libro-Autor](Book_Author__c.md#sustituir-vvaa-al-crear-un-libro-autor)).
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookAuthorHandler`)
+- **Desde:** 011-feat-book-edition-service
+
+## Alta de libros (`BookService.createBook`)
+
+- **Tipo:** servicio Apex
+- **Se dispara:** cuando código Apex llama a `BookService.createBook` (en esta versión no hay pantalla que lo llame).
+- **Hace:** crea un libro, sus Libro-Autor (cada uno con su rol; sin rol, «Autor») y, si se pide, una edición con el libro y una copia en la balda indicada. Nunca lanza una excepción: devuelve el Id del libro o los mensajes de por qué no se creó; los autores que fallaron, con su mensaje; si se vinculó VV.AA.; y, si se pidió edición, los Id de la edición y la copia o los mensajes de por qué no se crearon. Si el libro no se puede guardar, no se crea nada. Cada Libro-Autor se guarda por separado: si uno falla, los demás se quedan. Si no se guarda ningún autor, vincula VV.AA. con rol «Autor»; si VV.AA. no existe o ese vínculo falla, el libro no se crea («No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.»). Si falla la edición, el libro y sus autores se quedan y de la edición no queda nada (ver [Edition__c — Alta de ediciones](Edition__c.md#alta-de-ediciones-bookservicecreateedition)). Solo recibe Ids de sagas, universos, colecciones, autores y baldas que ya existen.
+- **Código:** `force-app/main/default/classes/BookService.cls`
+- **Desde:** 011-feat-book-edition-service
+
+## Siempre tiene al menos un autor (resumen)
+
+- **Tipo:** trigger (en `Book_Author__c`)
+- **Se dispara:** al borrar Libro-Autor del libro.
+- **Hace:** si se borra el último autor real del libro, el sistema le pone VV.AA.; quitar VV.AA. cuando es su único autor está impedido. Detalle en [Book_Author__c — Borrar el último autor de un libro](Book_Author__c.md#borrar-el-último-autor-de-un-libro).
+- **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`)
+- **Desde:** 011-feat-book-edition-service

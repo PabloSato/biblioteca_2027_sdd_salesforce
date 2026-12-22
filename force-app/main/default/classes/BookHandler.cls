@@ -5,7 +5,38 @@ public with sharing class BookHandler {
   private static final String OWN_UNIVERSE_MESSAGE = 'Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.';
   private static final String NEGATIVE_NUMBER_MESSAGE = 'El número en la saga no puede ser negativo.';
   private static final String DUPLICATE_NUMBER_MESSAGE = 'Ya existe un libro con ese número en esta saga.';
+  private static final String DIRECT_CREATE_MESSAGE = 'Los libros solo se pueden crear con el alta de libros, no directamente.';
   private static final String DELETE_IN_LISTS_MESSAGE = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
+
+  /**
+   * Set to true by BookService only around its own Book__c insert: the insert guard
+   * lets those books through without the skip flag.
+   */
+  public static Boolean serviceInsertInProgress = false;
+
+  /**
+   * @description Rejects books created without the skip flag (insert only) and sets the
+   * flag back to false on every record, so it is never stored as true. It does not reject
+   * while BookService is inserting (serviceInsertInProgress).
+   * @param newRecords Trigger.new (before insert / before update).
+   * @param isInsert True on before insert.
+   * @return For each record, whether it carried the flag before the reset.
+   */
+  public static List<Boolean> applySkipGuard(
+    List<Book__c> newRecords,
+    Boolean isInsert
+  ) {
+    List<Boolean> flagged = new List<Boolean>();
+    for (Book__c record : newRecords) {
+      Boolean hadFlag = record.Skip_Author_Guard__c == true;
+      flagged.add(hadFlag);
+      if (isInsert && !hadFlag && !serviceInsertInProgress) {
+        record.addError(DIRECT_CREATE_MESSAGE);
+      }
+      record.Skip_Author_Guard__c = false;
+    }
+    return flagged;
+  }
 
   /**
    * @description Blocks deleting books that are in at least one list, unless the record

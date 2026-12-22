@@ -1,0 +1,44 @@
+---
+paths:
+  - "force-app/**/*-meta.xml"
+---
+
+# Metadata lessons
+
+Durable lessons on metadata (objects, fields, layouts, FlexiPages, list views, picklists),
+moved from `status.md` (branches 001–010). Full detail lives in each branch's
+`NNN-decisions.md`.
+
+## How metadata is created
+
+- Use `sf` generators when they run non-interactively (Apex class/trigger, tab); otherwise
+  hand-write the XML at its standard path/name and validate by deploy — owner decision,
+  because the sobject/field generators are interactive.
+- Custom objects and fields, and their `LibraryManager` permissions, are written by the
+  `sf-admin` subagent (owner verdict, branch 001: yes).
+
+## Picklists
+
+- Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,
+  `ReadingStatus`), so future `Book__c` / `Edition__c` fields reuse them.
+
+## Layouts, FlexiPages, list views
+
+- Layout related lists on a junction: on the related list of the SECONDARY master, the
+  primary master-detail is not a valid column (`Invalid field`); write the primary
+  master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If a column is
+  rejected, the owner sets it by clicks and we retrieve to learn its name — branch 007.
+- FlexiPages: a new page has NO `<mode>` in its regions (`Replace` needs a parent
+  template). Dynamic Forms visibility rules reject lookup fields as `leftValue`
+  (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values — owner
+  accepted that visibility does not react to unsaved edits (branch 008).
+- `ListView` metadata has no sort field: list views set no row order (branch 010).
+
+## Verifying in the org
+
+- A retrieved formula field omits `<formulaTreatBlanksAs>BlankAsBlank` (platform default):
+  not a deploy defect; keep it in the local file — branch 008.
+- Org and owner's user stay in English: the Salesforce UI chrome shows in English next to
+  our Spanish labels — accepted by the owner, not a defect.
+- Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
+  (Cmd + Shift + R) before verifying — branch 004.

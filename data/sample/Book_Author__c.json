@@ -7,7 +7,8 @@
       },
       "Book__c": "@BookRef1",
       "Author__c": "@AuthorRef1",
-      "Role__c": "Author"
+      "Role__c": "Author",
+      "Replace_Default_Author__c": true
     },
     {
       "attributes": {
@@ -16,7 +17,8 @@
       },
       "Book__c": "@BookRef2",
       "Author__c": "@AuthorRef1",
-      "Role__c": "Author"
+      "Role__c": "Author",
+      "Replace_Default_Author__c": true
     },
     {
       "attributes": {
@@ -25,7 +27,8 @@
       },
       "Book__c": "@BookRef3",
       "Author__c": "@AuthorRef1",
-      "Role__c": "Author"
+      "Role__c": "Author",
+      "Replace_Default_Author__c": true
     },
     {
       "attributes": {
@@ -34,7 +37,8 @@
       },
       "Book__c": "@BookRef4",
       "Author__c": "@AuthorRef2",
-      "Role__c": "Author"
+      "Role__c": "Author",
+      "Replace_Default_Author__c": true
     },
     {
       "attributes": {
@@ -43,7 +47,8 @@
       },
       "Book__c": "@BookRef5",
       "Author__c": "@AuthorRef2",
-      "Role__c": "Author"
+      "Role__c": "Author",
+      "Replace_Default_Author__c": true
     }
   ]
 }

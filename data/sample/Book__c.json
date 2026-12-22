@@ -5,30 +5,35 @@
       "Name": "La Comunidad del Anillo",
       "Saga__c": "@SagaRef1",
       "Saga_Number__c": 1,
-      "Reading_Status__c": "InProgress"
+      "Reading_Status__c": "InProgress",
+      "Skip_Author_Guard__c": true
     },
     {
       "attributes": { "type": "Book__c", "referenceId": "BookRef2" },
       "Name": "Las Dos Torres",
       "Saga__c": "@SagaRef1",
       "Saga_Number__c": 2,
-      "Reading_Status__c": "Pending"
+      "Reading_Status__c": "Pending",
+      "Skip_Author_Guard__c": true
     },
     {
       "attributes": { "type": "Book__c", "referenceId": "BookRef3" },
       "Name": "El Hobbit",
       "Universe__c": "@UniverseRef1",
-      "Reading_Status__c": "Read"
+      "Reading_Status__c": "Read",
+      "Skip_Author_Guard__c": true
     },
     {
       "attributes": { "type": "Book__c", "referenceId": "BookRef4" },
       "Name": "Ficciones",
-      "Reading_Status__c": "Pending"
+      "Reading_Status__c": "Pending",
+      "Skip_Author_Guard__c": true
     },
     {
       "attributes": { "type": "Book__c", "referenceId": "BookRef5" },
       "Name": "El Aleph",
-      "Reading_Status__c": "Pending"
+      "Reading_Status__c": "Pending",
+      "Skip_Author_Guard__c": true
     }
   ]
 }
