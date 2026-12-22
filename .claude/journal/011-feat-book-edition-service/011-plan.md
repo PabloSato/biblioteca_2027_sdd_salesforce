@@ -18,5 +18,5 @@ Status: In progress
 - [x] 06 — last-author-delete → tasks/06-last-author-delete.md <!-- depends on: 05 -->
 - [x] 07 — last-copy-delete → tasks/07-last-copy-delete.md <!-- depends on: 03, 04 -->
 - [x] 08 — book-service → tasks/08-book-service.md <!-- depends on: 02, 03, 06, 07 -->
-- [ ] 09 — sample-data-reload → tasks/09-sample-data-reload.md <!-- depends on: 01–08 -->
+- [x] 09 — sample-data-reload → tasks/09-sample-data-reload.md <!-- depends on: 01–08 -->
 - [ ] 10 — documentation → tasks/10-documentation.md <!-- always last; always present -->

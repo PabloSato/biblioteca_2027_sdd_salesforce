@@ -125,3 +125,17 @@ Decision: `BookService` (`with sharing`, generada con `sf apex generate class`) 
 Why: Que quien construya la interfaz o los datos semilla sepa cómo se saltan los guards (con la variable estática, no con los flags) y que el rollback del bloque no deshace el libro.
 Alternatives rejected: Usar los flags `Skip_Author_Guard__c` y `Skip_Copy_Guard__c` desde el servicio, porque la tarea lo prohíbe.
 Files touched: `force-app/main/default/classes/BookService.cls` y `.cls-meta.xml`, `force-app/main/default/classes/BookServiceTest.cls` y `.cls-meta.xml` (nuevos); `force-app/main/default/classes/BookHandler.cls` y `EditionHandler.cls` (modificados).
+
+### 2026-12-22 — Tarea 09: datos de ejemplo con las reglas nuevas
+
+Decision: Los tres JSON de `data/sample/` llevan las marcas a `true`: `Skip_Author_Guard__c` en los 5 libros, `Skip_Copy_Guard__c` en las 3 ediciones y `Replace_Default_Author__c` en los 5 enlaces Libro-Autor. `scripts/sample-data.js` y `sample-plan.json` no cambian: `load` y `clean` funcionan con las reglas nuevas tal como se había previsto. Primera carga: 41 registros. `clean`: 34 borrados y 7 que ya no existían (las 3 ediciones y los 4 `Book_Edition__c`, que se van con sus copias); después no queda ningún registro de `Book__c`, `Edition__c`, `Copy__c` ni `Book_Author__c`. Segunda carga: 41 registros. Tras cada carga, las 5 consultas dan lo esperado: ninguna marca a `true`, cada libro con su autor real (rol `Author`) y sin VV.AA., y cada edición con 1 copia. La org queda con los datos de ejemplo cargados. Lint sin Critical ni High (401 violaciones: 113 Moderate, 265 Low, 23 Info, todas en Apex anterior). No hay cambios en `force-app/`, así que no hubo deploy ni `run-red.sh`.
+Why: Que la carga de ejemplo pase por los guards sin usar el servicio y cada libro de ejemplo termine solo con sus autores reales.
+Alternatives rejected: Ninguna.
+Files touched: `data/sample/Book__c.json`, `data/sample/Edition__c.json`, `data/sample/Book_Author__c.json`.
+
+### 2026-12-22 — Tarea 09: Prettier avisa de 5 archivos ajenos a la rama
+
+Decision: `npm run prettier:verify` sale con código 1 por `.claude/journal/008-feat-app-navigation/tasks/04-edition-cover-page.md`, `eslint.config.js`, `jest.config.js`, `package.json` y `README.md`. Ninguno es de esta tarea y no se tocaron. El pre-commit solo pasa Prettier sobre los archivos en staging, así que no afecta a los commits de la rama.
+Why: Que quien vea ese código de salida sepa que no viene de los archivos de la tarea.
+Alternatives rejected: Reformatear esos archivos (fuera del alcance de la tarea).
+Files touched: ninguno.

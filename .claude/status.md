@@ -6,7 +6,7 @@ Status: In progress
 Date: 2026-12-22
 Branch: feat/book-edition-service
 Journal: .claude/journal/011-feat-book-edition-service/
-Current task: .claude/journal/011-feat-book-edition-service/tasks/09-sample-data-reload.md
+Current task: .claude/journal/011-feat-book-edition-service/tasks/10-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
@@ -37,8 +37,12 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
   - Task 08 (`book-service`): `BookService.createBook` / `createEdition` (never throw; the
     edition block is all or nothing). `BookServiceTest` has 19 methods. Deployed, committed
     as `feat(08-book-service)`.
+  - Task 09 (`sample-data-reload`): the sample JSON carry the skip / replace flags `true`;
+    `load` and `clean` work unchanged with the new rules; the org has the sample data
+    loaded (second load, 41 records) and all checks pass. Committed as
+    `feat(09-sample-data-reload)`.
 - Old tasks 04–09 are now 05–10, rewritten to the new testing rules.
-- Phase 3 next: task 09 (`sample-data-reload`).
+- Phase 3 next: task 10 (`documentation`), the last one.
 
 ## Key decisions (durable)
 
@@ -74,4 +78,4 @@ Branch 011: plan re-approved (owner, 2026-12-19): 10 tasks in `tasks/`.
 
 ## Next steps
 
-- `/clear`, then `/start`: execute task 09 (`sample-data-reload`).
+- `/clear`, then `/start`: execute task 10 (`documentation`).
