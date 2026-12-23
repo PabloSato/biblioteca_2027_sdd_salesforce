@@ -176,8 +176,7 @@ Edición (`EditionTriggerTest`):
 Gates:
 
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
-- [ ] Deployed to `biblioteca` with no errors (incluidos los 2 campos y `LibraryManager`).
+- [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing (incluidos los 2 campos y `LibraryManager`).
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
 **Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**

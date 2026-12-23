@@ -143,9 +143,9 @@ Delegar en `test-writer`:
 | Test (criterio)                          | Esperado en red     | Por qué                                                                                                                        |
 | ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | L1 — visible en title case               | Rojo en la aserción | Hoy solo se recorta: «el salón\tgrande» se guarda tal cual, sin title case y sin reducir los espacios.                         |
-| L2 — normalizado y clave                 | Rojo en la aserción | Hoy `Normalized_Name__c` queda vacío y la clave es `padre                                                                      | la sala azul`. |
+| L2 — normalizado y clave                 | Rojo en la aserción | Hoy `Normalized_Name__c` queda vacío y la clave es `padre\|la sala azul`.                                                      |
 | L3 — recalculado en update y sobrescrito | Rojo en la aserción | Hoy el `Normalized_Name__c` escrito a mano («x») se conserva.                                                                  |
-| L4 — choque por el normalizado           | Rojo en la aserción | Hoy las claves `…                                                                                                              | salón azul`y`… | salon azul` son distintas y el segundo se guarda. |
+| L4 — choque por el normalizado           | Rojo en la aserción | Hoy las claves `…\|salón azul` y `…\|salon azul` son distintas y el segundo se guarda.                                         |
 | L5 — artículo distinto no choca          | Pasa                | Guarda negativa: hoy las claves ya son distintas. Atrapa una implementación que use `normalizeSearch` (que quita el artículo). |
 | Tests existentes ajustados               | Según cada ajuste   | `test-writer` indica, para cada uno, si queda rojo o verde en red y por qué.                                                   |
 
@@ -213,8 +213,7 @@ con clean + load.
 Gates:
 
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
-- [ ] Deployed to `biblioteca` with no errors.
+- [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
 **Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**

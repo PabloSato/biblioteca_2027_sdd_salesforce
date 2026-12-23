@@ -361,8 +361,6 @@ escribir el enlace.
 - [ ] Ningún enlace de `docs/` apunta a un ancla que ya no existe (Grep de las anclas
       antiguas renombradas).
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green: lo corre el pre-commit; no se lanza a mano.
-- [ ] Deployed to `biblioteca`: no aplica, solo cambian ficheros de `docs/`.
 
 **Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**
 

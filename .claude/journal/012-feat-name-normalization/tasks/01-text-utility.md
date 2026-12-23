@@ -190,6 +190,7 @@ la «Definition of done». Datos que necesita:
 | -------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
 | T1–T13 (title case)              | Rojo en la aserción | El stub devuelve `null`.                                                           |
 | T14 (title case de vacío / null) | Pasa                | El stub ya devuelve `null`; se acepta como guarda contra devolver `''` o espacios. |
+| T15 (registros desplegados)      | Rojo en la aserción | El stub devuelve `null`.                                                           |
 | N1–N5 (normalizado)              | Rojo en la aserción | El stub devuelve `null`.                                                           |
 | N6 (normalizado de vacío / null) | Pasa                | Igual que T14.                                                                     |
 | S1–S2 (texto buscado)            | Rojo en la aserción | El stub devuelve `null`.                                                           |
@@ -268,8 +269,7 @@ Texto buscado (`TextNormalizer.normalizeSearch`):
 Gates:
 
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
-- [ ] Deployed to `biblioteca` with no errors (incluidos el CMDT, su campo y los 5 registros).
+- [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing (incluidos el CMDT, su campo y los 5 registros).
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
 **Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**

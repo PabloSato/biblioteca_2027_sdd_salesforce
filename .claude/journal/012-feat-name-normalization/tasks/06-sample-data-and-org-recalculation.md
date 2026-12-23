@@ -161,8 +161,6 @@ enseñar la salida al owner, sin buscar otro camino.
 - [ ] Load correcto: «Datos de ejemplo cargados: N registros».
 - [ ] En los 14 objetos, 0 registros con `Normalized_Name__c` vacío; en `Author__c`, 0
       con alias y sin `Normalized_Alias__c`.
-- [ ] `scripts/gates/run-tests.sh` green en el pre-commit.
-- [ ] Sin cambios de metadata ni Apex: no hay deploy en esta tarea.
 
 **Owner verification:** ninguna en el navegador. El owner aprueba cada comando y los
 cambios de datos del paso 1 durante la tarea.
