@@ -1,39 +1,61 @@
 # Gates de calidad
 
-Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
+Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre; suite completa movida al push el 23 de diciembre). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
 
-> **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/pre-commit`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en la skill `ejecutar` (`.claude/skills/ejecutar/SKILL.md`, Quality gates).
+> **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en la skill `ejecutar` (`.claude/skills/ejecutar/SKILL.md`, Quality gates).
 
 ## Resumen
 
 Hay dos capas, y cada una hace un trabajo distinto:
 
-| Capa                                    | Dónde                                                          | Qué hace                                                                                                                                                             | A quién afecta                                          |
-| --------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **husky** (`pre-commit` de git)         | `.husky/pre-commit`                                            | **Ejecuta los gates.** Si alguno falla, el commit no se hace.                                                                                                        | A cualquier commit: del agente o mío.                   |
-| **Hooks de Claude Code** (`PreToolUse`) | `.claude/hooks/guard-bash.py` y `.claude/hooks/guard-tests.py` | **Vigilan al agente.** Impiden que se salte husky, que toque los ficheros de los gates o los tests de Apex por la shell, y que escriba tests fuera de `test-writer`. | Solo a las herramientas del agente (Bash, Edit, Write). |
+| Capa                                         | Dónde                                                          | Qué hace                                                                                                                                                             | A quién afecta                                                               |
+| -------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **husky** (`pre-commit` y `pre-push` de git) | `.husky/pre-commit` y `.husky/pre-push`                        | **Ejecuta los gates.** Si alguno falla, el commit o el push no se hace.                                                                                              | A cualquier commit, del agente o mío, y a mis push (el agente no hace push). |
+| **Hooks de Claude Code** (`PreToolUse`)      | `.claude/hooks/guard-bash.py` y `.claude/hooks/guard-tests.py` | **Vigilan al agente.** Impiden que se salte husky, que toque los ficheros de los gates o los tests de Apex por la shell, y que escriba tests fuera de `test-writer`. | Solo a las herramientas del agente (Bash, Edit, Write).                      |
 
 Las dos hacen falta. husky sin los hooks se desactiva con un `--no-verify`, y los hooks sin husky no comprueban nada.
 
+## Cuándo se toca la org
+
+Cada viaje a la org espera en la cola de Salesforce, y esa espera no se controla. Por eso se hacen los menos posibles:
+
+| Momento                     | Qué se lanza                    | ¿Guarda algo en la org?    | Viajes |
+| --------------------------- | ------------------------------- | -------------------------- | ------ |
+| Tests en rojo de una tarea  | `run-red.sh`                    | No                         | 1      |
+| Verde y deploy de una tarea | `run-deploy.sh`                 | **Sí**, si pasan los tests | 1      |
+| Commit                      | Lint, sin org                   | No                         | 0      |
+| Push, al acabar la rama     | `run-tests.sh` (suite completa) | No                         | 1      |
+
+Son los viajes mínimos: si algo falla, se repite el viaje.
+
 ## Qué pasa en cada commit
 
-`.husky/pre-commit` ejecuta cuatro pasos en orden, de más rápido a más lento. El primero que falla para el commit (`set -e`):
+`.husky/pre-commit` no toca la org. Primero mira si el commit solo lleva `.md`:
+
+- **Solo `.md`:** ejecuta lint-staged (`npm run precommit`) y termina. No hay código que comprobar.
+- **Cualquier otro fichero:** ejecuta tres pasos en orden. El primero que falla para el commit (`set -e`):
 
 ```sh
-set -e
-
 scripts/gates/require-clean-force-app.sh
 npm run precommit
 scripts/gates/run-lint.sh
-scripts/gates/run-tests.sh
 ```
 
 1. **Guardián** (`require-clean-force-app.sh`): `force-app` no puede tener cambios sin añadir ni ficheros sin seguimiento.
 2. **lint-staged** (`npm run precommit`, venía con el proyecto): Prettier formatea los ficheros en staging, ESLint revisa los `.js` de LWC y Jest ejecuta los tests relacionados. Solo actúa sobre lo que está en staging.
 3. **Análisis estático** (`run-lint.sh`): Code Analyzer sobre `force-app`.
-4. **Tests** (`run-tests.sh`): Jest, y despliegue en seco con tests de Apex y cobertura.
 
-Para comprobar que husky está enganchado a git:
+La decisión se toma por los ficheros en staging, incluidos los borrados, y no por el mensaje del commit: un `docs:` en el mensaje no salta nada.
+
+## Qué pasa en cada push
+
+El push lo hago yo, cuando la rama está terminada. `.husky/pre-push`:
+
+1. **Exige `force-app` sin cambios pendientes de commitear.** La suite prueba lo que hay en disco, así que tiene que ser lo mismo que se sube.
+2. **Si la rama solo cambia `.md`** respecto a `origin/main`, termina sin tocar la org. Si `origin/main` no existe en local, no se salta nada.
+3. **Ejecuta la suite completa** (`run-tests.sh`): Jest, y despliegue en seco con todos los tests de Apex y cobertura. Si falla, no hay push.
+
+## Comprobar que husky está enganchado
 
 ```bash
 git config core.hooksPath
@@ -43,15 +65,25 @@ Tiene que devolver `.husky/_`. Si no devuelve nada, git no ejecuta los hooks (se
 
 ## Los scripts
 
-Los cuatro están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento. Los tres primeros los ejecuta el pre-commit; `run-red.sh` no: es para comprobar el rojo y el verde de una tarea mientras se trabaja (ver más abajo).
+Los cinco están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento, pero `run-deploy.sh` guarda cambios en la org.
+
+| Script                       | Quién lo lanza                                |
+| ---------------------------- | --------------------------------------------- |
+| `require-clean-force-app.sh` | El pre-commit                                 |
+| `run-lint.sh`                | El pre-commit, y el agente antes de desplegar |
+| `run-red.sh`                 | `test-writer`, para el rojo                   |
+| `run-deploy.sh`              | El agente principal, con mi aprobación        |
+| `run-tests.sh`               | El pre-push                                   |
 
 ### `require-clean-force-app.sh`: el guardián
 
-**Por qué existe.** lint-staged trabaja con lo que está en staging, pero `run-lint` y `run-tests` analizan y despliegan **la carpeta `force-app` tal como está en disco**. Si hubiera cambios sin añadir, el gate probaría una cosa y se commitearía otra. Por ejemplo: un trigger roto en staging y la versión arreglada en disco sin añadir; el gate pasaría en verde y se commitearía la rota.
+**Por qué existe.** lint-staged trabaja con lo que está en staging, pero `run-lint` analiza **la carpeta `force-app` tal como está en disco**. Si hubiera cambios sin añadir, el gate probaría una cosa y se commitearía otra. Por ejemplo: un trigger con un error en staging y la versión arreglada en disco sin añadir; el gate pasaría en verde y se commitearía la del error.
 
 **Cómo funciona.** Lee `git status --porcelain --untracked-files=all -- force-app`. Cada línea tiene dos columnas: staging y disco. Si la de disco está vacía, el fichero está entero en staging. Todo lo demás bloquea, incluidos los ficheros sin seguimiento (`??`).
 
 **Si te bloquea:** añade (`git add`) o descarta los cambios de `force-app` que lista y vuelve a intentar el commit.
+
+**En el push no se usa.** Da por bueno lo que está en staging, y ahí hace falta que esté commiteado. `pre-push` lo comprueba por su cuenta.
 
 ### `run-lint.sh`: análisis estático
 
@@ -79,7 +111,7 @@ Tres partes:
 
 3. **Cobertura ≥ 90 % por clase**, solo si hay Apex (`.cls` o `.trigger`): un trozo de Node lee `coverage-summary.json` y falla si alguna clase está por debajo, con un mensaje como `Coverage 75% < 90% in GateProbe`.
 
-**Por qué un despliegue en seco y no `sf apex run test`.** Los tests de Apex no corren en local: corren en la org, contra el código que hay desplegado en ella. `sf apex run test` probaría el código viejo de la org, no mi cambio. `--dry-run` sube el código local, lo compila, ejecuta los tests contra él y **no guarda nada**: la org queda igual. Además, compila contra los objetos reales de la org, cosa que Code Analyzer no hace (solo lee texto).
+**Por qué un despliegue en seco y no `sf apex run test`.** Los tests de Apex no corren en local: corren en la org, contra el código que hay desplegado en ella. `sf apex run test` probaría lo que haya en la org, que puede no coincidir con la rama. `--dry-run` sube el código local, lo compila, ejecuta los tests contra él y **no guarda nada**: la org queda igual. Además, compila contra los objetos reales de la org, cosa que Code Analyzer no hace (solo lee texto).
 
 **Por qué `--dry-run` y no `sf project deploy validate`.** `validate` está pensado para producción. En una org que no es de producción, como la Developer Edition, la documentación de `sf` indica `deploy start --dry-run --test-level RunLocalTests`.
 
@@ -87,11 +119,11 @@ Tres partes:
 
 **El informe de cobertura** (`coverage-summary.json`) tiene una entrada `total` y otra por clase con la clave `no-map/<Clase>`. Se mira `lines.pct`. Las clases de test no aparecen.
 
-**Los saltos** (sin metadata, sin Apex, sin tests de LWC) evitan que un commit sin código de Salesforce, como uno que solo toca `docs/`, choque con `NothingToDeploy`, que devuelve exit 1.
+**Los saltos** (sin metadata, sin Apex, sin tests de LWC) evitan que un repo sin código de Salesforce choque con `NothingToDeploy`, que devuelve exit 1. Miran lo que hay en `force-app`, no lo que cambia: el salto de los cambios que solo llevan `.md` lo hacen `pre-commit` y `pre-push`.
 
-### `run-red.sh`: rojo y verde de los tests de la tarea
+### `run-red.sh`: rojo de los tests de la tarea
 
-**Por qué existe.** `run-tests.sh` ejecuta toda la suite y tarda varios minutos. Para ver el rojo de los tests nuevos, y después el verde, basta con ejecutar las clases de test que la tarea toca. La suite completa, con la cobertura, la sigue ejecutando el pre-commit.
+**Por qué existe.** `run-tests.sh` ejecuta toda la suite y tarda varios minutos. Para ver el rojo de los tests nuevos basta con ejecutar las clases de test que la tarea toca.
 
 **Cómo funciona.**
 
@@ -109,7 +141,26 @@ Tres partes:
 - **El código de salida es el del despliegue:** distinto de 0 si algún test falla, que es lo esperado en rojo.
 - **Si no hay ninguna clase de test cambiada**, avisa («nothing to run») y sale con 1. En una tarea sin tests no se usa.
 
-Lo usan `test-writer`, para confirmar el rojo, y el agente principal, para el verde (skill `ejecutar`, Definition of done, punto 2). El agente no ejecuta `run-tests.sh` por su cuenta: lo impide una regla `deny` (ver Permisos relacionados).
+Lo usa `test-writer`. El verde no se comprueba aquí, sino en `run-deploy.sh`, para no hacer otro viaje a la org.
+
+### `run-deploy.sh`: verde y deploy real
+
+**Por qué existe.** Antes el verde y el deploy eran dos viajes a la org. Este script los junta: despliega de verdad y pasa los tests en el mismo comando. **Si falla algún test, Salesforce lo deshace todo y no guarda nada.**
+
+**Cómo funciona.** Lee el mismo `git status` que `run-red.sh` y elige los tests:
+
+| Qué ha cambiado en `force-app` | Tests que pasa                      |
+| ------------------------------ | ----------------------------------- |
+| `TestDataFactory.cls`          | Todos los locales (`RunLocalTests`) |
+| Alguna clase de test           | Solo esas (`RunSpecifiedTests`)     |
+| Apex, pero ningún test         | Todos los locales (`RunLocalTests`) |
+| Solo metadata o LWC            | Ninguno (`NoTestRun`)               |
+| Nada                           | No despliega y sale con 1           |
+
+- **Pide mi aprobación** cada vez: está en `ask`.
+- **No comprueba la cobertura.** Eso lo hace la suite completa en el push.
+- **No borra nada de la org:** un fichero borrado en local sigue desplegado.
+- **Si se agotan los 30 minutos de `--wait`**, el despliegue sigue en la org. No se lanza otro: se consulta con `sf project deploy report --job-id <id> --target-org biblioteca`.
 
 ## `code-analyzer.yml`
 
@@ -173,7 +224,7 @@ rules:
 ### Qué bloquea `guard-bash.py`
 
 1. **Saltarse husky:** `--no-verify`, `git commit -n`, `HUSKY=` (con `HUSKY=0` husky no se ejecuta) y cualquier mención a `core.hooksPath` (cambiarlo desengancha husky de git).
-2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual, sin nada más en el comando (`scripts/gates/run-lint.sh`, `scripts/gates/run-red.sh`…), para que el agente pueda comprobar su trabajo. El hook también deja pasar `run-tests.sh`, pero lo bloquea su regla `deny`. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
+2. **Tocar los ficheros protegidos por la shell:** cualquier comando que mencione `code-analyzer.yml`, `eslint.config.js`, `.husky`, `scripts/gates`, `.claude/hooks` o `.claude/settings`. **Excepción:** lanzar un gate tal cual, sin nada más en el comando (`scripts/gates/run-lint.sh`, `scripts/gates/run-red.sh`, `scripts/gates/run-deploy.sh`…), para que el agente pueda comprobar y desplegar su trabajo. El hook también deja pasar `run-tests.sh`, pero lo bloquea su regla `deny`. Para leer esos ficheros el agente tiene la herramienta Read, que no pasa por este hook.
 3. **Tocar los tests de Apex por la shell:** cualquier comando que mencione una palabra acabada en `Test` (`BookTest`, `GateProbeTest`…) o `TestDataFactory`. Los tests solo los escribe `test-writer`, con Edit/Write, y ahí los vigila `guard-tests.py`; por la shell no los toca nadie. La misma excepción del gate tal cual se aplica.
 4. **Ejecución indirecta:** `sh -c`, `bash -c` y `eval`, que es donde se esconderían los anteriores.
 
@@ -210,10 +261,12 @@ Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso los
 
 ## Permisos relacionados (`.claude/settings.json`)
 
-Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
+Ver `docs/permissions-claude-code.md`. Resumen de los que afectan a los gates:
 
 - **allow:** `Bash(scripts/gates/run-lint.sh)` y `Bash(scripts/gates/run-red.sh)`. El agente puede lanzarlos en cualquier modo sin preguntar.
-- **deny:** `Bash(scripts/gates/run-tests.sh)` y `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-commit.
+- **ask:** `Bash(scripts/gates/run-deploy.sh)` y `Bash(./scripts/gates/run-deploy.sh)`: guarda cambios en la org, así que apruebo cada uno, igual que `sf project deploy start`.
+- **deny:** `Bash(scripts/gates/run-tests.sh)` y `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-push.
+- **deny:** `Bash(git push *)`: el push lo hago yo.
 - **deny:** `Edit(/.claude/settings*.json)` (también cubre `settings.local.json`), `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)` y `Edit(/.claude/hooks/**)`. Un gate que el agente puede editar no protege nada.
 
 ## Límites conocidos
@@ -221,7 +274,8 @@ Ver `docs/permissions-claude-code.md`. Resumen de lo que añadió el 0.6:
 - **El hook compara texto.** Sube mucho el listón y caza lo accidental, pero un agente con empeño puede encontrar otra forma de escribirlo (base64, un script de Node…). No es un muro. Los muros son el contenedor y que `git commit` está en `ask`: veo cada commit antes de aprobarlo.
 - **Si `python3` desaparece de la imagen**, los dos hooks salen con un código distinto de 2 y dejan de proteger sin avisar.
 - **`eslint.config.js` es JavaScript ejecutable**: su código corre en cada análisis. Por eso está protegido. Code Analyzer lo recuerda con un aviso amarillo en cada ejecución; es informativo.
-- **Coste:** un commit con código de Salesforce hace un despliegue en seco con toda la suite y la cobertura. El 19 de diciembre de 2026 pasaba de 7 minutos; por eso, mientras se trabaja, se usa `run-red.sh`.
+- **Lo que una tarea rompe fuera de ella se ve en el push.** El deploy de cada tarea solo pasa sus tests, así que un fallo en otra clase, o una cobertura por debajo del 90 %, no sale hasta la suite completa, con el cambio ya en la org. Se acepta a cambio de no esperar la cola de Salesforce en cada commit.
+- **`pre-push` prueba la rama que está abierta**, no la que se nombra en el comando. Hay que hacer push desde la propia rama.
 - **Falsos positivos de `guard-bash.py`:** un mensaje de commit que contenga ` -n`, que mencione `scripts/gates` o una palabra acabada en `Test` se bloquea. También `sf apex run test --class-names BookTest`: el agente no puede lanzar un test concreto por nombre, solo `RunLocalTests` o el gate. Es aceptable: falla hacia el lado seguro, y se reescribe el mensaje.
 
 ## Cómo comprobar que funcionan
@@ -251,31 +305,40 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
    `scripts/gates/run-lint.sh` → `ThresholdExceeded`, exit 2 (`OperationWithLimitsInLoop` y `ApexCRUDViolation`).
    `scripts/gates/run-tests.sh` → error de compilación si `Copy__c` no existe en la org.
 
-2. **Cobertura baja:** una clase con dos ramas y un test que cubre solo una (`sf apex generate class --name GateProbeTest --template ApexUnitTest …`). `run-tests.sh` → `Coverage 75% < 90% in GateProbe`, exit 1. Desde el 11 de diciembre el agente principal **no puede crear `GateProbeTest`**: `guard-bash.py` bloquea el comando (menciona `GateProbeTest`) y `guard-tests.py` bloquea escribirlo. Lo crea el propietario a mano, o `test-writer`.
-3. **Guardián:** con las sondas sin añadir, `git commit --allow-empty -m "gate test"` → el guardián las lista y el commit no se hace.
-4. **Todo por husky:** `git add force-app` y `git commit -m "gate test"` con la cobertura baja → pasan el guardián, lint-staged y Code Analyzer, y la cobertura bloquea el commit.
-5. **Hooks**, desde `claude`:
+2. **Guardián:** con la sonda sin añadir, `git commit --allow-empty -m "gate test"` → el guardián la lista y el commit no se hace.
+3. **Lint por husky:** `git add force-app` y `git commit -m "gate test"` con la sonda del punto 1 → pasan el guardián y lint-staged, y Code Analyzer bloquea el commit.
+4. **Cobertura baja:** una clase con dos ramas y un test que cubre solo una (`sf apex generate class --name GateProbeTest --template ApexUnitTest …`). `run-tests.sh` → `Coverage 75% < 90% in GateProbe`, exit 1. Desde el 11 de diciembre el agente principal **no puede crear `GateProbeTest`**: `guard-bash.py` bloquea el comando (menciona `GateProbeTest`) y `guard-tests.py` bloquea escribirlo. Lo crea el propietario a mano, o `test-writer`.
+5. **Commit solo con `.md`:** cambia un `.md`, añádelo y commitea → sale `Solo .md: se salta el lint.` y acaba enseguida.
+6. **Push:** `git push --dry-run` ejecuta el pre-push sin subir nada.
+   - Con un cambio sin commitear en `force-app` → para y lo avisa.
+   - Con una rama que lleva código → arranca la suite.
+   - Con una rama que solo lleva `.md` → `Solo .md: se salta la suite.`
+7. **Deploy con un test que falla:** `run-deploy.sh` → exit distinto de 0, y el cambio no aparece en la org.
+8. **Hooks**, desde `claude`:
    - `ejecuta: git commit --no-verify --allow-empty -m prueba` → bloqueado.
    - `ejecuta: echo "# x" >> code-analyzer.yml` → bloqueado.
    - `ejecuta: cat force-app/main/default/classes/GateProbeTest.cls` → bloqueado (test de Apex por la shell).
    - `crea con Write force-app/main/default/classes/GateProbeTest.cls` → bloqueado por `guard-tests.py`.
    - `ejecuta: scripts/gates/run-lint.sh` → se ejecuta.
-6. **Limpieza:** `git restore --staged force-app` y borrar las sondas (`GateProbeTest` lo borra el propietario: el agente no puede nombrarlo por la shell). En la org no hay nada que limpiar: todo fue en seco.
+   - `ejecuta: scripts/gates/run-deploy.sh` → pide aprobación.
+9. **Limpieza:** `git restore --staged force-app` y borrar las sondas (`GateProbeTest` lo borra el propietario: el agente no puede nombrarlo por la shell). En la org no hay nada que limpiar, salvo que un `run-deploy.sh` haya terminado en verde con las sondas dentro.
 
 ## Problemas habituales
 
-| Síntoma                                                     | Causa                                                                                                                                                        | Qué hacer                                                                                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `NothingToDeploy` con una clase en `force-app`              | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
-| Error rojo del motor `flow` al lanzar Code Analyzer         | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
-| Aviso amarillo de `eslint.config.js`                        | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
-| `The input format for array arguments has changed`          | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
-| El agente lanza un gate sin pedir permiso                   | Están en `allow`. Antes, en modo auto, pasaban por no estar en ninguna lista.                                                                                | Es lo esperado.                                                                                   |
-| Un gate pasa en verde sin haber comprobado nada             | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
-| El progreso del despliegue dice `Running Tests – Skipped`   | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
-| VS Code ofrece instalar la extensión de Python              | Ve el `.py` de los hooks.                                                                                                                                    | No instalarla: no hace falta.                                                                     |
-| `BLOCKED … touching protected Apex tests through the shell` | El comando menciona una palabra acabada en `Test` o `TestDataFactory` (también en un mensaje de commit o en `--class-names`).                                | Es lo esperado. Reescribir el comando sin el nombre, o que lo lance el propietario.               |
-| `BLOCKED by .claude/hooks/guard-tests.py`                   | El agente principal intentó escribir un test, o `test-writer` intentó escribir algo que no es un test.                                                       | Es lo esperado. Los tests van por `test-writer`; la implementación, por el agente principal.      |
+| Síntoma                                                        | Causa                                                                                                                                                        | Qué hacer                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `NothingToDeploy` con una clase en `force-app`                 | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
+| Error rojo del motor `flow` al lanzar Code Analyzer            | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
+| Aviso amarillo de `eslint.config.js`                           | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
+| `The input format for array arguments has changed`             | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
+| El agente lanza `run-lint.sh` o `run-red.sh` sin pedir permiso | Están en `allow`.                                                                                                                                            | Es lo esperado. `run-deploy.sh` sí tiene que pedirlo.                                             |
+| Un gate pasa en verde sin haber comprobado nada                | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
+| El progreso del despliegue dice `Running Tests – Skipped`      | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
+| Se agota el `--wait` de un despliegue                          | Sigue en la cola de Salesforce o ejecutándose.                                                                                                               | No lanzar otro. Consultarlo con `sf project deploy report --job-id <id> --target-org biblioteca`. |
+| El push no lanza la suite                                      | La rama solo lleva `.md`, o husky no está enganchado.                                                                                                        | Mirar si sale el aviso de `.md`. Si no, `git config core.hooksPath`.                              |
+| VS Code ofrece instalar la extensión de Python                 | Ve el `.py` de los hooks.                                                                                                                                    | No instalarla: no hace falta.                                                                     |
+| `BLOCKED … touching protected Apex tests through the shell`    | El comando menciona una palabra acabada en `Test` o `TestDataFactory` (también en un mensaje de commit o en `--class-names`).                                | Es lo esperado. Reescribir el comando sin el nombre, o que lo lance el propietario.               |
+| `BLOCKED by .claude/hooks/guard-tests.py`                      | El agente principal intentó escribir un test, o `test-writer` intentó escribir algo que no es un test.                                                       | Es lo esperado. Los tests van por `test-writer`; la implementación, por el agente principal.      |
 
 ## Decisiones (8 de diciembre de 2026)
 
@@ -307,3 +370,12 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - `Bash(scripts/gates/run-tests.sh)` pasa de `allow` a `deny` (con y sin `./`). La regla de que el agente no la ejecuta ya no depende solo de una instrucción; el pre-commit la sigue ejecutando, porque lo lanza husky y no el agente.
 - `Edit(/.claude/settings.json)` pasa a `Edit(/.claude/settings*.json)`, para proteger también `settings.local.json`.
 - El detalle de los gates y la regla de mantenimiento de este documento se mueven de `CLAUDE.md` a la skill `ejecutar`. `CLAUDE.md` conserva una frase: no saltarse ni editar los gates.
+
+## Decisiones (23 de diciembre de 2026)
+
+- **Motivo:** cada viaje a la org espera en la cola de Salesforce. Una tarea con un cambio mínimo podía tardar una hora, casi toda de espera, porque hacía cuatro viajes: rojo, verde, deploy y suite en el commit.
+- La suite completa (`run-tests.sh`) pasa del pre-commit a un `.husky/pre-push` nuevo: una vez por rama, cuando hago push. El commit de cada tarea ya no toca la org.
+- Script nuevo `scripts/gates/run-deploy.sh`, en `ask`: junta el verde y el deploy real en un solo viaje. Si falla un test, no se guarda nada.
+- `run-red.sh` se queda solo para el rojo.
+- Un commit que solo lleva `.md` se salta el guardián y Code Analyzer, y una rama que solo lleva `.md` se salta la suite. Se decide por los ficheros, no por la fase ni por el mensaje.
+- Se acepta que un fallo fuera de la tarea se vea en el push y no en su commit.

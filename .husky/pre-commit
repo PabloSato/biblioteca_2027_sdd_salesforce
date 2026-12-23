@@ -1,6 +1,13 @@
 set -e
 
+# Si el commit solo lleva .md, no hay código que comprobar
+staged=$(git -c core.quotePath=false diff --cached --name-only --no-renames)
+if [ -n "$staged" ] && ! printf '%s\n' "$staged" | grep -qv '\.md$'; then
+  echo "Solo .md: se salta el lint."
+  npm run precommit
+  exit 0
+fi
+
 scripts/gates/require-clean-force-app.sh
 npm run precommit
 scripts/gates/run-lint.sh
-scripts/gates/run-tests.sh

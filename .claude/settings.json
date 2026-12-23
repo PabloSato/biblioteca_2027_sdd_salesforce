@@ -24,6 +24,8 @@
     ],
     "ask": [
       "Bash(sf project deploy start *)",
+      "Bash(scripts/gates/run-deploy.sh)",
+      "Bash(./scripts/gates/run-deploy.sh)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(sf apex run --file *)",
