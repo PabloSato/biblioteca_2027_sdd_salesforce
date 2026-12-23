@@ -38,7 +38,9 @@ toda la app con `RecordNameUniqueness` y `AuthorHandler`, desplegados); siguient
   per-class coverage unless that test also changes: check it before the deploy.
 - Red lesson (task 02): a duplicate test must use data the OLD code does not already
   reject, or it passes at red. Accent and case variants were already folded by the old
-  code: use an inner double space («la fundacion») to tell old from new.
+  code: use an inner double space (`la  fundacion`, two spaces between the words) to tell
+  old from new. Prettier collapses double spaces in plain Markdown text: write them in
+  inline code.
 - `test-writer` cannot list or search the repo, and the hook blocks it for the main agent,
   so existing tests affected by a change are not found up front: the pre-push full suite
   catches them.

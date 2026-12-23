@@ -128,3 +128,14 @@ revisar: las detectará el pre-push (`run-tests.sh`). El deploy de la tarea ejec
 Why: el owner aceptó el riesgo antes del deploy.
 Alternatives rejected: pedir a `test-writer` una revisión manual de todas las clases.
 Files touched: ninguno
+
+### 2026-12-23 — Tarea 02: aclaración sobre el espacio doble en los `.md`
+
+Decision: Prettier colapsa los espacios dobles en el texto normal de Markdown, así que en la
+entrada «datos de U3, U4, U5 y W2 con espacio interior doble» el nombre `la  fundacion`
+aparece con un solo espacio. Los tests reales usan dos espacios entre «la» y «fundacion»;
+en los `.md` se escribe en código en línea.
+Why: evitar que el siguiente ejecutor copie un dato que no distingue el código antiguo del
+nuevo.
+Alternatives rejected: reescribir la entrada anterior (el log es de solo añadir).
+Files touched: `.claude/status.md`
