@@ -6,14 +6,15 @@ Status: In progress
 Date: 2026-12-23
 Branch: feat/name-normalization
 Journal: .claude/journal/012-feat-name-normalization/
-Current task: .claude/journal/012-feat-name-normalization/tasks/02-app-wide-names.md
+Current task: .claude/journal/012-feat-name-normalization/tasks/03-parent-scoped-names.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tarea 01 cerrada (`TextNormalizer` y `Spelling_Exception__mdt` desplegados); siguiente:
-tarea 02 (nombres únicos en toda la app).
+Tareas 01 y 02 cerradas (`TextNormalizer`, `Spelling_Exception__mdt`, y nombres únicos en
+toda la app con `RecordNameUniqueness` y `AuthorHandler`, desplegados); siguiente: tarea 03
+(nombres únicos dentro de su padre).
 
 ## Key decisions (durable)
 
@@ -28,11 +29,20 @@ tarea 02 (nombres únicos en toda la app).
   and linked from the 14 object files.
 - `TextNormalizer` (`titleCase`, `normalize`, `normalizeSearch`) is deployed; tests set
   custom exceptions via `TextNormalizer.spellings`.
+- `RecordNameUniqueness.enforce` (same signature) now stores `Name` in title case and
+  `Normalized_Name__c`, and compares uniqueness on the normalized value. `AuthorHandler`
+  does the same for `Alias__c` / `Normalized_Alias__c`. Both deployed in task 02.
 - `run-deploy.sh` deploys only the changed `force-app` files and runs the changed test
   classes plus `<Class>Test` of each changed class. A changed class covered only by a
   test with another name (e.g. a handler covered by `<Object>TriggerTest`) fails the 75 %
   per-class coverage unless that test also changes: check it before the deploy.
+- Red lesson (task 02): a duplicate test must use data the OLD code does not already
+  reject, or it passes at red. Accent and case variants were already folded by the old
+  code: use an inner double space («la fundacion») to tell old from new.
+- `test-writer` cannot list or search the repo, and the hook blocks it for the main agent,
+  so existing tests affected by a change are not found up front: the pre-push full suite
+  catches them.
 
 ## Next steps
 
-- Phase 3: execute task 02 (`/clear`, then `/start`).
+- Phase 3: execute task 03 (`/clear`, then `/start`).

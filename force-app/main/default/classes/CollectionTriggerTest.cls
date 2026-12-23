@@ -58,6 +58,26 @@ private class CollectionTriggerTest {
   }
 
   @IsTest
+  static void insertStoresTitleCaseNameAndNormalizedName() {
+    Test.startTest();
+    Collection__c record = insertOne(' la fundación ');
+    Test.stopTest();
+
+    Collection__c stored = [
+      SELECT Name, Normalized_Name__c
+      FROM Collection__c
+      WHERE Id = :record.Id
+      LIMIT 1
+    ];
+    Assert.areEqual('La Fundación', stored.Name, 'Nombre en title case');
+    Assert.areEqual(
+      'fundacion, la',
+      stored.Normalized_Name__c,
+      'Nombre normalizado'
+    );
+  }
+
+  @IsTest
   static void insertWithoutNameFails() {
     Test.startTest();
     Database.SaveResult nullName = tryInsert(null);
@@ -75,12 +95,12 @@ private class CollectionTriggerTest {
 
   @IsTest
   static void caseAccentAndOuterSpaceVariantsAreDuplicates() {
-    insertOne('Clásicos del Pensamiento');
+    insertOne('La Fundación');
 
     Test.startTest();
-    Database.SaveResult lower = tryInsert('clasicos del pensamiento');
-    Database.SaveResult upper = tryInsert('CLÁSICOS DEL PENSAMIENTO');
-    Database.SaveResult spaced = tryInsert(' Clásicos del Pensamiento ');
+    Database.SaveResult lower = tryInsert('la  fundacion');
+    Database.SaveResult upper = tryInsert('LA FUNDACIÓN');
+    Database.SaveResult spaced = tryInsert(' La Fundación ');
     Test.stopTest();
 
     assertDuplicateError(lower);

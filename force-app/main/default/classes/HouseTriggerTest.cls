@@ -32,6 +32,26 @@ private with sharing class HouseTriggerTest {
   }
 
   @IsTest
+  static void insertStoresTitleCaseNameAndNormalizedName() {
+    Test.startTest();
+    House__c record = insertOne(' la fundación ');
+    Test.stopTest();
+
+    House__c stored = [
+      SELECT Name, Normalized_Name__c
+      FROM House__c
+      WHERE Id = :record.Id
+      LIMIT 1
+    ];
+    Assert.areEqual('La Fundación', stored.Name, 'Nombre en title case');
+    Assert.areEqual(
+      'fundacion, la',
+      stored.Normalized_Name__c,
+      'Nombre normalizado'
+    );
+  }
+
+  @IsTest
   static void insertWithoutNameFails() {
     Test.startTest();
     Database.SaveResult nullName = tryInsert(null);
@@ -49,11 +69,11 @@ private with sharing class HouseTriggerTest {
 
   @IsTest
   static void caseAccentAndOuterSpaceVariantsAreDuplicates() {
-    insertOne('Casa del Pueblo');
+    insertOne('La Fundación');
 
     Test.startTest();
-    Database.SaveResult lower = tryInsert('casa del pueblo');
-    Database.SaveResult spaced = tryInsert(' CASA DEL PUÉBLO ');
+    Database.SaveResult lower = tryInsert('la  fundacion');
+    Database.SaveResult spaced = tryInsert(' LA FUNDACIÓN ');
     Test.stopTest();
 
     assertError(lower, DUPLICATE_MESSAGE);

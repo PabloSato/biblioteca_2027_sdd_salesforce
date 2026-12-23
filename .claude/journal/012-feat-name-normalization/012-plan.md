@@ -17,7 +17,7 @@ Status: In progress
   - Objetos: `Spelling_Exception__mdt` (campo `Spelling__c`) y sus 5 registros; clase
     nueva de utilidad y su test.
   - Ningún trigger la usa todavía.
-- [ ] 02 — app-wide-names → tasks/02-app-wide-names.md <!-- depends on: 01 -->
+- [x] 02 — app-wide-names → tasks/02-app-wide-names.md <!-- depends on: 01 -->
   - Objetivo: visible en title case + `Normalized_Name__c` en cada insert y update, y
     unicidad en toda la app comparada por el normalizado.
   - Objetos: `Author__c` (también `Alias__c` → 254 y `Normalized_Alias__c`), `Saga__c`,

@@ -73,3 +73,58 @@ Why: el primer deploy real de la tarea 01 dio 23/23 en verde y `Status: Failed`:
 cada clase con los tests ejecutados, y las 32 clases de otras tareas estaban al 0 %.
 Alternatives rejected: `RunLocalTests` en cada deploy (vuelve a la espera larga).
 Files touched: `scripts/gates/run-deploy.sh`, `docs/quality-gates.md`
+
+### 2026-12-23 — Tarea 02: ningún alias en la org
+
+Decision: la consulta de solo lectura de `Author__c.Alias__c` devolvió 0 registros, así que
+ningún alias pasa de 254 y se bajó el campo de 255 a 254 sin más comprobaciones.
+Why: así lo exige el punto 1 de la tarea antes de tocar la longitud.
+Alternatives rejected: ninguna.
+Files touched: `force-app/main/default/objects/Author__c/fields/Alias__c.field-meta.xml`
+
+### 2026-12-23 — Tarea 02: datos de U3, U4, U5 y W2 con espacio interior doble
+
+Decision: el primer red dejó en verde U3, U4, U5 y los 6 W2, porque «la fundacion» ya
+chocaba con «La Fundación» por la tabla `FOLDING` del código antiguo. El owner eligió
+cambiar esos datos a «la fundacion» (dos espacios interiores), que sí falla con el código
+antiguo y pasa con el normalizado. El criterio escrito en la tarea («la fundacion») ya no
+coincide con los datos reales de esos tests.
+Why: un test que pasa en el red no demuestra la implementación nueva.
+Alternatives rejected: dejar los tests como guarda de regresión, aceptando que el criterio
+nuevo solo lo cubrieran U1, U2 y `innerSpaceRunsCountAsOne`.
+Files touched: `force-app/main/default/classes/RecordNameUniquenessTest.cls`,
+`AuthorTriggerTest.cls`, `SagaTriggerTest.cls`, `UniverseTriggerTest.cls`,
+`CollectionTriggerTest.cls`, `HouseTriggerTest.cls`, `BookListTriggerTest.cls`
+
+### 2026-12-23 — Tarea 02: tests existentes ajustados por `test-writer`
+
+Decision: `test-writer` tocó estos tests existentes.
+
+- `RecordNameUniquenessTest`: `unchangedNameIsNotRecheckedEvenIfDuplicateExists` (el
+  `oldMap` lleva `Normalized_Name__c`); `changedNameIsCheckedAgainstDatabase` (espera
+  «Duplicado» en vez de `DUPLICADO`); `innerSpacesCount` pasa a `innerSpaceRunsCountAsOne`;
+  `inBatchDuplicateKeepsFirstOccurrence` se sustituye por U4; `renameOwnNameWithOtherCasingIsAllowed`
+  se sustituye por U7. Sin cambios: `foldingTableIsApplied`, `likeMetacharactersAreLiteral`,
+  `swapNamesInOneUpdateIsAllowed`, `blankNamesGetRequiredErrorAndEmptyListIsNoOp`.
+- `AuthorTriggerTest`, `SagaTriggerTest`, `UniverseTriggerTest`, `CollectionTriggerTest` y
+  `HouseTriggerTest`: solo los datos de `caseAccentAndOuterSpaceVariantsAreDuplicates`.
+- `BookListTriggerTest`: solo los datos de `duplicateNameIsRejected`.
+- Sin tests nuevos para W3 ni para los 200 registros: ya existían (`insertWithoutNameFails`,
+  `blankNameIsRejected`, los `bulkDelete…` de 5 objetos y `bulkRejectsLaterDuplicateOnly`).
+  Why: el criterio 4 de la tarea pide ajustar valores esperados al comportamiento nuevo sin
+  debilitar aserciones.
+  Alternatives rejected: añadir tests de 200 registros de insert en los 5 objetos que ya
+  cargan 200 por delete.
+  Files touched: las clases de test indicadas, en `force-app/main/default/classes/`
+
+### 2026-12-23 — Tarea 02: tests existentes sin revisar
+
+Decision: `test-writer` no tiene Glob ni Grep, y el hook impide buscarlos desde el agente
+principal, así que solo se revisaron `BookTriggerTest`, `BookServiceTest`,
+`LocationHandlerTest` y `TextNormalizerTest` (sin ajustes). Otras clases de test que inserten
+estos 6 objetos con nombres que cambien al pasar a title case o a normalizado quedan sin
+revisar: las detectará el pre-push (`run-tests.sh`). El deploy de la tarea ejecutó solo los
+8 tests de las clases cambiadas (50/50 en verde).
+Why: el owner aceptó el riesgo antes del deploy.
+Alternatives rejected: pedir a `test-writer` una revisión manual de todas las clases.
+Files touched: ninguno

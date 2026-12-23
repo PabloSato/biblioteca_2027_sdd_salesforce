@@ -33,6 +33,26 @@ private with sharing class UniverseTriggerTest {
   }
 
   @IsTest
+  static void insertStoresTitleCaseNameAndNormalizedName() {
+    Test.startTest();
+    Universe__c record = insertOne(' la fundación ');
+    Test.stopTest();
+
+    Universe__c stored = [
+      SELECT Name, Normalized_Name__c
+      FROM Universe__c
+      WHERE Id = :record.Id
+      LIMIT 1
+    ];
+    Assert.areEqual('La Fundación', stored.Name, 'Nombre en title case');
+    Assert.areEqual(
+      'fundacion, la',
+      stored.Normalized_Name__c,
+      'Nombre normalizado'
+    );
+  }
+
+  @IsTest
   static void insertWithoutNameFails() {
     Test.startTest();
     Database.SaveResult nullName = tryInsert(null);
@@ -50,11 +70,11 @@ private with sharing class UniverseTriggerTest {
 
   @IsTest
   static void caseAccentAndOuterSpaceVariantsAreDuplicates() {
-    insertOne('Universo Marvel');
+    insertOne('La Fundación');
 
     Test.startTest();
-    Database.SaveResult lower = tryInsert('universo marvel');
-    Database.SaveResult spaced = tryInsert(' UNIVERSO MÁRVEL ');
+    Database.SaveResult lower = tryInsert('la  fundacion');
+    Database.SaveResult spaced = tryInsert(' LA FUNDACIÓN ');
     Test.stopTest();
 
     assertError(lower, DUPLICATE_MESSAGE);
