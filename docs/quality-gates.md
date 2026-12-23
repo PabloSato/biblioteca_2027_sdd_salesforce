@@ -147,16 +147,22 @@ Lo usa `test-writer`. El verde no se comprueba aquí, sino en `run-deploy.sh`, p
 
 **Por qué existe.** Antes el verde y el deploy eran dos viajes a la org. Este script los junta: despliega de verdad y pasa los tests en el mismo comando. **Si falla algún test, Salesforce lo deshace todo y no guarda nada.**
 
-**Cómo funciona.** Lee el mismo `git status` que `run-red.sh` y elige los tests:
+**Qué despliega.** Solo los ficheros de `force-app` creados o cambiados en el disco (`git status --porcelain -z --untracked-files=all -- force-app`), cada uno con su `--source-dir`. Los LWC y Aura van como bundle entero (su carpeta). Los borrados se ignoran.
 
-| Qué ha cambiado en `force-app` | Tests que pasa                      |
-| ------------------------------ | ----------------------------------- |
-| `TestDataFactory.cls`          | Todos los locales (`RunLocalTests`) |
-| Alguna clase de test           | Solo esas (`RunSpecifiedTests`)     |
-| Apex, pero ningún test         | Todos los locales (`RunLocalTests`) |
-| Solo metadata o LWC            | Ninguno (`NoTestRun`)               |
-| Nada                           | No despliega y sale con 1           |
+**Por qué no todo `force-app`.** Con `RunSpecifiedTests`, Salesforce exige que los tests ejecutados cubran al menos el 75 % de **cada** clase y trigger del paquete. Con todo `force-app` en el paquete, los tests de una tarea no cubren las clases de las demás y el deploy falla aunque pasen todos sus tests (pasó en la tarea 01 de `feat/name-normalization`: 23/23 en verde y `Status: Failed` por 32 clases al 0 %).
 
+**Qué tests pasa:**
+
+| Qué ha cambiado en `force-app`               | Tests que pasa                                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `TestDataFactory.cls`                        | Todos los locales (`RunLocalTests`)                                                          |
+| Clases de test, o Apex con su `<Clase>Test`  | Las clases de test cambiadas y el `<Clase>Test` de cada clase cambiada (`RunSpecifiedTests`) |
+| Apex sin ningún test (ni cambiado ni propio) | Todos los locales (`RunLocalTests`)                                                          |
+| Solo metadata o LWC                          | Ninguno (`NoTestRun`)                                                                        |
+| Nada                                         | No despliega y sale con 1                                                                    |
+
+- **Antes de desplegar imprime** el nivel de tests y la lista de ficheros que sube.
+- **El test de una clase se busca por nombre** (`<Clase>Test.cls` en `force-app`). Si una clase cambiada solo la cubre un test con otro nombre y ese test no cambia, la cobertura no llegará: hay que tocar ese test en la tarea o desplegar con `RunLocalTests`.
 - **Pide mi aprobación** cada vez: está en `ask`.
 - **No comprueba la cobertura.** Eso lo hace la suite completa en el push.
 - **No borra nada de la org:** un fichero borrado en local sigue desplegado.
@@ -379,3 +385,11 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - `run-red.sh` se queda solo para el rojo.
 - Un commit que solo lleva `.md` se salta el guardián y Code Analyzer, y una rama que solo lleva `.md` se salta la suite. Se decide por los ficheros, no por la fase ni por el mensaje.
 - Se acepta que un fallo fuera de la tarea se vea en el push y no en su commit.
+
+## Decisiones (23 de diciembre de 2026, deploy solo de la tarea)
+
+- **Motivo:** el primer `run-deploy.sh` real (tarea 01 de `feat/name-normalization`) falló con 23/23 tests en verde. Desplegaba todo `force-app` con `RunSpecifiedTests`, y Salesforce exige entonces un 75 % de cobertura de cada clase del paquete con los tests ejecutados.
+- `run-deploy.sh` despliega solo los ficheros de `force-app` creados o cambiados (LWC y Aura como bundle entero), en lugar de todo `force-app`.
+- Además de las clases de test cambiadas, pasa el `<Clase>Test` de cada clase o trigger cambiado. `RunLocalTests` solo si cambió `TestDataFactory` o hay Apex sin ningún test que pasar.
+- `run-deploy.sh` pasa a ser ejecutable (`100755`).
+- La cobertura ≥ 90 % por clase sigue en el pre-push, con la suite completa.

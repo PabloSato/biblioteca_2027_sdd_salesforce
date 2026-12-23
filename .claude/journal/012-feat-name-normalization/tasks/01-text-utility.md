@@ -97,6 +97,9 @@ ejecutor no necesita abrir el spec.
   ninguna otra regla. Los signos pegados al principio y al final del tramo siguen el mismo
   criterio que en una palabra: «ee. uu.,» → «EE. UU.,». Los registros iniciales son solo
   los cinco dados (sin «EE. UU.»).
+- **Owner, 2026-12-23:** en el tramo de varias palabras, los signos del texto se quitan uno
+  a uno por delante y por detrás hasta que casa con la excepción tal como está escrita,
+  incluidos sus propios puntos: «ee. uu.,» casa con «EE. UU.» y la coma queda fuera.
 - Dentro de una palabra, la letra que sigue a un punto o a un apóstrofo va en mayúscula:
   «j.r.r. tolkien» → «J.R.R. Tolkien»; «e.t.» → «E.T.»; «o'brien» → «O'Brien»;
   «d'artagnan» → «D'Artagnan».

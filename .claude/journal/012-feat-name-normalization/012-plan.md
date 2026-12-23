@@ -10,7 +10,7 @@ Status: In progress
      required, owner-verified). "Waiting for feedback" is not complete: the box stays [ ]
      and status.md carries On review. -->
 
-- [ ] 01 — text-utility → tasks/01-text-utility.md
+- [x] 01 — text-utility → tasks/01-text-utility.md
   - Objetivo: utilidad Apex de texto (title case español, normalizado para guardar,
     normalizado del texto buscado) y Custom Metadata Type de excepciones con sus registros
     iniciales (FBI, CIA, TIA, MIT, VV.AA.).

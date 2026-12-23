@@ -3,17 +3,17 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-22
+Date: 2026-12-23
 Branch: feat/name-normalization
 Journal: .claude/journal/012-feat-name-normalization/
-Current task: .claude/journal/012-feat-name-normalization/tasks/01-text-utility.md
+Current task: .claude/journal/012-feat-name-normalization/tasks/02-app-wide-names.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Plan approved (7 tasks in `012-plan.md`), Phase 3 next: task 01 (text utility and
-`Spelling_Exception__mdt`).
+Tarea 01 cerrada (`TextNormalizer` y `Spelling_Exception__mdt` desplegados); siguiente:
+tarea 02 (nombres únicos en toda la app).
 
 ## Key decisions (durable)
 
@@ -26,7 +26,13 @@ Plan approved (7 tasks in `012-plan.md`), Phase 3 next: task 01 (text utility an
   spec slice.
 - Task 07: the text rules are documented once in `docs/behaviour/Spelling_Exception__mdt.md`
   and linked from the 14 object files.
+- `TextNormalizer` (`titleCase`, `normalize`, `normalizeSearch`) is deployed; tests set
+  custom exceptions via `TextNormalizer.spellings`.
+- `run-deploy.sh` deploys only the changed `force-app` files and runs the changed test
+  classes plus `<Class>Test` of each changed class. A changed class covered only by a
+  test with another name (e.g. a handler covered by `<Object>TriggerTest`) fails the 75 %
+  per-class coverage unless that test also changes: check it before the deploy.
 
 ## Next steps
 
-- Phase 3: execute task 01 (`/clear`, then `/start`).
+- Phase 3: execute task 02 (`/clear`, then `/start`).
