@@ -35,6 +35,139 @@ private class CopyTriggerTest {
     return [SELECT COUNT() FROM Edition__c WHERE Id IN :ids];
   }
 
+  private static Book__c newBook(String name) {
+    return new Book__c(
+      Name = name,
+      Reading_Status__c = 'Pending',
+      Skip_Author_Guard__c = true
+    );
+  }
+
+  private static Boolean isOwned(Id bookId) {
+    return [SELECT Is_Owned__c FROM Book__c WHERE Id = :bookId].Is_Owned__c;
+  }
+
+  @IsTest
+  static void createCopyAsLibraryManagerSetsBookOwned() {
+    insertLocations();
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Book B');
+    insert book;
+    Edition__c edition = newEdition('Edition E');
+    insert edition;
+    insert new Book_Edition__c(Book__c = book.Id, Edition__c = edition.Id);
+    update new Book__c(Id = book.Id, Is_Owned__c = false);
+
+    Profile profile = [
+      SELECT Id
+      FROM Profile
+      WHERE Name = 'Minimum Access - Salesforce'
+      LIMIT 1
+    ];
+    User manager = new User(
+      Alias = 'lmgr',
+      Email = 'lmgr@example.com',
+      EmailEncodingKey = 'UTF-8',
+      LastName = 'Manager',
+      LanguageLocaleKey = 'en_US',
+      LocaleSidKey = 'en_US',
+      ProfileId = profile.Id,
+      TimeZoneSidKey = 'Europe/Madrid',
+      Username = 'lmgr' + System.currentTimeMillis() + '@example.com'
+    );
+    insert manager;
+    PermissionSet permissionSet = [
+      SELECT Id
+      FROM PermissionSet
+      WHERE Name = 'LibraryManager'
+      LIMIT 1
+    ];
+    insert new PermissionSetAssignment(
+      AssigneeId = manager.Id,
+      PermissionSetId = permissionSet.Id
+    );
+
+    Test.startTest();
+    System.runAs(manager) {
+      insert newCopy(edition.Id, shelf1.Id);
+    }
+    Test.stopTest();
+
+    Assert.isTrue(
+      isOwned(book.Id),
+      'The book must be owned after a LibraryManager creates a copy.'
+    );
+  }
+
+  @IsTest
+  static void moveCopyRecalculatesBooksOfBothEditions() {
+    insertLocations();
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Book A');
+    Book__c bookB = newBook('Book B');
+    insert new List<Book__c>{ bookA, bookB };
+    Edition__c edition1 = newEdition('Edition E1');
+    Edition__c edition2 = newEdition('Edition E2');
+    insert new List<Edition__c>{ edition1, edition2 };
+    insert new List<Book_Edition__c>{
+      new Book_Edition__c(Book__c = bookA.Id, Edition__c = edition1.Id),
+      new Book_Edition__c(Book__c = bookB.Id, Edition__c = edition2.Id)
+    };
+    Copy__c copy = newCopy(edition1.Id, shelf1.Id);
+    insert copy;
+    update new List<Book__c>{
+      new Book__c(Id = bookA.Id, Is_Owned__c = true),
+      new Book__c(Id = bookB.Id, Is_Owned__c = false)
+    };
+
+    Test.startTest();
+    update new Copy__c(Id = copy.Id, Edition__c = edition2.Id);
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition1.Id],
+      'The source edition must be deleted.'
+    );
+    Assert.isFalse(isOwned(bookA.Id), 'A lost its only copy: false.');
+    Assert.isTrue(isOwned(bookB.Id), 'B received the copy: true.');
+  }
+
+  @IsTest
+  static void deleteCopyOfAnthologyRecalculatesEachBook() {
+    insertLocations();
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Book A');
+    Book__c bookB = newBook('Book B');
+    insert new List<Book__c>{ bookA, bookB };
+    Edition__c edition = newEdition('Edition E');
+    Edition__c edition2 = newEdition('Edition E2');
+    insert new List<Edition__c>{ edition, edition2 };
+    insert new List<Book_Edition__c>{
+      new Book_Edition__c(Book__c = bookA.Id, Edition__c = edition.Id),
+      new Book_Edition__c(Book__c = bookB.Id, Edition__c = edition.Id),
+      new Book_Edition__c(Book__c = bookB.Id, Edition__c = edition2.Id)
+    };
+    Copy__c copy = newCopy(edition.Id, shelf1.Id);
+    insert new List<Copy__c>{ copy, newCopy(edition2.Id, shelf1.Id) };
+    update new List<Book__c>{
+      new Book__c(Id = bookA.Id, Is_Owned__c = true),
+      new Book__c(Id = bookB.Id, Is_Owned__c = true)
+    };
+
+    Test.startTest();
+    delete copy;
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'The edition must be deleted with its last copy.'
+    );
+    Assert.isFalse(isOwned(bookA.Id), 'A has no copies left: false.');
+    Assert.isTrue(isOwned(bookB.Id), 'B keeps the copy of E2: true.');
+  }
+
   @IsTest
   static void deleteLastCopyDeletesEdition() {
     insertLocations();
@@ -199,12 +332,47 @@ private class CopyTriggerTest {
     insert sources;
     insert target;
 
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> sourceBooks = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      sourceBooks.add(newBook('Source Book ' + i));
+    }
+    Book__c targetBook = newBook('Target Book');
+    insert sourceBooks;
+    insert targetBook;
+    List<Book_Edition__c> links = new List<Book_Edition__c>();
+    for (Integer i = 0; i < 200; i++) {
+      links.add(
+        new Book_Edition__c(
+          Book__c = sourceBooks[i].Id,
+          Edition__c = sources[i].Id
+        )
+      );
+    }
+    links.add(
+      new Book_Edition__c(Book__c = targetBook.Id, Edition__c = target.Id)
+    );
+    insert links;
+
     List<Copy__c> copies = new List<Copy__c>();
     for (Edition__c source : sources) {
       copies.add(newCopy(source.Id, shelf1.Id));
     }
     insert copies;
     insert newCopy(target.Id, shelf1.Id);
+
+    Set<Id> sourceBookIds = new Map<Id, Book__c>(sourceBooks).keySet();
+    Set<Id> allBookIds = sourceBookIds.clone();
+    allBookIds.add(targetBook.Id);
+    Assert.areEqual(
+      201,
+      [
+        SELECT COUNT()
+        FROM Book__c
+        WHERE Id IN :allBookIds AND Is_Owned__c = TRUE
+      ],
+      'The 201 books must be owned after creating the 201 copies.'
+    );
 
     List<Copy__c> moves = new List<Copy__c>();
     for (Copy__c copy : copies) {
@@ -250,6 +418,16 @@ private class CopyTriggerTest {
       [SELECT COUNT() FROM Collection__c WHERE Id = :targetCollection.Id],
       'The target collection must stay.'
     );
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM Book__c
+        WHERE Id IN :sourceBookIds AND Is_Owned__c = TRUE
+      ],
+      'The 200 source books must not be owned.'
+    );
+    Assert.isTrue(isOwned(targetBook.Id), 'The target book must be owned.');
   }
 
   @IsTest

@@ -22,3 +22,20 @@ prueba de 200 por trigger (`.claude/rules/testing.md`).
 Alternatives rejected: un test nuevo de borrado de 200 copias (mismo camino que el
 movimiento); una entrada `fieldPermissions` en `LibraryReader` (sería la única).
 Files touched: `.claude/journal/014-feat-book-owned-flag/`
+
+### 2026-12-25 — Tarea 01 cerrada (copy-ownership)
+
+Decision: `Is_Owned__c` se crea sin `<description>`, tal como pedía la tarea («nada más»),
+aunque la skill `custom-object-metadata` pide una descripción en español. En `CopyTrigger`
+el recálculo corre antes de `deleteEditionsLeftWithoutCopies`, para que los Libro-Edición de
+la edición que se borra sola existan todavía al buscar sus libros. `BookOwnership.recalculate`
+consulta en `WITH USER_MODE` y solo el `Database.update` va en `AccessLevel.SYSTEM_MODE`, sin
+`try/catch` (todo o nada).
+Why: el campo es de solo lectura para `LibraryManager`, pero sus operaciones tienen que
+poder cambiarlo; C1 lo comprueba con un usuario con solo ese permission set.
+Alternatives rejected: añadir la descripción sin que la tarea la pida; recalcular después de
+borrar la edición (se perderían los vínculos y con ellos los libros a recalcular).
+Files touched: `BookOwnership.cls`, `CopyHandler.cls`, `CopyTrigger.trigger`, los dos tests
+de la tarea, `Is_Owned__c.field-meta.xml`, `LibraryManager.permissionset-meta.xml`,
+`Book_Record_Page.flexipage-meta.xml`, `Book__c-Book Layout.layout-meta.xml`,
+`All.listView-meta.xml`.

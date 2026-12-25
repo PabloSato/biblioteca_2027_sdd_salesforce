@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/book-owned-flag
 Journal: .claude/journal/014-feat-book-owned-flag/
-Current task: .claude/journal/014-feat-book-owned-flag/tasks/01-copy-ownership.md
+Current task: .claude/journal/014-feat-book-owned-flag/tasks/02-book-edition-ownership.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Plan approved; task 01 (copy-ownership) next.
+Task 01 (copy-ownership) done and committed; task 02 (book-edition-ownership) next.
 
 ## Key decisions (durable)
 
@@ -25,5 +25,4 @@ Plan approved; task 01 (copy-ownership) next.
 
 ## Next steps
 
-- Task 01: field, UI metadata, `BookOwnership`, copy recalculation.
 - Task 02: Libro-Edición recalculation. Task 03: initial script. Task 04: documentation.
