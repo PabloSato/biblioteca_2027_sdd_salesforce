@@ -4,6 +4,13 @@ public with sharing class BookAuthorHandler {
   private static final String LAST_DEFAULT_AUTHOR_MESSAGE = 'Un libro siempre tiene al menos un autor: no se puede quitar VV.AA. si es su único autor.';
   private static final String NO_DEFAULT_AUTHOR_ON_DELETE_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de quitar el último autor de un libro.';
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
+  private static final String DUPLICATE_TITLE_MESSAGE = '{0} ya tiene otro libro con este título: «{1}».';
+
+  /**
+   * Links rejected by blockDuplicateBookTitles, keyed by Book__c Id + '|' + Author__c Id
+   * (18-character Ids), with the rejection message. Only BookService reads it.
+   */
+  public static Map<String, String> duplicateTitleRejections = new Map<String, String>();
 
   // Parallel to the books that reach after insert; recomputed on every before insert run.
   private static List<Boolean> survivorsFlagged;
@@ -312,6 +319,157 @@ public with sharing class BookAuthorHandler {
         record.Author__c.addError(DUPLICATE_MESSAGE);
       }
     }
+  }
+
+  /**
+   * @description Rejects a Libro-Autor whose author (other than VV.AA.) is already linked
+   * to another book with the same normalized title, in the database or earlier in the
+   * same batch (the first wins). Records that already carry an error are skipped. Each
+   * rejection is also stored in duplicateTitleRejections. Call it after
+   * enforceOneLinkPerAuthorAndBook.
+   * @param newRecords Trigger.new (before insert / before update).
+   * @param oldMap Trigger.oldMap (null on insert).
+   */
+  public static void blockDuplicateBookTitles(
+    List<Book_Author__c> newRecords,
+    Map<Id, Book_Author__c> oldMap
+  ) {
+    List<Book_Author__c> checked = new List<Book_Author__c>();
+    for (Book_Author__c record : newRecords) {
+      if (
+        record.hasErrors() ||
+        record.Book__c == null ||
+        record.Author__c == null
+      ) {
+        continue;
+      }
+      if (
+        oldMap != null &&
+        oldMap.containsKey(record.Id) &&
+        record.Author__c == oldMap.get(record.Id).Author__c
+      ) {
+        continue;
+      }
+      checked.add(record);
+    }
+    if (checked.isEmpty()) {
+      return;
+    }
+
+    Id defaultAuthorId = findDefaultAuthorId();
+    Set<Id> bookIds = new Set<Id>();
+    Set<Id> authorIds = new Set<Id>();
+    Set<Id> checkedIds = new Set<Id>();
+    List<Book_Author__c> candidates = new List<Book_Author__c>();
+    for (Book_Author__c record : checked) {
+      if (record.Author__c == defaultAuthorId) {
+        continue;
+      }
+      candidates.add(record);
+      bookIds.add(record.Book__c);
+      authorIds.add(record.Author__c);
+      if (record.Id != null) {
+        checkedIds.add(record.Id);
+      }
+    }
+    if (candidates.isEmpty()) {
+      return;
+    }
+
+    Map<Id, Book__c> books = new Map<Id, Book__c>(
+      [
+        SELECT Id, Name, Normalized_Name__c
+        FROM Book__c
+        WHERE Id IN :bookIds
+        WITH USER_MODE
+        LIMIT 50000
+      ]
+    );
+    Map<Id, Author__c> authors = new Map<Id, Author__c>(
+      [
+        SELECT Id, Name
+        FROM Author__c
+        WHERE Id IN :authorIds
+        WITH USER_MODE
+        LIMIT 50000
+      ]
+    );
+    Set<String> normalizedNames = new Set<String>();
+    for (Book__c book : books.values()) {
+      if (String.isNotBlank(book.Normalized_Name__c)) {
+        normalizedNames.add(book.Normalized_Name__c);
+      }
+    }
+    if (normalizedNames.isEmpty()) {
+      return;
+    }
+
+    Map<String, List<Book_Author__c>> savedByKey = new Map<String, List<Book_Author__c>>();
+    for (Book_Author__c row : [
+      SELECT Author__c, Book__c, Book__r.Name, Book__r.Normalized_Name__c
+      FROM Book_Author__c
+      WHERE
+        Author__c IN :authorIds
+        AND Book__r.Normalized_Name__c IN :normalizedNames
+        AND Id NOT IN :checkedIds
+      WITH USER_MODE
+      LIMIT 50000
+    ]) {
+      String key = titleKey(row.Author__c, row.Book__r.Normalized_Name__c);
+      if (!savedByKey.containsKey(key)) {
+        savedByKey.put(key, new List<Book_Author__c>());
+      }
+      savedByKey.get(key).add(row);
+    }
+
+    Map<String, Book__c> firstInBatch = new Map<String, Book__c>();
+    for (Book_Author__c record : candidates) {
+      Book__c book = books.get(record.Book__c);
+      if (book == null || String.isBlank(book.Normalized_Name__c)) {
+        continue;
+      }
+      String key = titleKey(record.Author__c, book.Normalized_Name__c);
+      String clashTitle = null;
+      if (savedByKey.containsKey(key)) {
+        for (Book_Author__c row : savedByKey.get(key)) {
+          if (row.Book__c == record.Book__c) {
+            continue;
+          }
+          if (
+            clashTitle == null ||
+            row.Book__r.Name.compareTo(clashTitle) < 0
+          ) {
+            clashTitle = row.Book__r.Name;
+          }
+        }
+      }
+      if (
+        clashTitle == null &&
+        firstInBatch.containsKey(key) &&
+        firstInBatch.get(key).Id != book.Id
+      ) {
+        clashTitle = firstInBatch.get(key).Name;
+      }
+      if (clashTitle == null) {
+        if (!firstInBatch.containsKey(key)) {
+          firstInBatch.put(key, book);
+        }
+        continue;
+      }
+      String message = String.format(
+        DUPLICATE_TITLE_MESSAGE,
+        new List<String>{ authors.get(record.Author__c).Name, clashTitle }
+      );
+      record.addError(message);
+      duplicateTitleRejections.put(
+        String.valueOf(record.Book__c) + '|' + String.valueOf(record.Author__c),
+        message
+      );
+    }
+  }
+
+  private static String titleKey(Id authorId, String normalizedTitle) {
+    return String.valueOf(authorId) + '|' + normalizedTitle;
   }
 
   private static String pairKey(Book_Author__c record) {

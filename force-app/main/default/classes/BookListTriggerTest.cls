@@ -65,6 +65,26 @@ private class BookListTriggerTest {
   }
 
   @IsTest
+  static void insertStoresTitleCaseNameAndNormalizedName() {
+    Test.startTest();
+    Book_List__c record = insertOne(' la fundación ');
+    Test.stopTest();
+
+    Book_List__c stored = [
+      SELECT Name, Normalized_Name__c
+      FROM Book_List__c
+      WHERE Id = :record.Id
+      LIMIT 1
+    ];
+    Assert.areEqual('La Fundación', stored.Name, 'Nombre en title case');
+    Assert.areEqual(
+      'fundacion, la',
+      stored.Normalized_Name__c,
+      'Nombre normalizado'
+    );
+  }
+
+  @IsTest
   static void blankNameIsRejected() {
     Test.startTest();
     List<Database.SaveResult> results = Database.insert(
@@ -90,10 +110,10 @@ private class BookListTriggerTest {
 
   @IsTest
   static void duplicateNameIsRejected() {
-    insertOne('Orden de lectura');
+    insertOne('La Fundación');
 
     Test.startTest();
-    Database.SaveResult result = tryInsert('Orden de lectura');
+    Database.SaveResult result = tryInsert('la  fundacion');
     Test.stopTest();
 
     assertDuplicateError(result);

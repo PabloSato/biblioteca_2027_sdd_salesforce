@@ -20,3 +20,7 @@ Durable lessons on running `sf` commands and the gates, moved from `status.md` (
   `sf project deploy cancel --job-id <id> --target-org biblioteca` (owner approves).
   Do not relaunch before cancelling: the new one queues behind it (branch 011). A real
   deploy runs no tests; only `run-red.sh` (dry-run) does.
+- `run-red.sh` can exit 1 with `Status: Failed` while all its tests pass: the dry-run lists
+  org coverage warnings below 75 % for classes whose tests did not run. Read the
+  `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice in a
+  row: the runs queue behind each other in the org (branch 011).

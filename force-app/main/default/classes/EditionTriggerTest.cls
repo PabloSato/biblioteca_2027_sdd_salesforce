@@ -70,10 +70,83 @@ private class EditionTriggerTest {
   @IsTest
   static void blankNameIsRejected() {
     Test.startTest();
-    Database.SaveResult result = tryInsert(buildEdition('   ', null));
+    Database.SaveResult result = tryInsert(buildEdition(' \t ', null));
     Test.stopTest();
 
     assertValidationError(result, 'Name', NAME_REQUIRED_MESSAGE);
+  }
+
+  private static Edition__c reloadName(Id recordId) {
+    return [
+      SELECT Id, Name, Normalized_Name__c
+      FROM Edition__c
+      WHERE Id = :recordId
+      LIMIT 1
+    ];
+  }
+
+  @IsTest
+  static void insertStoresTitleCaseAndNormalizedName() {
+    Test.startTest();
+    Database.SaveResult result = tryInsert(
+      buildEdition('edición de BOLSILLO', null)
+    );
+    Test.stopTest();
+
+    assertSuccess(result);
+    Edition__c stored = reloadName(result.getId());
+    Assert.areEqual(
+      'Edición de Bolsillo',
+      stored.Name,
+      'El nombre debe quedar en title case'
+    );
+    Assert.areEqual(
+      'edicion de bolsillo',
+      stored.Normalized_Name__c,
+      'El nombre normalizado debe calcularse'
+    );
+  }
+
+  @IsTest
+  static void updateWithoutChangingNameRecalculatesNormalizedName() {
+    Edition__c edition = buildEdition('edición de BOLSILLO', null);
+    insert edition;
+
+    Test.startTest();
+    update new Edition__c(Id = edition.Id, Normalized_Name__c = 'basura');
+    Test.stopTest();
+
+    Assert.areEqual(
+      'edicion de bolsillo',
+      reloadName(edition.Id).Normalized_Name__c,
+      'El valor manual debe sobrescribirse'
+    );
+  }
+
+  @IsTest
+  static void editionNamesAreNotUnique() {
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Edition__c>{
+        buildEdition('La Edición', null),
+        buildEdition('la edicion', null)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    Assert.areEqual(
+      'edicion, la',
+      reloadName(results[0].getId()).Normalized_Name__c,
+      'Normalizado de la primera'
+    );
+    Assert.areEqual(
+      'edicion, la',
+      reloadName(results[1].getId()).Normalized_Name__c,
+      'Normalizado de la segunda'
+    );
   }
 
   @IsTest

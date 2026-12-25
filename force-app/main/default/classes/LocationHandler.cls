@@ -1,16 +1,20 @@
 /**
- * Shared logic for the location hierarchy children (Room, Bookcase, Shelf): required and
- * trimmed Name, system-maintained Unique_Key__c, Name unique inside its parent, and the
- * delete block for containers that still have children.
+ * Shared logic for the children whose name is unique inside their parent (Room, Bookcase,
+ * Shelf, Book_List_Phase, Book_List_Lane, Book_List_Thread): required Name stored in title
+ * case, system-maintained Normalized_Name__c and Unique_Key__c (parent Id + '|' +
+ * normalized name), Name unique inside its parent by that normalized value, and the delete
+ * block for containers that still have children.
  */
 public inherited sharing class LocationHandler {
   private static final String REQUIRED_MESSAGE = 'El nombre es obligatorio.';
   private static final String NAME_FIELD = 'Name';
   private static final String KEY_FIELD = 'Unique_Key__c';
+  private static final String NORMALIZED_FIELD = 'Normalized_Name__c';
 
   /**
-   * @description Trims Name, rejects blank names, recomputes Unique_Key__c (parent Id + '|'
-   * + lowercased name) and rejects names already used by a sibling under the same parent,
+   * @description Stores Name in title case, rejects blank names, recomputes
+   * Normalized_Name__c and Unique_Key__c (parent Id + '|' + normalized name) on every
+   * insert and update, and rejects names already used by a sibling under the same parent,
    * in the batch (first one wins) or in the database.
    * @param newRecords Trigger.new of a before insert/update trigger.
    * @param oldMap Trigger.oldMap (null on insert).
@@ -89,20 +93,20 @@ public inherited sharing class LocationHandler {
   ) {
     List<SObject> toCheck = new List<SObject>();
     for (SObject record : newRecords) {
-      String name = (String) record.get(NAME_FIELD);
-      if (name != null) {
-        name = name.trim();
-        record.put(NAME_FIELD, name);
-      }
-      if (String.isBlank(name)) {
+      String name = TextNormalizer.titleCase((String) record.get(NAME_FIELD));
+      record.put(NAME_FIELD, name);
+      if (name == null) {
+        record.put(NORMALIZED_FIELD, null);
         record.addError(NAME_FIELD, REQUIRED_MESSAGE);
         continue;
       }
+      String normalized = TextNormalizer.normalize(name);
+      record.put(NORMALIZED_FIELD, normalized);
       Id parentId = (Id) record.get(parentField);
       if (parentId == null) {
         continue;
       }
-      String key = String.valueOf(parentId) + '|' + name.toLowerCase();
+      String key = String.valueOf(parentId) + '|' + normalized;
       record.put(KEY_FIELD, key);
       if (
         oldMap == null ||

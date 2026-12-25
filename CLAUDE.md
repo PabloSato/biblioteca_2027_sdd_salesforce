@@ -53,10 +53,12 @@ I approve commands one by one, so each one has to be exactly what I read.
 
 ## Commands
 
-- Deploy: `sf project deploy start --source-dir force-app --target-org biblioteca`
-- Retrieve: `sf project retrieve start --metadata <Type:Name> --target-org biblioteca`
+Every trip to the org waits in Salesforce's queue, so make as few as possible.
+
 - Lint gate: `scripts/gates/run-lint.sh`
-- Task tests: `scripts/gates/run-red.sh`
-- The full suite (`scripts/gates/run-tests.sh`) runs in the pre-commit; don't run it yourself.
+- Red of the task's tests, used by `test-writer`: `scripts/gates/run-red.sh`
+- Deploy a task, with its tests in the same trip: `scripts/gates/run-deploy.sh`
+- Retrieve: `sf project retrieve start --metadata <Type:Name> --target-org biblioteca`
+- The full suite (`scripts/gates/run-tests.sh`) runs in the pre-push, when I push the finished branch; don't run it yourself.
 
 The rest of the commands are in `docs/command-sheet.md`.

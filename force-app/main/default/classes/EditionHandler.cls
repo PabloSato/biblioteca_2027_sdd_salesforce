@@ -1,5 +1,6 @@
 /**
- * Edition__c trigger logic: required, trimmed Name and unique ISBN with its own message.
+ * Edition__c trigger logic: required Name stored in title case with its normalized form,
+ * and unique ISBN with its own message.
  * Called from EditionTrigger (before insert, before update).
  */
 public with sharing class EditionHandler {
@@ -42,16 +43,17 @@ public with sharing class EditionHandler {
   }
 
   /**
-   * @description Trims Name; a blank Name gets «El nombre es obligatorio.».
+   * @description Stores Name in title case and Normalized_Name__c (always recalculated
+   * by the system, overwriting any value written by hand). A blank Name gets
+   * «El nombre es obligatorio.».
    * @param newRecords Trigger.new of a before insert/update trigger.
    */
   public static void trimAndRequireName(List<Edition__c> newRecords) {
     for (Edition__c edition : newRecords) {
-      String trimmed = edition.Name == null ? '' : edition.Name.trim();
-      if (String.isBlank(trimmed)) {
+      edition.Name = TextNormalizer.titleCase(edition.Name);
+      edition.Normalized_Name__c = TextNormalizer.normalize(edition.Name);
+      if (edition.Name == null) {
         edition.Name.addError(NAME_REQUIRED_MESSAGE);
-      } else {
-        edition.Name = trimmed;
       }
     }
   }

@@ -30,8 +30,7 @@ Next: <NN | none>
 
 - [ ] <checkable behaviour: given / when / then, one per acceptance criterion>
 - [ ] `scripts/gates/run-lint.sh` green.
-- [ ] `scripts/gates/run-tests.sh` green (Apex tests in the org, ≥ 90 % per class; Jest if LWC).
-- [ ] Deployed to `biblioteca` with no errors.
+- [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing. Remove this line if the task changes nothing under `force-app/`.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
 **Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**

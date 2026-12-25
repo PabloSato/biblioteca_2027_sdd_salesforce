@@ -622,6 +622,69 @@ private class BookServiceTest {
   }
 
   @IsTest
+  static void duplicateTitleForAnAuthorRollsBackWholeCreation() {
+    insertLocations();
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = insertAuthor('Ana Pérez');
+    Author__c luis = insertAuthor('Luis Gil');
+    Book__c existing = insertExistingBook('La Isla');
+    insert new Book_Author__c(
+      Book__c = existing.Id,
+      Author__c = ana.Id,
+      Role__c = 'Author'
+    );
+    String message = 'Ana Pérez ya tiene otro libro con este título: «La Isla».';
+
+    Test.startTest();
+    BookService.BookResult result = BookService.createBook(
+      new Book__c(Name = 'la isla'),
+      new List<Book_Author__c>{
+        new Book_Author__c(Author__c = ana.Id, Role__c = 'Author'),
+        new Book_Author__c(Author__c = luis.Id, Role__c = 'Author')
+      },
+      newEdition('Edición'),
+      shelf.Id
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.bookId, 'No book expected.');
+    Assert.areEqual(
+      new List<String>{ message },
+      result.errors,
+      'The duplicate message, once.'
+    );
+    Assert.areEqual(1, result.authorFailures.size(), 'One failure expected.');
+    Assert.areEqual(
+      ana.Id,
+      result.authorFailures[0].authorId,
+      'The failed author is Ana.'
+    );
+    Assert.areEqual('Author', result.authorFailures[0].role, 'Its role.');
+    Assert.areEqual(
+      message,
+      result.authorFailures[0].message,
+      'The same message.'
+    );
+    Assert.isNull(result.edition, 'No edition block expected.');
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book__c],
+      'Only the existing book remains.'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Author__c WHERE Book__c != :existing.Id],
+      'No link of the new book remains (neither Luis nor VV.AA.).'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Author__c WHERE Author__c = :luis.Id],
+      'Luis is not linked.'
+    );
+    assertNoEditionBlock('Duplicate title');
+  }
+
+  @IsTest
   static void nullArgumentsDoNotThrow() {
     BookService.BookResult bookResult;
     BookService.EditionResult editionResult;

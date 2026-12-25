@@ -1,50 +1,20 @@
 /**
- * Enforces a required, unique record Name per object, ignoring case, accents (except ñ)
- * and leading/trailing spaces. Called from before-insert and before-update triggers.
+ * Enforces a required, unique record Name per object. Name is stored in title case and
+ * its normalized form (lowercase, accents folded except ñ, inner space runs as one and
+ * the leading article moved to the end) is stored in Normalized_Name__c; uniqueness is
+ * compared on that normalized form. Called from before-insert and before-update triggers.
  */
 public inherited sharing class RecordNameUniqueness {
   private static final String REQUIRED_MESSAGE = 'El nombre es obligatorio.';
 
   private static final String NAME_FIELD = 'Name';
 
-  private static final Map<String, String> FOLDING = new Map<String, String>{
-    'á' => 'a',
-    'à' => 'a',
-    'â' => 'a',
-    'ä' => 'a',
-    'ã' => 'a',
-    'å' => 'a',
-    'é' => 'e',
-    'è' => 'e',
-    'ê' => 'e',
-    'ë' => 'e',
-    'í' => 'i',
-    'ì' => 'i',
-    'î' => 'i',
-    'ï' => 'i',
-    'ó' => 'o',
-    'ò' => 'o',
-    'ô' => 'o',
-    'ö' => 'o',
-    'õ' => 'o',
-    'ú' => 'u',
-    'ù' => 'u',
-    'û' => 'u',
-    'ü' => 'u',
-    'ý' => 'y',
-    'ÿ' => 'y',
-    'ç' => 'c'
-  };
-
-  private static final Set<String> LIKE_ESCAPED = new Set<String>{
-    '%',
-    '_',
-    '\\'
-  };
+  private static final String NORMALIZED_FIELD = 'Normalized_Name__c';
 
   /**
-   * @description Trims Name, rejects blank names and rejects names already used by
-   * another record of the same object (in the batch or in the database).
+   * @description Stores Name in title case and its normalized form on every insert and
+   * update, rejects blank names and rejects names whose normalized form is already used
+   * by another record of the same object (in the load or in the database).
    * @param newRecords Trigger.new of a before insert/update trigger.
    * @param oldMap Trigger.oldMap (null on insert).
    * @param duplicateMessage Message shown on Name when the name is duplicated.
@@ -57,36 +27,37 @@ public inherited sharing class RecordNameUniqueness {
     if (newRecords == null || newRecords.isEmpty()) {
       return;
     }
-    List<SObject> toCheck = trimAndSelect(newRecords, oldMap);
-    Map<String, SObject> recordsByKey = rejectBatchDuplicates(
+    List<SObject> toCheck = normalizeAndSelect(newRecords, oldMap);
+    Map<String, SObject> recordsByNormalized = rejectLoadDuplicates(
       toCheck,
       duplicateMessage
     );
     rejectDatabaseDuplicates(
       newRecords.getSObjectType(),
-      recordsByKey,
+      recordsByNormalized,
       duplicateMessage
     );
   }
 
-  private static List<SObject> trimAndSelect(
+  private static List<SObject> normalizeAndSelect(
     List<SObject> newRecords,
     Map<Id, SObject> oldMap
   ) {
     List<SObject> toCheck = new List<SObject>();
     for (SObject record : newRecords) {
-      String name = (String) record.get(NAME_FIELD);
-      if (name != null) {
-        name = name.trim();
-        record.put(NAME_FIELD, name);
-      }
-      if (String.isBlank(name)) {
+      String name = TextNormalizer.titleCase((String) record.get(NAME_FIELD));
+      String normalized = TextNormalizer.normalize(name);
+      record.put(NAME_FIELD, name);
+      record.put(NORMALIZED_FIELD, normalized);
+      if (name == null) {
         record.addError(NAME_FIELD, REQUIRED_MESSAGE);
         continue;
       }
       if (
         oldMap == null ||
-        !name.equals((String) oldMap.get(record.Id)?.get(NAME_FIELD))
+        !normalized.equals(
+          (String) oldMap.get(record.Id)?.get(NORMALIZED_FIELD)
+        )
       ) {
         toCheck.add(record);
       }
@@ -94,44 +65,42 @@ public inherited sharing class RecordNameUniqueness {
     return toCheck;
   }
 
-  private static Map<String, SObject> rejectBatchDuplicates(
+  private static Map<String, SObject> rejectLoadDuplicates(
     List<SObject> toCheck,
     String duplicateMessage
   ) {
-    Map<String, SObject> recordsByKey = new Map<String, SObject>();
+    Map<String, SObject> recordsByNormalized = new Map<String, SObject>();
     for (SObject record : toCheck) {
-      String key = key((String) record.get(NAME_FIELD));
-      if (recordsByKey.containsKey(key)) {
+      String normalized = (String) record.get(NORMALIZED_FIELD);
+      if (recordsByNormalized.containsKey(normalized)) {
         record.addError(NAME_FIELD, duplicateMessage);
       } else {
-        recordsByKey.put(key, record);
+        recordsByNormalized.put(normalized, record);
       }
     }
-    return recordsByKey;
+    return recordsByNormalized;
   }
 
   private static void rejectDatabaseDuplicates(
     Schema.SObjectType objectType,
-    Map<String, SObject> recordsByKey,
+    Map<String, SObject> recordsByNormalized,
     String duplicateMessage
   ) {
-    if (recordsByKey.isEmpty()) {
+    if (recordsByNormalized.isEmpty()) {
       return;
     }
-    List<String> patterns = new List<String>();
     Set<Id> checkedIds = new Set<Id>();
-    for (SObject record : recordsByKey.values()) {
-      patterns.add(likePattern((String) record.get(NAME_FIELD)));
+    for (SObject record : recordsByNormalized.values()) {
       if (record.Id != null) {
         checkedIds.add(record.Id);
       }
     }
     String query =
-      'SELECT Id, Name FROM ' +
+      'SELECT Id, Normalized_Name__c FROM ' +
       String.escapeSingleQuotes(objectType.getDescribe().getName()) +
-      ' WHERE Name LIKE :patterns AND Id NOT IN :checkedIds';
+      ' WHERE Normalized_Name__c IN :normalizedNames AND Id NOT IN :checkedIds';
     Map<String, Object> binds = new Map<String, Object>{
-      'patterns' => patterns,
+      'normalizedNames' => new List<String>(recordsByNormalized.keySet()),
       'checkedIds' => checkedIds
     };
     for (
@@ -141,38 +110,12 @@ public inherited sharing class RecordNameUniqueness {
         AccessLevel.USER_MODE
       )
     ) {
-      SObject match = recordsByKey.get(key((String) candidate.get(NAME_FIELD)));
+      SObject match = recordsByNormalized.get(
+        (String) candidate.get(NORMALIZED_FIELD)
+      );
       if (match != null) {
         match.addError(NAME_FIELD, duplicateMessage);
       }
     }
-  }
-
-  private static String key(String name) {
-    String lower = name.trim().toLowerCase();
-    String result = '';
-    for (Integer i = 0; i < lower.length(); i++) {
-      String character = lower.substring(i, i + 1);
-      result += FOLDING.containsKey(character)
-        ? FOLDING.get(character)
-        : character;
-    }
-    return result;
-  }
-
-  private static String likePattern(String name) {
-    String result = '';
-    for (Integer i = 0; i < name.length(); i++) {
-      String character = name.substring(i, i + 1);
-      String folded = key(character);
-      if (folded.length() == 1 && 'aeiouyc'.contains(folded)) {
-        result += '_';
-      } else if (LIKE_ESCAPED.contains(character)) {
-        result += '\\' + character;
-      } else {
-        result += character;
-      }
-    }
-    return result;
   }
 }

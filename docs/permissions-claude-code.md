@@ -61,18 +61,18 @@ Scripts de `package.json` que **no** están en allow, y preguntan:
 
 Cambian la org, sus datos, la historia de git o lo que hace un script permitido. Que estén en ask y no solo fuera de allow hace que pregunten también en modo `auto` o `acceptEdits`.
 
-| Regla                             | Para qué                                      | Por qué en ask                                                                                                                                        |
-| --------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Bash(sf project deploy start *)` | Desplegar metadata a la org                   | Cambia la org. Decisión del usuario: cada deploy se aprueba a mano. En 0.8, `implementar` preguntará en cada tarea.                                   |
-| `Bash(git add *)`                 | Preparar ficheros para el commit              | Decisión del usuario: git lo controla él.                                                                                                             |
-| `Bash(git commit *)`              | Commit                                        | En el flujo de 0.8 el commit va tras el Gate B, con la aprobación del usuario.                                                                        |
-| `Bash(sf apex run --file *)`      | Apex anónimo desde un fichero                 | Ejecuta código arbitrario en la org: puede crear, cambiar o borrar cualquier cosa. (`sf apex run test` no encaja aquí.)                               |
-| `Bash(sf data create *)`          | Crear un registro                             | Escribe datos en la org.                                                                                                                              |
-| `Bash(sf data update *)`          | Cambiar un registro                           | Escribe datos en la org.                                                                                                                              |
-| `Bash(sf data upsert *)`          | Crear o cambiar registros en bloque           | Escribe datos en la org.                                                                                                                              |
-| `Bash(sf data delete *)`          | Borrar registros                              | Borra datos en la org.                                                                                                                                |
-| `Bash(sf data import *)`          | Importar datos (p. ej. `import tree` en 1.13) | Escribe datos en la org, y cuenta contra los 5 MB.                                                                                                    |
-| `Edit(/package.json)`             | Editar `package.json`                         | Cambiar un script permitido (p. ej. el contenido de `lint`) sería ejecutar cualquier cosa con `npm run lint`. La `/` inicial es la raíz del proyecto. |
+| Regla                             | Para qué                                      | Por qué en ask                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bash(sf project deploy start *)` | Desplegar metadata a la org                   | Cambia la org. Decisión del usuario: cada deploy se aprueba a mano. Desde el 23 de diciembre de 2026, el deploy de cada tarea va por `run-deploy.sh`, también en ask (ver Gates de calidad). |
+| `Bash(git add *)`                 | Preparar ficheros para el commit              | Decisión del usuario: git lo controla él.                                                                                                                                                    |
+| `Bash(git commit *)`              | Commit                                        | En el flujo de 0.8 el commit va tras el Gate B, con la aprobación del usuario.                                                                                                               |
+| `Bash(sf apex run --file *)`      | Apex anónimo desde un fichero                 | Ejecuta código arbitrario en la org: puede crear, cambiar o borrar cualquier cosa. (`sf apex run test` no encaja aquí.)                                                                      |
+| `Bash(sf data create *)`          | Crear un registro                             | Escribe datos en la org.                                                                                                                                                                     |
+| `Bash(sf data update *)`          | Cambiar un registro                           | Escribe datos en la org.                                                                                                                                                                     |
+| `Bash(sf data upsert *)`          | Crear o cambiar registros en bloque           | Escribe datos en la org.                                                                                                                                                                     |
+| `Bash(sf data delete *)`          | Borrar registros                              | Borra datos en la org.                                                                                                                                                                       |
+| `Bash(sf data import *)`          | Importar datos (p. ej. `import tree` en 1.13) | Escribe datos en la org, y cuenta contra los 5 MB.                                                                                                                                           |
+| `Edit(/package.json)`             | Editar `package.json`                         | Cambiar un script permitido (p. ej. el contenido de `lint`) sería ejecutar cualquier cosa con `npm run lint`. La `/` inicial es la raíz del proyecto.                                        |
 
 ## deny: bloqueado
 
@@ -120,9 +120,13 @@ Detalle completo en `docs/quality-gates.md`.
 
 - `Bash(scripts/gates/run-lint.sh)`, `Bash(scripts/gates/run-red.sh)`: el agente puede comprobar su trabajo en cualquier modo sin preguntar. `run-lint` solo lee; `run-red` hace un despliegue en seco que no guarda nada en la org.
 
+### Ask
+
+- `Bash(scripts/gates/run-deploy.sh)`, `Bash(./scripts/gates/run-deploy.sh)`: despliega de verdad con los tests de la tarea, así que cambia la org y se aprueba cada vez (desde el 23 de diciembre de 2026). Necesita regla propia porque la de `sf project deploy start` compara el texto del comando y no ve lo que hay dentro del script.
+
 ### Deny
 
-- `Bash(scripts/gates/run-tests.sh)`, `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-commit (desde el 19 de diciembre de 2026; antes estaba en allow).
+- `Bash(scripts/gates/run-tests.sh)`, `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-push (desde el 23 de diciembre de 2026; antes, el pre-commit). Está en deny desde el 19 de diciembre de 2026; antes estaba en allow.
 - `Edit(/code-analyzer.yml)`, `Edit(/eslint.config.js)`, `Edit(/.husky/**)`, `Edit(/scripts/gates/**)`, `Edit(/.claude/hooks/**)`: un gate que el agente puede editar no protege nada. Además, `eslint.config.js` es JavaScript que se ejecuta en cada análisis.
 
 ### Hook: `.claude/hooks/guard-bash.py` (PreToolUse, Bash)

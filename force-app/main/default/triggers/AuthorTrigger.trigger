@@ -11,6 +11,7 @@ trigger AuthorTrigger on Author__c(
       'No se puede borrar este autor porque participa en algún libro. Quítalo de esos libros antes de borrarlo.'
     );
   } else {
+    AuthorHandler.normalizeAliases(Trigger.new);
     RecordNameUniqueness.enforce(
       Trigger.new,
       Trigger.oldMap,
