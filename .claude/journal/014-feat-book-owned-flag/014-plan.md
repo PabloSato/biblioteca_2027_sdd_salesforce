@@ -10,5 +10,5 @@ Status: In progress
 
 - [x] 01 — copy-ownership → tasks/01-copy-ownership.md
 - [x] 02 — book-edition-ownership → tasks/02-book-edition-ownership.md <!-- depends on: 01 -->
-- [ ] 03 — initial-calculation → tasks/03-initial-calculation.md <!-- depends on: 01, 02 -->
+- [x] 03 — initial-calculation → tasks/03-initial-calculation.md <!-- depends on: 01, 02 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- depends on: 01, 02, 03; always last -->

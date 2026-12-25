@@ -54,3 +54,17 @@ Alternatives rejected: recalcular siempre en el update aunque el libro no cambie
 inútil y más riesgo con límites).
 Files touched: `BookEditionHandler.cls`, `BookEditionTrigger.trigger`,
 `BookEditionTriggerTest.cls` (L1–L4; L4 amplía `bulkRejectsLaterDuplicateOnly`).
+
+### 2026-12-25 — Tarea 03 cerrada (initial-calculation)
+
+Decision: el script `scripts/apex/book-owned-initial-calculation.apex` se lanzó una sola vez
+en `biblioteca` con `sf apex run`: `Compiled successfully.`, `Executed successfully.` y la
+línea `Is_Owned__c updated on 4 of 5 books.` (N = 4, M = 5). Un único DML de 4 filas, sin
+errores de `BookTrigger`. No se relanzó para comprobar el segundo pase, porque el spec pide un
+solo lanzamiento. El script solo llama a `BookOwnership.recalculate`, sin repetir la regla, y
+no hay cambios bajo `force-app/`.
+Why: los libros que ya existían antes de la rama no pasaban por los triggers y necesitaban el
+cálculo inicial.
+Alternatives rejected: relanzar el script para verificar que da 0 (el spec pide un solo
+lanzamiento).
+Files touched: `scripts/apex/book-owned-initial-calculation.apex`.
