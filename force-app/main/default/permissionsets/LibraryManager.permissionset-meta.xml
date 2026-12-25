@@ -200,6 +200,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>false</editable>
+        <field>Book__c.Normalized_Name__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>true</editable>
         <field>Book__c.Saga_Number__c</field>
         <readable>true</readable>
@@ -292,6 +297,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Edition__c.Languages__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Edition__c.Normalized_Name__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

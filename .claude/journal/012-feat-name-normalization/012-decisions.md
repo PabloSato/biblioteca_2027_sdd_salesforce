@@ -172,3 +172,35 @@ ejecutó solo `LocationHandlerTest` (17/17 en verde); lo demás lo comprobará e
 Why: mismo límite de herramientas que en la tarea 02.
 Alternatives rejected: ninguna.
 Files touched: ninguno
+
+### 2026-12-25 — Tarea 04: tests existentes ajustados por `test-writer`
+
+Decision: `test-writer` solo cambió el dato de entrada de dos tests existentes, de `'   '` a
+`' \t '`, como manda la tarea: `BookTriggerTest.insertWithoutTitleFails` (B4) y
+`EditionTriggerTest.blankNameIsRejected` (E3). Los demás son métodos nuevos: B1, B2 y B3 en
+`BookTriggerTest`; E1, E2 y E4 en `EditionTriggerTest`. B3 prueba los dos subtítulos en un
+solo método porque es un solo criterio.
+Why: la tarea pide ajustar el caso de vacío existente en vez de añadir otro.
+Alternatives rejected: añadir métodos nuevos de vacío.
+Files touched: `force-app/main/default/classes/BookTriggerTest.cls`,
+`force-app/main/default/classes/EditionTriggerTest.cls`
+
+### 2026-12-25 — Tarea 04: tests existentes de otras clases revisados a mano
+
+Decision: `test-writer` leyó `BookServiceTest`, `BookEditionTriggerTest`, `CopyTriggerTest`,
+`BookAuthorTriggerTest`, `BookListItemTriggerTest`, `BookListItemLinkTriggerTest`,
+`BookListThreadItemTriggerTest` y `TestDataFactory`, y no encontró nada que ajustar. Es una
+lectura, no una ejecución: el deploy corrió solo `BookTriggerTest` y `EditionTriggerTest`
+(40/40 en verde), y lo demás lo comprobará el pre-push.
+Why: mismo límite de herramientas que en las tareas 02 y 03.
+Alternatives rejected: ninguna.
+Files touched: ninguno
+
+### 2026-12-25 — Tarea 04: subtítulo en blanco (B3) en el red
+
+Decision: en el red, B3 falló en la primera aserción (title case de «el regreso del rey»),
+así que el subtítulo « \t » no llegó a evaluarse y no se sabe si la plataforma ya lo guardaba
+vacío. En verde pasa con el código nuevo; no se anota comportamiento de plataforma.
+Why: la tarea pedía apuntarlo solo si B3 pasaba en red.
+Alternatives rejected: separar B3 en dos tests para comprobarlo en red.
+Files touched: ninguno

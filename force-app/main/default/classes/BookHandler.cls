@@ -58,12 +58,18 @@ public with sharing class BookHandler {
     );
   }
 
+  /**
+   * @description Stores Name in title case and Normalized_Name__c (always recalculated by
+   * the system, overwriting any value written by hand), and Subtitle__c in title case. A
+   * blank title gets «El título es obligatorio.»; a blank subtitle is saved empty.
+   * @param newRecords Trigger.new of a before insert/update trigger.
+   */
   public static void trimAndRequireTitle(List<Book__c> newRecords) {
     for (Book__c record : newRecords) {
-      if (record.Name != null) {
-        record.Name = record.Name.trim();
-      }
-      if (String.isBlank(record.Name)) {
+      record.Name = TextNormalizer.titleCase(record.Name);
+      record.Normalized_Name__c = TextNormalizer.normalize(record.Name);
+      record.Subtitle__c = TextNormalizer.titleCase(record.Subtitle__c);
+      if (record.Name == null) {
         record.Name.addError(REQUIRED_MESSAGE);
       }
     }

@@ -3,19 +3,19 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-23
+Date: 2026-12-25
 Branch: feat/name-normalization
 Journal: .claude/journal/012-feat-name-normalization/
-Current task: .claude/journal/012-feat-name-normalization/tasks/04-book-and-edition-titles.md
+Current task: .claude/journal/012-feat-name-normalization/tasks/05-duplicate-books-per-author.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tareas 01, 02 y 03 cerradas (`TextNormalizer`, `Spelling_Exception__mdt`, nombres únicos en
-toda la app con `RecordNameUniqueness` y `AuthorHandler`, y nombres únicos dentro de su
-padre con `LocationHandler`, todo desplegado); siguiente: tarea 04 (títulos de libro y
-edición).
+Tareas 01, 02, 03 y 04 cerradas (`TextNormalizer`, `Spelling_Exception__mdt`, nombres
+únicos en toda la app con `RecordNameUniqueness` y `AuthorHandler`, nombres únicos dentro de
+su padre con `LocationHandler`, y títulos de libro y edición con `BookHandler` y
+`EditionHandler`, todo desplegado); siguiente: tarea 05 (libros duplicados por autor).
 
 ## Key decisions (durable)
 
@@ -37,6 +37,10 @@ edición).
   case and `Normalized_Name__c`, and `Unique_Key__c` = parent Id + `|` + normalized, for
   the 6 parent-scoped objects. Deployed in task 03. Records already in the org keep their
   old `Unique_Key__c` until task 06 recalculates them.
+- `BookHandler.trimAndRequireTitle` stores `Book__c.Name` and `Subtitle__c` in title case
+  and `Normalized_Name__c` (always recalculated); `EditionHandler.trimAndRequireName` does
+  the same for `Edition__c` (no uniqueness). Deployed in task 04. Task 05 builds the
+  duplicate-per-author rule on `Book__c.Normalized_Name__c`.
 - `run-deploy.sh` deploys only the changed `force-app` files and runs the changed test
   classes plus `<Class>Test` of each changed class. A changed class covered only by a
   test with another name (e.g. a handler covered by `<Object>TriggerTest`) fails the 75 %
@@ -52,4 +56,4 @@ edición).
 
 ## Next steps
 
-- Phase 3: execute task 04 (`/clear`, then `/start`).
+- Phase 3: execute task 05 (`/clear`, then `/start`).

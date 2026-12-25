@@ -30,7 +30,7 @@ Status: In progress
     padre + `|` + normalizado.
   - Objetos: `Room__c`, `Bookcase__c`, `Shelf__c`, `Book_List_Phase__c`,
     `Book_List_Lane__c`, `Book_List_Thread__c`; permisos en `LibraryManager`.
-- [ ] 04 — book-and-edition-titles → tasks/04-book-and-edition-titles.md <!-- depends on: 01 -->
+- [x] 04 — book-and-edition-titles → tasks/04-book-and-edition-titles.md <!-- depends on: 01 -->
   - Objetivo: título en title case + `Normalized_Name__c` («Título normalizado»),
     subtítulo solo en title case, y nombre de edición en title case + normalizado (sin
     unicidad).

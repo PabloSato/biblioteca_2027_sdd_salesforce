@@ -45,7 +45,7 @@ private with sharing class BookTriggerTest {
     Test.startTest();
     Database.SaveResult nullTitle = tryInsert(null);
     Database.SaveResult emptyTitle = tryInsert('');
-    Database.SaveResult blankTitle = tryInsert('   ');
+    Database.SaveResult blankTitle = tryInsert(' \t ');
     Test.stopTest();
 
     assertError(nullTitle, REQUIRED_MESSAGE);
@@ -55,6 +55,89 @@ private with sharing class BookTriggerTest {
       0,
       [SELECT COUNT() FROM Book__c LIMIT 1000],
       'No debe haberse guardado ningún libro'
+    );
+  }
+
+  // ---- Título en title case, título normalizado y subtítulo ----
+
+  private static Book__c reloadTitle(Id recordId) {
+    return [
+      SELECT Id, Name, Normalized_Name__c, Subtitle__c
+      FROM Book__c
+      WHERE Id = :recordId
+      LIMIT 1
+    ];
+  }
+
+  @IsTest
+  static void insertStoresTitleCaseAndNormalizedTitle() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Book__c book = insertOne(' lA iSla\tDeL tEsOrO ');
+    Test.stopTest();
+
+    Book__c stored = reloadTitle(book.Id);
+    Assert.areEqual(
+      'La Isla del Tesoro',
+      stored.Name,
+      'El título debe quedar en title case'
+    );
+    Assert.areEqual(
+      'isla del tesoro, la',
+      stored.Normalized_Name__c,
+      'El título normalizado debe calcularse'
+    );
+  }
+
+  @IsTest
+  static void updateWithoutChangingTitleRecalculatesNormalizedTitle() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = insertOne('La Isla del Tesoro');
+
+    Test.startTest();
+    update new Book__c(Id = book.Id, Normalized_Name__c = 'basura');
+    Test.stopTest();
+
+    Book__c stored = reloadTitle(book.Id);
+    Assert.areEqual(
+      'isla del tesoro, la',
+      stored.Normalized_Name__c,
+      'El valor manual debe sobrescribirse'
+    );
+    Assert.areEqual(
+      'La Isla del Tesoro',
+      stored.Name,
+      'El título no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void subtitleIsTitleCasedAndBlankSavesEmpty() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Book__c withSubtitle = new Book__c(
+      Name = 'Libro uno',
+      Subtitle__c = 'el regreso del rey',
+      Skip_Author_Guard__c = true
+    );
+    Book__c blankSubtitle = new Book__c(
+      Name = 'Libro dos',
+      Subtitle__c = ' \t ',
+      Skip_Author_Guard__c = true
+    );
+    insert new List<Book__c>{ withSubtitle, blankSubtitle };
+    Test.stopTest();
+
+    Assert.areEqual(
+      'El Regreso del Rey',
+      reloadTitle(withSubtitle.Id).Subtitle__c,
+      'El subtítulo debe quedar en title case'
+    );
+    Assert.isNull(
+      reloadTitle(blankSubtitle.Id).Subtitle__c,
+      'Un subtítulo solo con espacios debe guardarse vacío'
     );
   }
 
