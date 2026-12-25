@@ -176,6 +176,9 @@ En la raíz del repo. Code Analyzer lo lee solo si se lanza desde `/app/workspac
 engines:
   eslint:
     eslint_config_file: "eslint.config.js"
+  pmd:
+    custom_rulesets:
+      - pmd-biblioteca.xml
 
 rules:
   pmd:
@@ -187,7 +190,12 @@ rules:
 
 - **`eslint_config_file`**: hace que el motor eslint use la misma configuración que `npm run lint`. Sin esto usa la suya por defecto. Se indica explícitamente en vez de usar `auto_discover_eslint_config`, para que el gate no dependa de lo que encuentre por su cuenta.
 - **Las dos reglas subidas a 2**: vienen como Moderate (3), así que con el umbral 2 una **SOQL o un DML dentro de un bucle** no habría bloqueado. Es de los errores más caros en Salesforce: con 200 copias en un trigger de `Copy__c` se pasa el límite de 100 consultas y falla toda la transacción. En Flows, `DbInLoop` ya es High.
+- **`custom_rulesets`**: el motor pmd carga además `pmd-biblioteca.xml`, en la raíz del repo, con los ajustes de reglas propios del proyecto (ver abajo).
 - **El motor `flow`** no necesita configuración: encuentra `python3` solo. `python3` se añadió al `stacks/salesforce/Dockerfile` (y `make build`) para él.
+
+### `pmd-biblioteca.xml`
+
+Conjunto de reglas de PMD del proyecto, en la raíz del repo. Hoy solo ajusta una regla, `ApexUnitTestClassShouldHaveAsserts`, con `additionalAssertMethodPattern` = `assert\w+`: un método de test que comprueba mediante un helper propio cuyo nombre empieza por `assert` (por ejemplo `assertDuplicate`) cuenta como que tiene aserciones. Sin ese patrón, la regla solo reconoce las llamadas directas a `Assert` y marca esos tests. Es una regla de calidad de tests y no cambia el umbral del gate.
 
 ## Los hooks de Claude Code
 
@@ -393,3 +401,10 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - Además de las clases de test cambiadas, pasa el `<Clase>Test` de cada clase o trigger cambiado. `RunLocalTests` solo si cambió `TestDataFactory` o hay Apex sin ningún test que pasar.
 - `run-deploy.sh` pasa a ser ejecutable (`100755`).
 - La cobertura ≥ 90 % por clase sigue en el pre-push, con la suite completa.
+
+## Decisiones (25 de diciembre de 2026)
+
+- **Motivo:** quitar ruido de la salida de Code Analyzer. Ajuste hecho por el propietario durante la tarea 05 de `feat/name-normalization`.
+- `code-analyzer.yml` carga un conjunto de reglas propio para el motor pmd (`engines.pmd.custom_rulesets`).
+- Fichero nuevo `pmd-biblioteca.xml`, en la raíz: la regla `ApexUnitTestClassShouldHaveAsserts` reconoce como aserción los helpers de test cuyo nombre empieza por `assert`.
+- El umbral de `run-lint.sh` no cambia (2: bloquean Critical y High), ni la lista de reglas subidas a 2.

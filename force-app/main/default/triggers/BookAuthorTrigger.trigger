@@ -16,6 +16,7 @@ trigger BookAuthorTrigger on Book_Author__c(
       Trigger.new,
       Trigger.oldMap
     );
+    BookAuthorHandler.blockDuplicateBookTitles(Trigger.new, Trigger.oldMap);
     BookAuthorHandler.consumeReplaceFlag(Trigger.new, Trigger.isInsert);
   } else {
     BookAuthorHandler.replaceDefaultAuthor(Trigger.new);

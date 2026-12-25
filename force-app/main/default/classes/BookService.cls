@@ -55,7 +55,11 @@ public with sharing class BookService {
 
   /**
    * @description Creates one book, its author links and, if an edition is passed, the
-   * edition block (edition, Book_Edition__c and one copy) for that book.
+   * edition block (edition, Book_Edition__c and one copy) for that book. If any author
+   * link fails because that author already has another book with the same title, the
+   * whole creation is undone: no book, links or edition, an empty bookId, and the
+   * duplicate message of each clashing author in errors and authorFailures. Other link
+   * failures keep the book and the remaining links.
    * @param book Book fields (only the contract fields are copied).
    * @param authors Author links to create; may be null or empty.
    * @param edition Optional edition fields for the block.
@@ -116,7 +120,22 @@ public with sharing class BookService {
       return result;
     }
 
-    Integer saved = insertAuthorLinks(newBook.Id, authors, result);
+    BookAuthorHandler.duplicateTitleRejections.clear();
+    List<AuthorFailure> duplicateFailures = new List<AuthorFailure>();
+    Integer saved = insertAuthorLinks(
+      newBook.Id,
+      authors,
+      result,
+      duplicateFailures
+    );
+    if (!duplicateFailures.isEmpty()) {
+      Database.rollback(savepoint);
+      result.authorFailures = duplicateFailures;
+      for (AuthorFailure failure : duplicateFailures) {
+        result.errors.add(failure.message);
+      }
+      return result;
+    }
     if (saved == 0 && !linkDefaultAuthor(newBook.Id)) {
       Database.rollback(savepoint);
       result.errors.add(DEFAULT_AUTHOR_MISSING_MESSAGE);
@@ -136,12 +155,15 @@ public with sharing class BookService {
 
   /**
    * Inserts the author links in one partial DML, records each failure and returns how
-   * many links were saved.
+   * many links were saved. A failure caused by the duplicate-book rule (found through
+   * BookAuthorHandler.duplicateTitleRejections) goes to duplicateFailures instead, once
+   * per author.
    */
   private static Integer insertAuthorLinks(
     Id bookId,
     List<Book_Author__c> authors,
-    BookResult result
+    BookResult result,
+    List<AuthorFailure> duplicateFailures
   ) {
     List<Book_Author__c> links = new List<Book_Author__c>();
     for (
@@ -167,6 +189,7 @@ public with sharing class BookService {
       AccessLevel.USER_MODE
     );
     Integer saved = 0;
+    Set<String> duplicateKeys = new Set<String>();
     for (Integer i = 0; i < saves.size(); i++) {
       if (saves[i].isSuccess()) {
         saved++;
@@ -176,7 +199,19 @@ public with sharing class BookService {
       failure.authorId = links[i].Author__c;
       failure.role = links[i].Role__c;
       failure.message = String.join(messages(saves[i].getErrors()), ' ');
-      result.authorFailures.add(failure);
+      String key =
+        String.valueOf(bookId) +
+        '|' +
+        String.valueOf(links[i].Author__c);
+      if (
+        BookAuthorHandler.duplicateTitleRejections.containsKey(key) &&
+        duplicateKeys.add(key)
+      ) {
+        failure.message = BookAuthorHandler.duplicateTitleRejections.get(key);
+        duplicateFailures.add(failure);
+      } else {
+        result.authorFailures.add(failure);
+      }
     }
     return saved;
   }

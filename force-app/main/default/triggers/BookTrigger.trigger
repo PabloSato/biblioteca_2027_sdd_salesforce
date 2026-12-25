@@ -21,6 +21,9 @@ trigger BookTrigger on Book__c(
     );
     BookHandler.trimAndRequireTitle(Trigger.new);
     BookHandler.enforceSagaRules(Trigger.new, Trigger.oldMap);
+    if (Trigger.isUpdate) {
+      BookHandler.blockDuplicateTitlesPerAuthor(Trigger.new, Trigger.oldMap);
+    }
     if (Trigger.isInsert) {
       BookAuthorHandler.rememberFlaggedBooks(Trigger.new, skipFlags);
     }

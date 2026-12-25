@@ -702,44 +702,6 @@ private with sharing class BookTriggerTest {
     );
   }
 
-  @IsTest
-  static void bulkDeleteBlocksOnlyBooksWithEditions() {
-    TestDataFactory.insertDefaultAuthor();
-    List<Book__c> books = new List<Book__c>();
-    for (Integer i = 0; i < 200; i++) {
-      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
-    }
-    insert books;
-    Edition__c edition = newEdition('Edición A');
-    List<Book_Edition__c> links = new List<Book_Edition__c>();
-    for (Integer i = 0; i < 200; i += 2) {
-      links.add(
-        new Book_Edition__c(Book__c = books[i].Id, Edition__c = edition.Id)
-      );
-    }
-    insert links;
-
-    Test.startTest();
-    List<Database.DeleteResult> results = Database.delete(books, false);
-    Test.stopTest();
-
-    for (Integer i = 0; i < 200; i++) {
-      if (Math.mod(i, 2) == 0) {
-        assertDeleteBlocked(results[i]);
-      } else {
-        Assert.isTrue(
-          results[i].isSuccess(),
-          'El libro ' + i + ' debe borrarse: ' + results[i].getErrors()
-        );
-      }
-    }
-    Assert.areEqual(
-      100,
-      [SELECT COUNT() FROM Book__c WHERE Name LIKE 'Libro %' LIMIT 1000],
-      'Deben quedar los 100 libros con edición'
-    );
-  }
-
   // ---- Borrado de libros que están en listas ----
 
   private static final String MSG_DELETE_IN_LISTS = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
@@ -1067,6 +1029,160 @@ private with sharing class BookTriggerTest {
       new Set<Id>{ results[0].getId(), results[2].getId() },
       bookIds,
       'Cada libro guardado debe tener su vínculo'
+    );
+  }
+
+  // ---- Libros duplicados por autor ----
+
+  private static Author__c newAuthorNamed(String name) {
+    Author__c author = new Author__c(Name = name);
+    insert author;
+    return author;
+  }
+
+  private static void linkAuthor(Id bookId, Id authorId) {
+    insert new Book_Author__c(Book__c = bookId, Author__c = authorId);
+  }
+
+  private static String storedName(Id bookId) {
+    return [SELECT Name FROM Book__c WHERE Id = :bookId LIMIT 1].Name;
+  }
+
+  private static String duplicateTitleMessage(String author, String title) {
+    return author + ' ya tiene otro libro con este título: «' + title + '».';
+  }
+
+  @IsTest
+  static void renameToTitleOfOtherBookOfSameAuthorIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c isla = insertOne('La Isla');
+    Book__c faro = insertOne('El Faro');
+    linkAuthor(isla.Id, ana.Id);
+    linkAuthor(faro.Id, ana.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = faro.Id, Name = 'la isla') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.areEqual(
+      'El Faro',
+      storedName(faro.Id),
+      'El título no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void renameCollidingWithSeveralAuthorsListsThemAlphabetically() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Author__c luis = newAuthorNamed('Luis Gil');
+    Book__c anaBook = insertOne('La Isla');
+    Book__c luisBook = insertOne('La Isla');
+    Book__c shared = insertOne('El Faro');
+    linkAuthor(anaBook.Id, ana.Id);
+    linkAuthor(luisBook.Id, luis.Id);
+    linkAuthor(shared.Id, luis.Id);
+    linkAuthor(shared.Id, ana.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = shared.Id, Name = 'la isla') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(
+      result,
+      'Ya hay otros libros con este título: Ana Pérez («La Isla»); Luis Gil («La Isla»).'
+    );
+    Assert.areEqual(
+      'El Faro',
+      storedName(shared.Id),
+      'El título no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void sameBatchSecondRenameToSameTitleIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c first = insertOne('Libro A');
+    Book__c second = insertOne('Libro B');
+    linkAuthor(first.Id, ana.Id);
+    linkAuthor(second.Id, ana.Id);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = first.Id, Name = 'La Isla'),
+        new Book__c(Id = second.Id, Name = 'la isla')
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertError(results[1], duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.areEqual('La Isla', storedName(first.Id), 'El primero se renombra');
+    Assert.areEqual('Libro B', storedName(second.Id), 'El segundo no cambia');
+  }
+
+  @IsTest
+  static void renameOfDefaultAuthorBookToSameTitleIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
+    insertOne('La Isla');
+    Book__c faro = insertOne('El Faro');
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = faro.Id, Name = 'la isla') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.areEqual(
+      'La Isla',
+      storedName(faro.Id),
+      'El título nuevo se guarda'
+    );
+  }
+
+  @IsTest
+  static void bulkRenameOf200BooksToDistinctTitlesSavesAll() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(new Book__c(Name = 'Libro ' + i, Skip_Author_Guard__c = true));
+    }
+    insert books;
+    List<Book_Author__c> links = new List<Book_Author__c>();
+    for (Book__c book : books) {
+      links.add(new Book_Author__c(Book__c = book.Id, Author__c = ana.Id));
+    }
+    insert links;
+    List<Book__c> changes = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      changes.add(new Book__c(Id = books[i].Id, Name = 'Nuevo ' + i));
+    }
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.update(changes, false);
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual(
+      200,
+      [SELECT COUNT() FROM Book__c WHERE Name LIKE 'Nuevo %' LIMIT 1000],
+      'Deben renombrarse los 200 libros'
     );
   }
 }

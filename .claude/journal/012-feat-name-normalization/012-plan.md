@@ -35,7 +35,7 @@ Status: In progress
     subtítulo solo en title case, y nombre de edición en title case + normalizado (sin
     unicidad).
   - Objetos: `Book__c`, `Edition__c`; permisos en `LibraryManager`.
-- [ ] 05 — duplicate-books-per-author → tasks/05-duplicate-books-per-author.md <!-- depends on: 02, 04 -->
+- [x] 05 — duplicate-books-per-author → tasks/05-duplicate-books-per-author.md <!-- depends on: 02, 04 -->
   - Objetivo: un autor (salvo VV.AA.) no puede tener dos libros con el mismo título
     normalizado, comprobado en `Book_Author__c` (alta y cambio de autor) y en `Book__c`
     (cambio de título), con los mensajes del spec; y `BookService.createBook` deshace el

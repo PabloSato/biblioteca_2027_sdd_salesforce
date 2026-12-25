@@ -146,6 +146,18 @@ Delegar en `test-writer`, una prueba por criterio de la «Definition of done»:
   aserciones ni borrar casos. Devuelve la lista de clases y métodos tocados, y el
   ejecutor la apunta en `012-decisions.md`.
 
+### Existing tests to adjust
+
+Owner, 2026-12-25: D5 y T5 son el único test de 200 de su trigger, así que se eliminan los
+dos de 200 anteriores, que probaban el borrado:
+
+- `BookAuthorTriggerTest.bulkDeleteLastAuthorsLinksDefaultAuthorPerBook`: eliminar el
+  método entero. Si un helper privado queda sin uso por ello, eliminarlo también.
+- `BookTriggerTest.bulkDeleteBlocksOnlyBooksWithEditions`: eliminar el método entero. Si un
+  helper privado queda sin uso por ello, eliminarlo también.
+
+No se cambia nada más en métodos existentes.
+
 ### 3. Red esperado (`scripts/gates/run-red.sh`)
 
 | Test (criterio)            | Esperado en red     | Por qué                                                                                       |

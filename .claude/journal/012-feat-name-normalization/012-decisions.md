@@ -204,3 +204,64 @@ vacío. En verde pasa con el código nuevo; no se anota comportamiento de plataf
 Why: la tarea pedía apuntarlo solo si B3 pasaba en red.
 Alternatives rejected: separar B3 en dos tests para comprobarlo en red.
 Files touched: ninguno
+
+### 2026-12-25 — Tarea 05: tests de 200 de borrado eliminados
+
+Decision: D5 y T5 son el único test de 200 de `BookAuthorTriggerTest` y `BookTriggerTest`, así
+que el owner decidió eliminar los dos de 200 que ya existían, y `test-writer` los quitó:
+`BookAuthorTriggerTest.bulkDeleteLastAuthorsLinksDefaultAuthorPerBook` y
+`BookTriggerTest.bulkDeleteBlocksOnlyBooksWithEditions`. Ningún helper quedó sin uso. La tarea
+decía ampliar el de 200 existente, pero los existentes probaban el borrado, no la regla nueva,
+y `test-writer` no puede tocar métodos existentes sin la sección `Existing tests to adjust`:
+se añadió a la tarea 05. Las rutas de borrado ya no tienen test de 200 registros.
+Why: `testing.md` pide un solo test de 200 por trigger.
+Alternatives rejected: dejar dos de 200 por trigger; fusionar D5 y T5 en los existentes.
+Files touched: `force-app/main/default/classes/BookAuthorTriggerTest.cls`,
+`force-app/main/default/classes/BookTriggerTest.cls`,
+`.claude/journal/012-feat-name-normalization/tasks/05-duplicate-books-per-author.md`
+
+### 2026-12-25 — Tarea 05: tests existentes de otras clases revisados a mano
+
+Decision: `test-writer` leyó `BookAuthorTriggerTest`, `BookTriggerTest`, `BookServiceTest`,
+`BookEditionTriggerTest`, `EditionTriggerTest`, `CopyTriggerTest`, `BookListItemTriggerTest`,
+`BookListItemLinkTriggerTest`, `BookListThreadItemTriggerTest` y `TestDataFactory`, y no
+encontró ningún test que vinculara a un mismo autor dos libros con el mismo título
+normalizado, ni que renombrara un libro a un título ya usado por otro del mismo autor. Los
+tests existentes no se ajustaron. Es una lectura, no una ejecución: el deploy corrió solo
+`BookAuthorTriggerTest`, `BookServiceTest` y `BookTriggerTest` (75/75 en verde), y lo demás lo
+comprobará el pre-push.
+Why: mismo límite de herramientas que en las tareas 02, 03 y 04.
+Alternatives rejected: ninguna.
+Files touched: ninguno
+
+### 2026-12-25 — Tarea 05: cómo sabe `BookService` qué vínculos fallaron por duplicado
+
+Decision: `BookAuthorHandler.duplicateTitleRejections` (mapa estático público, clave
+`Book__c` + `|` + `Author__c`, valor el mensaje) lo escribe `blockDuplicateBookTitles` y lo lee
+solo `BookService`, que lo vacía antes de insertar los vínculos. Para pasar la lista de fallos
+de duplicado, `insertAuthorLinks` recibe un cuarto parámetro. Si hay algún fallo de duplicado,
+`createBook` hace `Database.rollback`, deja `bookId` vacío y devuelve en `errors` y
+`authorFailures` solo los autores que chocan, uno por autor.
+Why: los `addError` dan todos el mismo `StatusCode`, y comparar el texto del mensaje era
+frágil.
+Alternatives rejected: comparar el texto del mensaje; un `StatusCode` propio.
+Files touched: `force-app/main/default/classes/BookAuthorHandler.cls`,
+`force-app/main/default/classes/BookService.cls`
+
+### 2026-12-25 — Tarea 05: complejidad de los dos métodos nuevos
+
+Decision: `BookAuthorHandler.blockDuplicateBookTitles` y `BookHandler.blockDuplicateTitlesPerAuthor`
+salen en Code Analyzer con avisos Moderate de complejidad y de líneas (complejidad cognitiva 47
+y 54, límite 15; 67 y 64 líneas, límite 40). No bloquean la gate (umbral 2) y no se partieron.
+Why: la tarea no pedía refactor y la regla es un solo flujo (recoger, consultar, comparar).
+Alternatives rejected: partirlos en métodos auxiliares dentro de esta tarea.
+Files touched: ninguno
+
+### 2026-12-25 — Ajuste del analizador hecho por el owner
+
+Decision: el owner modificó `code-analyzer.yml` y creó `pmd-biblioteca.xml` para quitar ruido
+de la salida de Code Analyzer. El ajuste va en el commit de la tarea 05, con la actualización
+de `docs/quality-gates.md` (sección nueva del 25 de diciembre). El gate no cambia de umbral.
+Why: el owner eligió un solo commit (opción A) en vez de uno aparte para el ajuste.
+Alternatives rejected: un commit aparte antes del de la tarea.
+Files touched: `code-analyzer.yml`, `pmd-biblioteca.xml`, `docs/quality-gates.md`
