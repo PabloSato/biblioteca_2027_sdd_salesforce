@@ -1,20 +1,19 @@
 # Status
 
-Status: On review
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-25
 Branch: feat/empty-catalog-cleanup
 Journal: .claude/journal/013-feat-empty-catalog-cleanup/
-Current task: .claude/journal/013-feat-empty-catalog-cleanup/tasks/01-book-saga-universe-cleanup.md
+Current task: .claude/journal/013-feat-empty-catalog-cleanup/tasks/02-edition-collection-cleanup.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tarea 01 (borrado automático de sagas y universos vacíos, cadena libro → saga → universo)
-implementada: lint y deploy verdes (47/47 tests), Gate B aprobado. Espera la verificación
-del owner en la org.
+Tarea 01 (sagas y universos vacíos) cerrada. Tarea 02 (borrado automático de ediciones y
+colecciones vacías) por empezar.
 
 ## Key decisions (durable)
 
@@ -31,6 +30,4 @@ del owner en la org.
 
 ## Next steps
 
-- Owner: en la org, borrar el último libro de una saga de un universo sin más contenido y
-  comprobar que la saga y el universo aparecen en la papelera. Si es correcto, dilo para
-  cerrar la tarea 01 y pasar a la 02; si no, cuéntame qué ves.
+- `/clear` y `/start` para ejecutar la tarea 02.

@@ -29,3 +29,12 @@ Why: los lookups `Saga__c`, `Universe__c` son opcionales, así que la subconsult
 devolver nulos; filtrarlos deja el resultado sin ambigüedad.
 Alternatives rejected: anti-join sin filtro (depende de cómo trate SOQL los nulos).
 Files touched: `force-app/main/default/classes/BookHandler.cls`, `force-app/main/default/classes/UniverseHandler.cls`
+
+### 2026-12-25 — Tarea 01 cerrada sin verificación manual en la org
+
+Decision: el owner da la tarea 01 por verificada sin comprobarla a mano en la org. El
+comportamiento lo cubren los tests (L1–L9, G1–G2; 47/47 en el deploy `0Affj00000esRCHCA2`).
+Why: decisión del owner, permanente: no verifica a mano en la org; la interfaz la revisa una
+sola vez, al final, con la app entera. El flujo se corrige en un commit aparte.
+Alternatives rejected: mantener la tarea en `On review` hasta una comprobación manual.
+Files touched: `.claude/journal/013-feat-empty-catalog-cleanup/013-plan.md`, `.claude/status.md`
