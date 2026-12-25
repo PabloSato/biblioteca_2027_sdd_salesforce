@@ -33,14 +33,6 @@ Next: <NN | none>
 - [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing. Remove this line if the task changes nothing under `force-app/`.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
-**Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**
-
-- [ ] <what the owner confirms in the org, in the browser>
-
-<!-- If the owner-verification list is non-empty: after Gate B, set status.md to
-     `On review` and STOP. Do NOT tick this task or advance the pointer until the owner
-     confirms. "No, more X" reopens THIS task — never a new one. -->
-
 ## Out of scope for this task
 
 <!-- Explicit, so the executor doesn't wander into adjacent work. -->

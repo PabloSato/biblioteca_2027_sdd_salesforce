@@ -24,3 +24,6 @@ Durable lessons on running `sf` commands and the gates, moved from `status.md` (
   org coverage warnings below 75 % for classes whose tests did not run. Read the
   `Test Results Summary` (Passing / Failing), not the exit code. Never launch it twice in a
   row: the runs queue behind each other in the org (branch 011).
+- `run-deploy.sh` deploys only the changed `force-app` files and runs the changed tests
+  plus `<Class>Test` of each changed class: a class covered only by a test with another
+  name fails the 75 % per-class coverage unless that test changes too (branch 012).

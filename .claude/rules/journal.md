@@ -14,21 +14,22 @@ state of the **branch as a whole**, not of a single task.
 - `In definition` — Phase 1: the spec is still being written; no plan, no code.
 - `In progress` — spec approved. With `Current task:` empty, Phase 2 (plan) is next; with
   `Current task:` set, tasks are being executed (Phase 3).
-- `On review` — a task is implemented and its automatic checks are green, but it has an
-  owner-verifiable part (only visible in the org in the browser, or configured by clicks)
-  still waiting for the owner's verdict. **The pointer cannot advance while status is
-  `On review`.** An agent arriving on a fresh session must stop, report that the current
-  task awaits the owner's feedback, and NOT start the next task.
-- `Complete` — every task for the branch is `[x]` and committed.
+- `On review` — a task is implemented and its automatic checks are green, but the owner
+  still has to configure something by clicks because it can't be metadata. Never used to
+  have the owner check a result: the owner doesn't verify by hand in the org. **The pointer
+  cannot advance while status is `On review`.** An agent arriving on a fresh session must
+  stop, report what the owner still has to configure, and NOT start the next task.
+- `Complete` — every task for the branch is `[x]` and committed, and the branch close
+  cleanup below is done.
 
 ## Task state (task-level) — binary, in `NNN-plan.md`
 
 Each task in the plan index is `[ ]` (not done) or `[x]` (done). There is no third
 checkbox value: "waiting for feedback" is NOT done, so the box stays `[ ]` and the _branch_
 status carries `On review` instead. **The agent only ticks `[x]` when the task is truly
-complete** — Gate B approved AND, if required, owner-verified. The `[ ]` → `[x]` transition
-for an owner-verifiable task is triggered by the owner's confirmation, never by the agent
-alone.
+complete** — Gate B approved AND, if the owner had to configure something by clicks, that
+setup confirmed. The `[ ]` → `[x]` transition for such a task is triggered by the owner's
+confirmation, never by the agent alone.
 
 ## Per-branch folder — `.claude/journal/NNN-<branch>/`
 
@@ -66,12 +67,12 @@ is the pointer the executor reads on start: it names the active branch, the bran
   branch** must know (short form; full detail stays in the decisions log). They do not
   carry over to the next branch.
 
-**Branch change cleanup.** When Phase 1 of a new branch points `status.md` at it, and
-before writing anything else there:
+**Branch close cleanup.** When the last task of a branch closes, before its commit, so the
+next branch gets a clean `status.md`:
 
-1. Read the previous branch's `Key decisions` and propose to the owner, as a short list,
-   the entries that still hold for any branch, each with its destination. Never
-   `CLAUDE.md`: lessons are loaded only when they apply.
+1. Read the branch's `Key decisions` and propose to the owner, as a short list, the entries
+   that still hold for any branch, each with its destination. Never `CLAUDE.md`: lessons
+   are loaded only when they apply.
    - `.claude/rules/apex-lessons.md` (`paths: **/*.{cls,trigger}`): Apex and platform
      behaviour, user-facing message rules.
    - `.claude/rules/metadata-lessons.md` (`paths: force-app/**/*-meta.xml`): metadata
@@ -83,19 +84,26 @@ before writing anything else there:
      apply to that subagent alone. Subagents do not load `.claude/rules/` by themselves
      (each definition tells its subagent which rule file to Read), so a lesson that also
      applies to the main agent goes in its rule file above, not here.
-     Entries that only applied to the previous branch are dropped. Skip entries already
-     present at their destination.
+     Entries that only applied to this branch are dropped. Skip entries already present at
+     their destination. If nothing is worth moving, say so and go to step 3.
 2. Wait for the owner's approval; move the approved entries.
-3. Empty `Key decisions` and `Current focus`, and only then fill them for the new branch.
+3. Empty `Current task`, `Current focus`, `Key decisions` and `Next steps`. Keep
+   `Status: Complete`, `Date`, `Branch` and `Journal`: they show where the work was if the
+   push fails, and Phase 1 of the next branch overwrites them.
 
-Everything not moved stays in the previous branch's `NNN-decisions.md`.
+Everything not moved stays in the branch's `NNN-decisions.md`. Before emptying, check that
+each dropped entry is there, and append any that is missing.
+
+If a new branch starts and `Key decisions` still has entries, Phase 1 runs this cleanup
+before the first spec question.
 
 ## Creation order
 
-- **Phase 1:** create the branch, the branch folder and `NNN-spec.md` (copied from
-  template). Fill the spec incrementally as points are settled. Point `status.md` at the
-  branch (running the branch change cleanup above); `Status: In definition`.
+- **Phase 1:** check that `status.md` is clean, then create the branch, the branch folder
+  and `NNN-spec.md` (copied from template). Point `status.md` at the branch;
+  `Status: In definition`. Fill the spec incrementally as points are settled.
 - **Phase 2:** create `NNN-plan.md`, the `tasks/` folder with one `NN-<slug>.md` per task
   (all copied from templates), and an empty `NNN-decisions.md`, before any code.
 - **Phase 3:** append to `NNN-decisions.md` AS decisions happen — not batched at the end.
-  Move `Status` to `On review` / `Complete` per the rules above.
+  Move `Status` to `On review` / `Complete` per the rules above. The last task closes with
+  the branch close cleanup.

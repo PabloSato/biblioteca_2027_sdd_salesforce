@@ -23,6 +23,10 @@
                 <field>Reading_Status__c</field>
             </layoutItems>
             <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>Is_Owned__c</field>
+            </layoutItems>
+            <layoutItems>
                 <behavior>Edit</behavior>
                 <field>Tags__c</field>
             </layoutItems>

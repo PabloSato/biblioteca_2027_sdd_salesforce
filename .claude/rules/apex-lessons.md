@@ -28,3 +28,19 @@ Full detail lives in each branch's `NNN-decisions.md`.
   master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission.
   Assigning such a field on a record with Id throws `SObjectException` «Field is not
   writeable» — branch 005.
+
+- Deleting a parent left empty from an `after` trigger uses `delete as user` with no
+  `try/catch`: if the delete fails, the child's whole operation fails (all or nothing), also
+  in loads of 200. Find the empty parents with an anti-join
+  `Id NOT IN (SELECT <lookup> FROM … WHERE <lookup> != NULL)`, counting the state at the
+  end of the operation — branch 013.
+
+- A field that only the system writes (read-only in `LibraryManager`) is saved by the
+  handler with `Database.update(…, AccessLevel.SYSTEM_MODE)`: only that DML in system mode,
+  the queries stay in `WITH USER_MODE` — branch 014.
+
+## Tests and test-writer
+
+- `test-writer` cannot list or search the repo: it does not find existing tests affected
+  by a change; the full suite in the pre-push does (branch 012). When planning, name any
+  known affected existing test in the task's `Existing tests to adjust`.

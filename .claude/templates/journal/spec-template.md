@@ -46,10 +46,9 @@ sentence that, if a task ever contradicts it, the task is wrong.>
 
 ## Acceptance (feature-level)
 
-<!-- How the owner knows the whole feature is done. Mark items only the owner can verify
-     in the org. -->
+<!-- How the owner knows the whole feature is done. -->
 
-- <criterion> <!-- (owner-verified) where applicable -->
+- <criterion>
 
 ## Open questions
 

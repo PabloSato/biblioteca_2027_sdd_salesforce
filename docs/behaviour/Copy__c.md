@@ -26,10 +26,18 @@ Lo que pasa al guardar o borrar un registro de `Copy__c` y no se ve en el propio
 - **Código:** `force-app/main/default/objects/Copy__c/fields/Location_Path__c.field-meta.xml`
 - **Desde:** 010-feat-sample-data
 
+## Recalcula «Lo tengo» de sus libros (resumen)
+
+- **Tipo:** trigger (after insert, after update, after delete)
+- **Se dispara:** al crear o borrar una copia, o al cambiarle la edición (`Edition__c`). Cambiar solo la balda no recalcula nada.
+- **Hace:** el sistema recalcula «Lo tengo» (`Is_Owned__c`) de los libros vinculados a la edición de la copia (a la antigua y a la nueva si cambia de edición), también si la edición se borra sola en la misma operación. Si el recálculo falla, la operación de la copia falla con el mensaje de la plataforma. Detalle en [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo).
+- **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`, `BookOwnership`)
+- **Desde:** 014-feat-book-owned-flag
+
 ## Al borrar o mover la última copia se borra su edición
 
 - **Tipo:** trigger (after update, after delete)
 - **Se dispara:** al borrar una copia o al cambiarle la edición (`Edition__c`), desde la interfaz o por API/cargas de datos.
-- **Hace:** si la edición de la que sale la copia se queda sin copias, el sistema borra esa edición, y con ella sus Libro-Edición; los libros no cambian. Si se borran o se mueven a la vez varias copias de la misma edición, la edición se borra una sola vez. Cambiar solo la balda no borra nada. Si la edición no se puede borrar, el borrado o el cambio de la copia falla con el mensaje de la plataforma. Limitación conocida: para restaurar desde la papelera una copia cuya edición se borró sola, hay que restaurar primero la edición (con sus Libro-Edición) y después la copia; mientras tanto la edición está sin copias.
+- **Hace:** si la edición de la que sale la copia se queda sin copias, el sistema borra esa edición, y con ella sus Libro-Edición; los libros no se borran, y su «Lo tengo» se recalcula (ver [Recalcula «Lo tengo» de sus libros (resumen)](#recalcula-lo-tengo-de-sus-libros-resumen)). Si con eso la colección de la edición se queda sin ediciones, también se borra la colección (ver [Collection__c — Se borra sola al quedarse vacía](Collection__c.md#se-borra-sola-al-quedarse-vacía)). Si se borran o se mueven a la vez varias copias de la misma edición, la edición se borra una sola vez. Cambiar solo la balda no borra nada. Si la edición o su colección no se pueden borrar, el borrado o el cambio de la copia falla con el mensaje de la plataforma. Limitación conocida: para restaurar desde la papelera una copia cuya edición se borró sola, hay que restaurar primero la edición (con sus Libro-Edición) y después la copia; mientras tanto la edición está sin copias.
 - **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`)
-- **Desde:** 011-feat-book-edition-service
+- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup; cambia en 014-feat-book-owned-flag

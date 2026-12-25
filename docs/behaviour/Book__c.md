@@ -58,6 +58,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Código:** `force-app/main/default/objects/Book__c/fields/Effective_Universe__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
 
+## «Lo tengo» se calcula solo
+
+- **Tipo:** trigger (after insert, after update, after delete, en `Copy__c` y en `Book_Edition__c`)
+- **Se dispara:** al crear o borrar una copia de alguna edición del libro, o al pasarla a otra edición, y al crear o borrar un Libro-Edición del libro o cambiarle el libro, desde la interfaz o por API/cargas de datos.
+- **Hace:** `Is_Owned__c` («Lo tengo») vale true si hay al menos una copia de alguna edición vinculada al libro por un Libro-Edición, y false si no. Nadie lo rellena a mano: es de solo lectura en `LibraryManager` y `LibraryReader`, y el sistema lo guarda aunque el usuario no pueda editarlo. Se recalcula en la misma operación en todos los libros afectados: los de la edición de la copia (los de la edición antigua y los de la nueva si la copia cambia de edición; todos, si es una antología) o el libro del Libro-Edición (el antiguo y el nuevo si cambia el libro). Perder una copia no lo pasa a false si al libro le quedan copias por esa u otra edición. Cuando una edición se borra sola al quedarse sin copias, sus libros también se recalculan. Solo se guardan los libros cuyo valor cambia. Si el recálculo falla, la operación entera falla con el mensaje de la plataforma. Restaurar desde la papelera no lo recalcula. Los libros que ya existían se calcularon una vez con `scripts/apex/book-owned-initial-calculation.apex`, que se puede relanzar sin efectos secundarios: corrige los que estén mal y no toca los demás.
+- **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`, `BookOwnership`); `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookOwnership`); `force-app/main/default/objects/Book__c/fields/Is_Owned__c.field-meta.xml`
+- **Desde:** 014-feat-book-owned-flag
+
 ## Su saga y su universo no se pueden borrar (resumen)
 
 - **Tipo:** restricción de borrado (en `Saga__c` y en `Universe__c`)
@@ -65,6 +73,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Hace:** mientras al menos un libro tenga esa saga, la saga no se puede borrar; mientras al menos un libro tenga ese universo como universo propio, el universo no se puede borrar. Detalle en [Saga__c — No se puede borrar si tiene libros](Saga__c.md#no-se-puede-borrar-si-tiene-libros) y [Universe__c — No se puede borrar si tiene sagas o libros](Universe__c.md#no-se-puede-borrar-si-tiene-sagas-o-libros).
 - **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/triggers/UniverseTrigger.trigger`
 - **Desde:** 004-feat-book-saga-universe
+
+## Al borrarlo o cambiarle la saga o el universo se borran los que quedan vacíos (resumen)
+
+- **Tipo:** trigger (after update, after delete)
+- **Se dispara:** al borrar un libro o al cambiarle o vaciarle la saga (`Saga__c`) o el universo propio (`Universe__c`).
+- **Hace:** si la saga o el universo propio anteriores se quedan vacíos, el sistema los borra, sin aviso, y si con la saga su universo queda vacío, también el universo. Si alguno no se puede borrar, el borrado o el cambio del libro falla con el mensaje de la plataforma. Detalle en [Saga__c — Se borra sola al quedarse vacía](Saga__c.md#se-borra-sola-al-quedarse-vacía) y [Universe__c — Se borra solo al quedarse vacío](Universe__c.md#se-borra-solo-al-quedarse-vacío).
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`, `UniverseHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
 
 ## No se puede borrar si tiene ediciones
 
@@ -86,9 +102,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar un libro desde la papelera.
-- **Hace:** las reglas de saga, número y universo y la unicidad del número se comprueban al crear y al editar un libro, no al restaurarlo. Si al restaurar un libro otro libro de la misma saga ya tiene su número, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Si el único libro de una saga está en la papelera, la saga puede borrarse (no cuenta como «con libros»); qué ocurre al restaurar después ese libro no se ha comprobado y podría quedar un libro con número y sin saga. Restaurar tampoco recalcula `Name`, `Normalized_Name__c` ni `Subtitle__c`, ni comprueba la regla de libros duplicados: el libro vuelve con lo que tenía y se corrige al volver a guardarlo. Un libro duplicado restaurado no da error al volver a guardarlo mientras no cambie su título normalizado, porque la regla solo se comprueba cuando cambia.
+- **Hace:** las reglas de saga, número y universo y la unicidad del número se comprueban al crear y al editar un libro, no al restaurarlo. Si al restaurar un libro otro libro de la misma saga ya tiene su número, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Si el único libro de una saga está en la papelera, la saga puede borrarse (no cuenta como «con libros»); qué ocurre al restaurar después ese libro no se ha comprobado y podría quedar un libro con número y sin saga. Restaurar tampoco recalcula `Name`, `Normalized_Name__c` ni `Subtitle__c`, ni comprueba la regla de libros duplicados: el libro vuelve con lo que tenía y se corrige al volver a guardarlo. Un libro duplicado restaurado no da error al volver a guardarlo mientras no cambie su título normalizado, porque la regla solo se comprueba cuando cambia. Como la saga o el universo se borran solos al perder su último libro, es más frecuente que al restaurar un libro su saga o su universo ya no existan: hay que restaurarlos primero (ver [Saga__c — Se borra sola al quedarse vacía](Saga__c.md#se-borra-sola-al-quedarse-vacía)).
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Book__c/fields/Unique_Key__c.field-meta.xml`
-- **Desde:** 004-feat-book-saga-universe; cambia en 012-feat-name-normalization
+- **Desde:** 004-feat-book-saga-universe; cambia en 012-feat-name-normalization; cambia en 013-feat-empty-catalog-cleanup
 
 ## Solo se crea con el alta de libros
 
@@ -110,9 +126,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** servicio Apex
 - **Se dispara:** cuando código Apex llama a `BookService.createBook` (en esta versión no hay pantalla que lo llame).
-- **Hace:** crea un libro, sus Libro-Autor (cada uno con su rol; sin rol, «Autor») y, si se pide, una edición con el libro y una copia en la balda indicada. Nunca lanza una excepción: devuelve el Id del libro o los mensajes de por qué no se creó; los autores que fallaron, con su mensaje; si se vinculó VV.AA.; y, si se pidió edición, los Id de la edición y la copia o los mensajes de por qué no se crearon. Si el libro no se puede guardar, no se crea nada. Cada Libro-Autor se guarda por separado: si uno falla, los demás se quedan. Si no se guarda ningún autor, vincula VV.AA. con rol «Autor»; si VV.AA. no existe o ese vínculo falla, el libro no se crea («No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.»). Si falla la edición, el libro y sus autores se quedan y de la edición no queda nada (ver [Edition__c — Alta de ediciones](Edition__c.md#alta-de-ediciones-bookservicecreateedition)). Solo recibe Ids de sagas, universos, colecciones, autores y baldas que ya existen. Si algún Libro-Autor falla porque su autor ya tiene otro libro con el mismo título (ver [Book_Author__c — Un autor no puede tener dos libros con el mismo título](Book_Author__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título)), el alta se deshace entera: no queda libro, Libro-Autor, VV.AA. ni edición; el resultado trae `bookId` vacío, en `errors` el mensaje de cada autor que choca (una vez por autor, en el orden de la lista) y en `authorFailures` esos autores con su rol y el mismo mensaje. Los fallos por otras causas siguen como antes.
+- **Hace:** crea un libro, sus Libro-Autor (cada uno con su rol; sin rol, «Autor») y, si se pide, una edición con el libro y una copia en la balda indicada. Nunca lanza una excepción: devuelve el Id del libro o los mensajes de por qué no se creó; los autores que fallaron, con su mensaje; si se vinculó VV.AA.; y, si se pidió edición, los Id de la edición y la copia o los mensajes de por qué no se crearon. Si el libro no se puede guardar, no se crea nada. Cada Libro-Autor se guarda por separado: si uno falla, los demás se quedan. Si no se guarda ningún autor, vincula VV.AA. con rol «Autor»; si VV.AA. no existe o ese vínculo falla, el libro no se crea («No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de crear libros.»). Si falla la edición, el libro y sus autores se quedan y de la edición no queda nada (ver [Edition__c — Alta de ediciones](Edition__c.md#alta-de-ediciones-bookservicecreateedition)). Solo recibe Ids de sagas, universos, colecciones, autores y baldas que ya existen. Si algún Libro-Autor falla porque su autor ya tiene otro libro con el mismo título (ver [Book_Author__c — Un autor no puede tener dos libros con el mismo título](Book_Author__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título)), el alta se deshace entera: no queda libro, Libro-Autor, VV.AA. ni edición; el resultado trae `bookId` vacío, en `errors` el mensaje de cada autor que choca (una vez por autor, en el orden de la lista) y en `authorFailures` esos autores con su rol y el mismo mensaje. Los fallos por otras causas siguen como antes. Si se crea la edición, el libro queda con «Lo tengo» en true (ver [«Lo tengo» se calcula solo](#lo-tengo-se-calcula-solo)).
 - **Código:** `force-app/main/default/classes/BookService.cls`; `force-app/main/default/classes/BookAuthorHandler.cls`
-- **Desde:** 011-feat-book-edition-service; cambia en 012-feat-name-normalization
+- **Desde:** 011-feat-book-edition-service; cambia en 012-feat-name-normalization; cambia en 014-feat-book-owned-flag
 
 ## Siempre tiene al menos un autor (resumen)
 

@@ -24,14 +24,15 @@ Personal app to manage a home library, as a Salesforce DX project. The owner wri
 
 Every feature goes through three phases. Each runs in its own session and ends with `/clear`, so context from one phase doesn't carry into the next. `.claude/status.md` is the state between sessions: `/start` reads it and loads the skill for the current phase.
 
-| Phase                     | Started with | Produces                   | Ends when                                                             |
-| ------------------------- | ------------ | -------------------------- | --------------------------------------------------------------------- |
-| 1. Spec                   | `/definir`   | `NNN-spec.md`              | I approve the spec                                                    |
-| 2. Plan                   | `/start`     | `NNN-plan.md` and `tasks/` | I approve the plan                                                    |
-| 3. Execute, once per task | `/start`     | the task, committed        | I approve the result, and verify it in the org when the task needs it |
+| Phase                     | Started with | Produces                   | Ends when            |
+| ------------------------- | ------------ | -------------------------- | -------------------- |
+| 1. Spec                   | `/definir`   | `NNN-spec.md`              | I approve the spec   |
+| 2. Plan                   | `/start`     | `NNN-plan.md` and `tasks/` | I approve the plan   |
+| 3. Execute, once per task | `/start`     | the task, committed        | I approve the result |
 
 - Every phase closes the same way: update `status.md` so it tells the truth, commit, and stop. An outdated `status.md` makes the next session ask again what is already decided.
 - Only my explicit yes moves work to the next phase or task.
+- I don't verify by hand in the org. Behaviour is covered by tests, and what is visual (layouts, Lightning pages, tabs, LWC) is taken as good if the deploy passes. I review the interface once, at the end, with the whole app. `On review` is only for when I have to configure something by clicks because it can't be metadata, never to check a result.
 - Journal and status files are always copies of `.claude/templates/`.
 - Don't push: I push and open the PR.
 - Don't bypass or edit the quality gates (`--no-verify`, `HUSKY=0`, `core.hooksPath`). If one blocks you, tell me.

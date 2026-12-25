@@ -8,7 +8,7 @@ Resume the branch from its persisted state. Read `.claude/status.md` first, then
 - **`In definition`**: Phase 1 isn't finished. Continue with the `definir` skill, keeping the existing spec instead of starting over.
 - **`In progress` with an empty `Current task:`**: the spec is approved and there is no plan yet. Load the `planear` skill.
 - **`In progress` with `Current task:` set**: load the `ejecutar` skill for that task.
-- **`On review`**: load the `ejecutar` skill. It handles the owner's verdict.
+- **`On review`**: load the `ejecutar` skill. It handles the owner's pending setup.
 - **`Complete`**: the branch is done. Say so and remind the owner to push and open the PR; don't invent new work.
 - **No `.claude/status.md`, or no active branch**: there is no work in progress. Say so and suggest `/definir`.
 

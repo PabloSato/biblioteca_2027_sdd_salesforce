@@ -10,6 +10,14 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 - **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`); `force-app/main/default/objects/Book_Edition__c/fields/Unique_Key__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition
 
+## Recalcula «Lo tengo» de su libro (resumen)
+
+- **Tipo:** trigger (after insert, after update, after delete)
+- **Se dispara:** al crear o borrar un Libro-Edición, o al cambiarle el libro (`Book__c`), desde la interfaz o por API/cargas de datos.
+- **Hace:** el sistema recalcula «Lo tengo» (`Is_Owned__c`) del libro (del antiguo y del nuevo si cambia el libro). Si el recálculo falla, la operación del Libro-Edición falla con el mensaje de la plataforma. Los Libro-Edición que se borran en cascada con su edición no lanzan este trigger; cuando la edición se borra sola al quedarse sin copias, el recálculo lo hace la copia (ver [Copy__c — Recalcula «Lo tengo» de sus libros (resumen)](Copy__c.md#recalcula-lo-tengo-de-sus-libros-resumen)). Detalle en [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo).
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookOwnership`)
+- **Desde:** 014-feat-book-owned-flag
+
 ## La edición no se puede cambiar
 
 - **Tipo:** restricción de edición (master-detail no reasignable)
@@ -22,9 +30,9 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 
 - **Tipo:** borrado en cascada (en `Edition__c`)
 - **Se dispara:** al borrar la edición a la que apunta el campo `Edition__c`.
-- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no cambian. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición). La edición también se borra sola, con sus Libro-Edición, al quedarse sin copias (ver [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición)).
+- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no se borran. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición). La edición también se borra sola, con sus Libro-Edición, al quedarse sin copias (ver [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición)). Cuando la edición se borra sola, «Lo tengo» de sus libros se recalcula (ver [Copy__c — Recalcula «Lo tengo» de sus libros (resumen)](Copy__c.md#recalcula-lo-tengo-de-sus-libros-resumen)).
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition; ampliado en 011-feat-book-edition-service
+- **Desde:** 005-feat-book-edition; ampliado en 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag
 
 ## Su libro no se puede borrar (resumen)
 

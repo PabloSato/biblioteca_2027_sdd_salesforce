@@ -6,6 +6,7 @@
     <columns>Saga_Number__c</columns>
     <columns>Effective_Universe__c</columns>
     <columns>Reading_Status__c</columns>
+    <columns>Is_Owned__c</columns>
     <filterScope>Everything</filterScope>
     <label>Todos los registros</label>
 </ListView>
