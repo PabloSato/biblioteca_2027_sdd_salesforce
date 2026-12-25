@@ -46,3 +46,29 @@ Checks: `run-lint.sh` sin Critical ni High; `run-deploy.sh` Succeeded (ID
 Files touched: `Is_Default__c.field-meta.xml`, `LibraryManager.permissionset-meta.xml`,
 `BookDefaultEdition.cls`, `BookDefaultEditionTest.cls`, `BookEditionHandler.cls`,
 `BookEditionTrigger.trigger`, `BookEditionTriggerTest.cls`.
+
+### 2026-12-25 — Tarea 02 cerrada (editar vínculos)
+
+Decision: el owner aprueba el resultado de la tarea 02. `BookDefaultEdition.apply` pasa a
+cuatro parámetros (`bookIds`, `markedIds`, `unmarkedIds`, `arrivedIds`) y `apply(bookIds)`
+llama a esa versión con conjuntos vacíos; ya no existe la versión de dos parámetros. El
+ganador de cada libro se elige así: el más antiguo de los marcados a mano; si no, el más
+antiguo de los ya marcados que no han llegado de otro libro; si no, el más antiguo de los
+que no se han desmarcado a mano; y si no queda ninguno, el más antiguo de todos.
+`BookEditionHandler.maintainDefaultEdition` en update recorre cada vínculo, reúne su libro
+nuevo y el antiguo si cambió, y rellena los tres conjuntos; el trigger lo llama ya en
+insert, update y delete.
+Why: reglas 1–3 y las de cambio de libro de la tarea.
+Deviation: el desempate por Id usa `String.compareTo` en lugar de `<`. La primera vez que se
+lanzó el deploy falló solo el test de «editar sin cambiar nada»: con la misma `CreatedDate`
+decide el Id y `<` ignora mayúsculas y minúsculas, lo que contradice el orden real de los
+Ids de Salesforce (dígitos, mayúsculas, minúsculas). Con `compareTo` pasó. Esto corrige el
+«Known limit» de la tarea 01. No se puede descartar del todo que el fallo fuera
+intermitente, porque los Ids cambian en cada ejecución.
+Alternatives rejected: ninguna nueva.
+Checks: `run-lint.sh` sin Critical ni High (ejecutado antes del cambio de una línea del
+desempate; el pre-commit lo repite); `run-deploy.sh` Succeeded (ID `0Affj00000etd6XCAQ`),
+25 tests pasan, 0 fallan. El primer intento falló (ID `0Affj00000etYekCAE`, 24 de 25) y no
+guardó nada.
+Files touched: `BookDefaultEdition.cls`, `BookEditionHandler.cls`,
+`BookEditionTrigger.trigger`, `BookEditionTriggerTest.cls`.

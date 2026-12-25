@@ -9,7 +9,7 @@ Status: In progress
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
 - [x] 01 — link-insert-delete → tasks/01-link-insert-delete.md
-- [ ] 02 — link-update → tasks/02-link-update.md <!-- depends on: 01 -->
+- [x] 02 — link-update → tasks/02-link-update.md <!-- depends on: 01 -->
 - [ ] 03 — edition-delete → tasks/03-edition-delete.md <!-- depends on: 01, 02 -->
 - [ ] 04 — initial-marking → tasks/04-initial-marking.md <!-- depends on: 01, 02, 03 -->
 - [ ] 05 — documentation → tasks/05-documentation.md <!-- depends on: 01–04; always last -->

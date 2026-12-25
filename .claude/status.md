@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/book-default-edition
 Journal: .claude/journal/015-feat-book-default-edition/
-Current task: .claude/journal/015-feat-book-default-edition/tasks/02-link-update.md
+Current task: .claude/journal/015-feat-book-default-edition/tasks/03-edition-delete.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Phase 3: task 01 done (field, BookDefaultEdition, rules on link insert/delete). Task 02 (link update) next.
+Phase 3: tasks 01 and 02 done (field, BookDefaultEdition, rules on link insert, update and delete). Task 03 (edition delete) next.
 
 ## Key decisions (durable)
 
@@ -22,9 +22,11 @@ Phase 3: task 01 done (field, BookDefaultEdition, rules on link insert/delete). 
 - `BookDefaultEdition` is the single mechanism (triggers and the 04 script) — no duplicated logic.
 - The mark is saved in `AccessLevel.USER_MODE`, no system mode — `LibraryManager` edits `Is_Default__c`.
 - `BookDefaultEdition.saving` skips the maintenance during its own update; tests use it to build broken states.
+- `BookDefaultEdition.apply(bookIds, markedIds, unmarkedIds, arrivedIds)` is the only full signature; `apply(bookIds)` passes empty sets. `maintainDefaultEdition` runs on insert, update and delete.
+- Id tie-break uses `String.compareTo`, not `<` (Apex `<` ignores case and misorders Salesforce Ids).
 - Cascade delete of links is handled in `EditionTrigger` (books remembered before delete, fixed after) — link triggers don't fire there.
 - No dedicated test for the copy path (last copy deleted) — same `EditionTrigger` path as E1, owner approved.
 
 ## Next steps
 
-- Task 02 → 03 → 04 (run the script once) → 05 (documentation).
+- Task 03 → 04 (run the script once) → 05 (documentation).

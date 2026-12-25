@@ -90,9 +90,8 @@ public with sharing class BookEditionHandler {
   }
 
   /**
-   * @description Keeps exactly one default link per book after links are created
-   * or deleted. Does nothing on update (task 02) or while BookDefaultEdition
-   * saves its own changes.
+   * @description Keeps exactly one default link per book after links are created,
+   * updated or deleted. Does nothing while BookDefaultEdition saves its own changes.
    * @param newRecords Trigger.new (null on delete).
    * @param oldRecords Trigger.old (null on insert).
    */
@@ -105,6 +104,8 @@ public with sharing class BookEditionHandler {
     }
     Set<Id> bookIds = new Set<Id>();
     Set<Id> markedIds = new Set<Id>();
+    Set<Id> unmarkedIds = new Set<Id>();
+    Set<Id> arrivedIds = new Set<Id>();
     if (newRecords != null && oldRecords == null) {
       for (Book_Edition__c record : newRecords) {
         bookIds.add(record.Book__c);
@@ -116,12 +117,30 @@ public with sharing class BookEditionHandler {
       for (Book_Edition__c record : oldRecords) {
         bookIds.add(record.Book__c);
       }
+    } else if (newRecords != null && oldRecords != null) {
+      for (Integer i = 0; i < newRecords.size(); i++) {
+        Book_Edition__c current = newRecords[i];
+        Book_Edition__c previous = oldRecords[i];
+        bookIds.add(current.Book__c);
+        Boolean moved = current.Book__c != previous.Book__c;
+        if (moved) {
+          bookIds.add(previous.Book__c);
+        }
+        if (current.Is_Default__c && !previous.Is_Default__c) {
+          markedIds.add(current.Id);
+        } else if (!current.Is_Default__c && previous.Is_Default__c) {
+          unmarkedIds.add(current.Id);
+        }
+        if (moved && !markedIds.contains(current.Id)) {
+          arrivedIds.add(current.Id);
+        }
+      }
     }
     bookIds.remove(null);
     if (bookIds.isEmpty()) {
       return;
     }
-    BookDefaultEdition.apply(bookIds, markedIds);
+    BookDefaultEdition.apply(bookIds, markedIds, unmarkedIds, arrivedIds);
   }
 
   private static Boolean isChecked(
