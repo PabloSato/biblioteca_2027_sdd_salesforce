@@ -1185,4 +1185,259 @@ private with sharing class BookTriggerTest {
       'Deben renombrarse los 200 libros'
     );
   }
+
+  // ---- Borrado automático de sagas y universos vacíos ----
+
+  private static Saga__c newSagaIn(String name, Id universeId) {
+    Saga__c saga = new Saga__c(Name = name, Universe__c = universeId);
+    insert saga;
+    return saga;
+  }
+
+  private static Book__c newBookInSaga(
+    String name,
+    Id sagaId,
+    Decimal sagaNumber
+  ) {
+    Book__c book = new Book__c(
+      Name = name,
+      Saga__c = sagaId,
+      Saga_Number__c = sagaNumber,
+      Skip_Author_Guard__c = true
+    );
+    insert book;
+    return book;
+  }
+
+  private static Boolean sagaExists(Id sagaId) {
+    return [SELECT COUNT() FROM Saga__c WHERE Id = :sagaId LIMIT 1] == 1;
+  }
+
+  private static Boolean universeExists(Id universeId) {
+    return [SELECT COUNT() FROM Universe__c WHERE Id = :universeId LIMIT 1] ==
+      1;
+  }
+
+  @IsTest
+  static void deletingLastBookOfSagaDeletesSagaAndUniverse() {
+    TestDataFactory.insertDefaultAuthor();
+    Universe__c universe = newUniverse('Universo U');
+    Saga__c saga = newSagaIn('Saga S', universe.Id);
+    Book__c bookA = newBookInSaga('Libro A', saga.Id, 1);
+
+    Test.startTest();
+    delete bookA;
+    Test.stopTest();
+
+    Assert.isFalse(sagaExists(saga.Id), 'La saga vacía debe borrarse');
+    Assert.isFalse(
+      universeExists(universe.Id),
+      'El universo que se queda vacío debe borrarse'
+    );
+  }
+
+  @IsTest
+  static void deletingBookKeepsSagaWithOtherBooks() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga S');
+    Book__c bookA = newBookInSaga('Libro A', saga.Id, 1);
+    newBookInSaga('Libro B', saga.Id, 2);
+
+    Test.startTest();
+    delete bookA;
+    Test.stopTest();
+
+    Assert.isTrue(sagaExists(saga.Id), 'La saga con otro libro debe seguir');
+  }
+
+  @IsTest
+  static void movingBookToAnotherSagaDeletesPreviousEmptySaga() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga1 = newSaga('Saga 1');
+    Saga__c saga2 = newSaga('Saga 2');
+    Book__c bookA = newBookInSaga('Libro A', saga1.Id, 1);
+    newBookInSaga('Libro B', saga2.Id, 1);
+
+    Test.startTest();
+    update new Book__c(Id = bookA.Id, Saga__c = saga2.Id, Saga_Number__c = 2);
+    Test.stopTest();
+
+    Assert.isFalse(
+      sagaExists(saga1.Id),
+      'La saga anterior vacía debe borrarse'
+    );
+    Assert.isTrue(sagaExists(saga2.Id), 'La saga nueva debe seguir');
+    Assert.areEqual(
+      saga2.Id,
+      reloadSaga(bookA.Id).Saga__c,
+      'El libro debe estar en la saga nueva'
+    );
+  }
+
+  @IsTest
+  static void swappingBooksBetweenSagasInOneUpdateKeepsBothSagas() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga1 = newSaga('Saga 1');
+    Saga__c saga2 = newSaga('Saga 2');
+    Book__c bookA = newBookInSaga('Libro A', saga1.Id, 1);
+    Book__c bookB = newBookInSaga('Libro B', saga2.Id, 1);
+
+    Test.startTest();
+    update new List<Book__c>{
+      new Book__c(Id = bookA.Id, Saga__c = saga2.Id),
+      new Book__c(Id = bookB.Id, Saga__c = saga1.Id)
+    };
+    Test.stopTest();
+
+    Assert.isTrue(sagaExists(saga1.Id), 'La saga 1 debe seguir existiendo');
+    Assert.isTrue(sagaExists(saga2.Id), 'La saga 2 debe seguir existiendo');
+  }
+
+  @IsTest
+  static void deletingLastBookWithOwnUniverseDeletesUniverse() {
+    TestDataFactory.insertDefaultAuthor();
+    Universe__c universe = newUniverse('Universo U');
+    Book__c bookA = new Book__c(
+      Name = 'Libro A',
+      Universe__c = universe.Id,
+      Skip_Author_Guard__c = true
+    );
+    insert bookA;
+
+    Test.startTest();
+    delete bookA;
+    Test.stopTest();
+
+    Assert.isFalse(
+      universeExists(universe.Id),
+      'El universo sin contenido debe borrarse'
+    );
+  }
+
+  @IsTest
+  static void movingLastBookFromSagaToOwnUniverseDeletesSagaKeepsUniverse() {
+    TestDataFactory.insertDefaultAuthor();
+    Universe__c universe = newUniverse('Universo U');
+    Saga__c saga = newSagaIn('Saga S', universe.Id);
+    Book__c bookA = newBookInSaga('Libro A', saga.Id, 1);
+
+    Test.startTest();
+    update new Book__c(
+      Id = bookA.Id,
+      Saga__c = null,
+      Saga_Number__c = null,
+      Universe__c = universe.Id
+    );
+    Test.stopTest();
+
+    Assert.isFalse(sagaExists(saga.Id), 'La saga vacía debe borrarse');
+    Assert.isTrue(
+      universeExists(universe.Id),
+      'El universo con el libro propio debe seguir'
+    );
+  }
+
+  @IsTest
+  static void universeWithOwnBookSurvivesWhenItsSagaIsEmptied() {
+    TestDataFactory.insertDefaultAuthor();
+    Universe__c universe = newUniverse('Universo U');
+    Saga__c saga1 = newSagaIn('Saga 1', universe.Id);
+    Book__c bookA = newBookInSaga('Libro A', saga1.Id, 1);
+    insert new Book__c(
+      Name = 'Libro X',
+      Universe__c = universe.Id,
+      Skip_Author_Guard__c = true
+    );
+
+    Test.startTest();
+    delete bookA;
+    Test.stopTest();
+
+    Assert.isFalse(sagaExists(saga1.Id), 'La saga vacía debe borrarse');
+    Assert.isTrue(
+      universeExists(universe.Id),
+      'El universo con libro propio debe seguir'
+    );
+  }
+
+  @IsTest
+  static void untouchedEmptySagaOfSameUniverseSurvives() {
+    TestDataFactory.insertDefaultAuthor();
+    Universe__c universe = newUniverse('Universo U');
+    Saga__c saga1 = newSagaIn('Saga 1', universe.Id);
+    Saga__c saga0 = newSagaIn('Saga 0', universe.Id);
+    Book__c bookA = newBookInSaga('Libro A', saga1.Id, 1);
+
+    Test.startTest();
+    delete bookA;
+    Test.stopTest();
+
+    Assert.isFalse(
+      sagaExists(saga1.Id),
+      'La saga que pierde su libro se borra'
+    );
+    Assert.isTrue(
+      sagaExists(saga0.Id),
+      'La saga vacía que no ha perdido nada debe seguir'
+    );
+    Assert.isTrue(
+      universeExists(universe.Id),
+      'El universo con una saga debe seguir'
+    );
+  }
+
+  @IsTest
+  static void bulkDeleteOf200BooksDeletesTheirSagasAndUniverses() {
+    TestDataFactory.insertDefaultAuthor();
+    List<Universe__c> universes = new List<Universe__c>();
+    for (Integer i = 0; i < 200; i++) {
+      universes.add(
+        new Universe__c(Name = 'Universo ' + String.valueOf(i).leftPad(3, '0'))
+      );
+    }
+    insert universes;
+    List<Saga__c> sagas = new List<Saga__c>();
+    for (Integer i = 0; i < 200; i++) {
+      sagas.add(
+        new Saga__c(
+          Name = 'Saga ' + String.valueOf(i).leftPad(3, '0'),
+          Universe__c = universes[i].Id
+        )
+      );
+    }
+    insert sagas;
+    List<Book__c> books = new List<Book__c>();
+    for (Integer i = 0; i < 200; i++) {
+      books.add(
+        new Book__c(
+          Name = 'Libro ' + String.valueOf(i).leftPad(3, '0'),
+          Saga__c = sagas[i].Id,
+          Saga_Number__c = 1,
+          Skip_Author_Guard__c = true
+        )
+      );
+    }
+    insert books;
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(books, false);
+    Test.stopTest();
+
+    for (Database.DeleteResult result : results) {
+      Assert.isTrue(
+        result.isSuccess(),
+        'Se esperaba borrar correctamente: ' + result.getErrors()
+      );
+    }
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Saga__c LIMIT 1000],
+      'No debe quedar ninguna de las 200 sagas'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Universe__c LIMIT 1000],
+      'No debe quedar ninguno de los 200 universos'
+    );
+  }
 }

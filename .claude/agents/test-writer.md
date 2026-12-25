@@ -45,6 +45,7 @@ These come from real failures in this project. They hold even if the task does n
 - Salesforce keeps one error per field (the last `addError` wins).
 - Apex DML does not round Number fields to their scale: 3.5 reaches the trigger as 3.5.
 - Apex `==` / `!=` on Strings ignore case: use `equals()` when case matters.
+- Spelling exceptions: tests set their own with `TextNormalizer.spellings` (branch 012).
 
 ## Self-check before running the gate
 

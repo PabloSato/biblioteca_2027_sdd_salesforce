@@ -7,6 +7,9 @@ You are running Phase 1 (Spec). Goal: reach shared understanding of what the own
 
 ## Start the feature, once
 
+- Check that `.claude/status.md` is clean, before creating anything:
+  - If `Status` is not `Complete`, the previous branch is unfinished. Tell the owner and wait for their decision.
+  - If `Key decisions` still has entries, the previous branch closed without its cleanup. Run `.claude/rules/journal.md` § Branch close cleanup and finish it before the first spec question. Never mix the two in one message.
 - Create the branch: `git checkout -b <type>/<desc>`, named per `.claude/instructions/git.md`.
 - Create the branch journal folder and copy the spec template into it as `NNN-spec.md` (folder layout, numbering and creation order per `.claude/rules/journal.md`).
 - Point `.claude/status.md` at the branch with `Status: In definition` and an empty `Current task:`, since no task exists yet.

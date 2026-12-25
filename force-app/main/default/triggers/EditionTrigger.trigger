@@ -1,9 +1,16 @@
 trigger EditionTrigger on Edition__c(
   before insert,
   before update,
-  before delete
+  before delete,
+  after update,
+  after delete
 ) {
-  if (Trigger.isDelete) {
+  if (Trigger.isAfter) {
+    EditionHandler.deleteEmptiedCollections(
+      Trigger.old,
+      Trigger.isDelete ? null : Trigger.newMap
+    );
+  } else if (Trigger.isDelete) {
     LocationHandler.blockDeleteWithChildren(
       Trigger.old,
       Copy__c.SObjectType,

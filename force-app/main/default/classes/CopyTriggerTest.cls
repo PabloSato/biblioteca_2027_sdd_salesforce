@@ -181,11 +181,21 @@ private class CopyTriggerTest {
   @IsTest
   static void bulkMoveDeletesEachSourceEdition() {
     insertLocations();
+    List<Collection__c> sourceCollections = new List<Collection__c>();
+    for (Integer i = 0; i < 200; i++) {
+      sourceCollections.add(new Collection__c(Name = 'Source Col ' + i));
+    }
+    Collection__c targetCollection = new Collection__c(Name = 'Target Col');
+    insert sourceCollections;
+    insert targetCollection;
     List<Edition__c> sources = new List<Edition__c>();
     for (Integer i = 0; i < 200; i++) {
-      sources.add(newEdition('Source ' + i));
+      Edition__c source = newEdition('Source ' + i);
+      source.Collection__c = sourceCollections[i].Id;
+      sources.add(source);
     }
     Edition__c target = newEdition('Target');
+    target.Collection__c = targetCollection.Id;
     insert sources;
     insert target;
 
@@ -213,6 +223,8 @@ private class CopyTriggerTest {
     }
     Assert.areEqual(200, successes, 'All 200 moves must succeed.');
     Set<Id> sourceIds = new Map<Id, Edition__c>(sources).keySet();
+    Set<Id> sourceCollectionIds = new Map<Id, Collection__c>(sourceCollections)
+      .keySet();
     Assert.areEqual(
       0,
       countEditions(sourceIds),
@@ -227,6 +239,78 @@ private class CopyTriggerTest {
       201,
       [SELECT COUNT() FROM Copy__c WHERE Edition__c = :target.Id],
       'The target edition must have 201 copies.'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Collection__c WHERE Id IN :sourceCollectionIds],
+      'The 200 source collections must be deleted.'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :targetCollection.Id],
+      'The target collection must stay.'
+    );
+  }
+
+  @IsTest
+  static void deleteLastCopyDeletesEditionAndItsEmptiedCollection() {
+    insertLocations();
+    Collection__c collection = new Collection__c(Name = 'Collection C');
+    insert collection;
+    Edition__c edition = newEdition('Edition E');
+    edition.Collection__c = collection.Id;
+    insert edition;
+    Copy__c copy = newCopy(edition.Id, shelf1.Id);
+    insert copy;
+
+    Test.startTest();
+    delete copy;
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition.Id],
+      'The edition must be deleted with its last copy.'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection.Id],
+      'The collection must be deleted when its last edition is deleted.'
+    );
+  }
+
+  @IsTest
+  static void deleteLastCopyKeepsCollectionWithOtherEditions() {
+    insertLocations();
+    Collection__c collection = new Collection__c(Name = 'Collection C');
+    insert collection;
+    Edition__c edition1 = newEdition('Edition E1');
+    edition1.Collection__c = collection.Id;
+    Edition__c edition2 = newEdition('Edition E2');
+    edition2.Collection__c = collection.Id;
+    insert new List<Edition__c>{ edition1, edition2 };
+    Copy__c copy1 = newCopy(edition1.Id, shelf1.Id);
+    Copy__c copy2 = newCopy(edition2.Id, shelf1.Id);
+    insert new List<Copy__c>{ copy1, copy2 };
+
+    Test.startTest();
+    delete copy1;
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition1.Id],
+      'The edition without copies must be deleted.'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :edition2.Id],
+      'The other edition must stay.'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection.Id],
+      'The collection must stay while it has editions.'
     );
   }
 }

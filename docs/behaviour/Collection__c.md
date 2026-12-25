@@ -26,6 +26,14 @@ Lo que pasa al guardar o borrar un registro de `Collection__c` y no se ve en el 
 - **Código:** `force-app/main/default/triggers/CollectionTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Edition__c/fields/Collection__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition
 
+## Se borra sola al quedarse vacía
+
+- **Tipo:** trigger (after update, after delete, en `Edition__c`)
+- **Se dispara:** al borrar una edición de la colección (a mano, por API/cargas de datos, o porque se borró sola al perder su última copia) o al cambiarle o vaciarle la colección (`Edition__c.Collection__c`).
+- **Hace:** si la colección anterior se queda sin ediciones al final de la operación, el sistema la borra, sin ningún aviso (queda en la papelera). Así, al borrar la última copia de la última edición de una colección, se borran la edición y la colección. Si en la misma operación la colección pierde una edición y gana otra, no se borra. Una colección que se crea o se edita sin ediciones no se borra: solo cuenta quedarse vacía. Si la colección no se puede borrar, la operación que lo provocó (borrar o mover la copia, o borrar la edición o cambiarle la colección) falla con el mensaje de la plataforma y no se guarda nada de ella, también en una carga de varios registros. Limitación conocida: restaurar desde la papelera no tiene lógica propia. Para recuperar una edición cuya colección se borró sola, hay que restaurar primero la colección y después la edición (y después su copia). Restaurar solo la colección la deja vacía, y no se vuelve a borrar sola. Qué ocurre al restaurar la edición mientras la colección sigue borrada no se ha comprobado.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
+
 ## Limitación conocida: restaurar una colección desde la papelera
 
 - **Tipo:** limitación conocida
