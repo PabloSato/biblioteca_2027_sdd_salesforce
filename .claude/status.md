@@ -1,16 +1,18 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-25
-Branch: feat/book-default-edition
-Journal: .claude/journal/015-feat-book-default-edition/
+Branch: feat/home-book-search
+Journal: .claude/journal/016-feat-home-book-search/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
+
+Spec approved, Phase 2 (plan) next.
 
 ## Key decisions (durable)
 
@@ -18,3 +20,5 @@ Current task:
      Full detail lives in NNN-decisions.md. -->
 
 ## Next steps
+
+- Phase 2: write 016-plan.md and tasks/ from 016-spec.md.
