@@ -43,7 +43,7 @@ Status: In progress
   - Objetos: `Book_Author__c`, `Book__c`, `BookService`.
   - Van juntos porque, con la regla activa y sin el cambio del servicio, `createBook`
     dejaría altas a medias y sus tests no cuadrarían con el spec.
-- [ ] 06 — sample-data-and-org-recalculation → tasks/06-sample-data-and-org-recalculation.md <!-- depends on: 02, 03, 04, 05 -->
+- [x] 06 — sample-data-and-org-recalculation → tasks/06-sample-data-and-org-recalculation.md <!-- depends on: 02, 03, 04, 05 -->
   - Objetivo: revisar `data/sample/` con las reglas nuevas (cambios enseñados al owner),
     y en la org: clean, comprobar que solo queda VV.AA., update de VV.AA., load y
     consultas finales sin normalizados vacíos.

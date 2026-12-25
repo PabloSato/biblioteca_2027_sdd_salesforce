@@ -265,3 +265,18 @@ de `docs/quality-gates.md` (sección nueva del 25 de diciembre). El gate no camb
 Why: el owner eligió un solo commit (opción A) en vez de uno aparte para el ajuste.
 Alternatives rejected: un commit aparte antes del de la tarea.
 Files touched: `code-analyzer.yml`, `pmd-biblioteca.xml`, `docs/quality-gates.md`
+
+### 2026-12-25 — Tarea 06: datos de ejemplo sin cambios y recálculo en la org
+
+Decision: tras revisar a mano los JSON de `data/sample/` con las reglas nuevas no hubo ningún
+choque (ni nombres repetidos en el mismo objeto o entre hermanos, ni autores con dos libros del
+mismo título normalizado, ni `Name` de más de 80 caracteres ni alias), así que no se cambió
+ningún fichero de `data/sample/`. En la org se hizo `clean` (34 borrados y 7 que ya no
+existían), se comprobó que solo quedaba VV.AA. en `Author__c` y que los otros 13 objetos
+estaban vacíos, se actualizó VV.AA. (Id conservado: `a07fj00001SqnN4AAJ`, ahora con
+`Normalized_Name__c` `vv.aa.` y alias vacíos) y se hizo `load` (41 registros). Las consultas
+finales dieron 0 registros con `Normalized_Name__c` vacío en los 14 objetos y 0 autores con
+alias y sin `Normalized_Alias__c`.
+Why: la spec pedía que todos los registros de la org acabaran con los dos campos calculados.
+Alternatives rejected: ninguna.
+Files touched: ninguno

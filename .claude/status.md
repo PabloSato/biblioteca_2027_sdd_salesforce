@@ -6,16 +6,16 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/name-normalization
 Journal: .claude/journal/012-feat-name-normalization/
-Current task: .claude/journal/012-feat-name-normalization/tasks/06-sample-data-and-org-recalculation.md
+Current task: .claude/journal/012-feat-name-normalization/tasks/07-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tareas 01, 02, 03, 04 y 05 cerradas (`TextNormalizer`, `Spelling_Exception__mdt`, nombres
-únicos en toda la app, nombres únicos dentro de su padre, títulos de libro y edición, y libros
-duplicados por autor con `BookAuthorHandler`, `BookHandler` y `BookService`, todo desplegado);
-siguiente: tarea 06 (datos de ejemplo y recálculo en la org).
+Tareas 01 a 06 cerradas (`TextNormalizer`, `Spelling_Exception__mdt`, nombres únicos en toda
+la app, nombres únicos dentro de su padre, títulos de libro y edición, libros duplicados por
+autor con `BookAuthorHandler`, `BookHandler` y `BookService`, todo desplegado, y datos de
+ejemplo y VV.AA. recalculados en la org); siguiente: tarea 07 (documentación).
 
 ## Key decisions (durable)
 
@@ -64,4 +64,4 @@ siguiente: tarea 06 (datos de ejemplo y recálculo en la org).
 
 ## Next steps
 
-- Phase 3: execute task 06 (`/clear`, then `/start`).
+- Phase 3: execute task 07 (`/clear`, then `/start`).
