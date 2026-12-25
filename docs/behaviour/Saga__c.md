@@ -34,6 +34,22 @@ Lo que pasa al guardar o borrar un registro de `Saga__c` y no se ve en el propio
 - **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Book__c/fields/Saga__c.field-meta.xml`
 - **Desde:** 004-feat-book-saga-universe
 
+## Se borra sola al quedarse vacía
+
+- **Tipo:** trigger (after update, after delete, en `Book__c`)
+- **Se dispara:** al borrar un libro de la saga (desde la interfaz o por API/cargas de datos) o al cambiarle o vaciarle la saga (`Saga__c`).
+- **Hace:** si la saga de la que sale el libro se queda sin libros al final de la operación, el sistema la borra, sin ningún aviso (queda en la papelera). Si en la misma operación la saga pierde un libro y gana otro, no se borra. Una saga que se crea o se edita sin libros no se borra: solo cuenta quedarse vacía. Al borrarse, se comprueba su universo (ver [Al borrarla o cambiarle el universo se comprueba su universo (resumen)](#al-borrarla-o-cambiarle-el-universo-se-comprueba-su-universo-resumen)). Si la saga no se puede borrar, el borrado o el cambio del libro falla con el mensaje de la plataforma y no se guarda nada de la operación, también en una carga de varios libros. Limitación conocida: restaurar desde la papelera no tiene lógica propia. Para recuperar un libro cuya saga se borró sola, hay que restaurar primero la saga y después el libro. Restaurar solo la saga la deja vacía, y no se vuelve a borrar sola. Qué ocurre al restaurar el libro mientras la saga sigue borrada no se ha comprobado.
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
+
+## Al borrarla o cambiarle el universo se comprueba su universo (resumen)
+
+- **Tipo:** trigger (after update, after delete)
+- **Se dispara:** al borrar una saga (a mano o porque se borró sola) o al cambiarle o vaciarle el universo (`Universe__c`).
+- **Hace:** si el universo anterior se queda sin sagas ni libros, el sistema lo borra. Editar una saga sin cambiarle el universo no comprueba nada. Detalle en [Universe__c — Se borra solo al quedarse vacío](Universe__c.md#se-borra-solo-al-quedarse-vacío).
+- **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `SagaHandler`, `UniverseHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
+
 ## Número de sus libros único dentro de la saga (resumen)
 
 - **Tipo:** unicidad (en `Book__c`)

@@ -29,6 +29,12 @@ Full detail lives in each branch's `NNN-decisions.md`.
   Assigning such a field on a record with Id throws `SObjectException` «Field is not
   writeable» — branch 005.
 
+- Deleting a parent left empty from an `after` trigger uses `delete as user` with no
+  `try/catch`: if the delete fails, the child's whole operation fails (all or nothing), also
+  in loads of 200. Find the empty parents with an anti-join
+  `Id NOT IN (SELECT <lookup> FROM … WHERE <lookup> != NULL)`, counting the state at the
+  end of the operation — branch 013.
+
 ## Tests and test-writer
 
 - `test-writer` cannot list or search the repo: it does not find existing tests affected

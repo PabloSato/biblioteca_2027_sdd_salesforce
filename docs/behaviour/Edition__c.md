@@ -74,6 +74,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/triggers/CollectionTrigger.trigger` (→ `LocationHandler`)
 - **Desde:** 005-feat-book-edition
 
+## Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)
+
+- **Tipo:** trigger (after update, after delete)
+- **Se dispara:** al borrar una edición (a mano o porque se borró sola al quedarse sin copias) o al cambiarle o vaciarle la colección (`Collection__c`).
+- **Hace:** si la colección anterior se queda sin ediciones, el sistema la borra, sin aviso. Si no se puede borrar, el borrado o el cambio de la edición falla con el mensaje de la plataforma. Detalle en [Collection__c — Se borra sola al quedarse vacía](Collection__c.md#se-borra-sola-al-quedarse-vacía).
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
+
 ## Limitación conocida: restaurar una edición desde la papelera
 
 - **Tipo:** limitación conocida
@@ -102,6 +110,6 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** trigger (en `Copy__c`)
 - **Se dispara:** al borrar la última copia de la edición o al pasarla a otra edición.
-- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición).
+- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición). Si con eso su colección se queda sin ediciones, también se borra la colección (ver [Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)](#al-borrarla-o-cambiarle-la-colección-se-borra-la-colección-si-queda-vacía-resumen)).
 - **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`)
-- **Desde:** 011-feat-book-edition-service
+- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup

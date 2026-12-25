@@ -26,6 +26,14 @@ Lo que pasa al guardar o borrar un registro de `Universe__c` y no se ve en el pr
 - **Código:** `force-app/main/default/triggers/UniverseTrigger.trigger`; `force-app/main/default/objects/Book__c/fields/Universe__c.field-meta.xml`
 - **Desde:** 001-feat-catalog-base-objects (sagas); 004-feat-book-saga-universe (libros)
 
+## Se borra solo al quedarse vacío
+
+- **Tipo:** trigger (after update, after delete, en `Saga__c` y en `Book__c`)
+- **Se dispara:** al borrar una saga del universo (a mano o porque se borró sola al perder su último libro) o al cambiarle o vaciarle el universo (`Saga__c.Universe__c`), y al borrar un libro que tiene el universo como universo propio o al cambiarle o vaciarle ese campo (`Book__c.Universe__c`). Desde la interfaz o por API/cargas de datos.
+- **Hace:** si el universo anterior se queda sin sagas y sin libros propios al final de la operación, el sistema lo borra, sin ningún aviso (queda en la papelera). Así, al borrar el último libro de una saga se borra la saga y, si con eso el universo queda vacío, también el universo. Un universo que solo tenía sagas también se borra al perder la última. Si en la misma operación el universo pierde un hijo y gana otro, no se borra (por ejemplo, un libro que pasa de una saga del universo a tenerlo como universo propio). Un universo que se crea o se edita sin contenido no se borra: solo cuenta quedarse vacío. Las sagas vacías que no han perdido nada en la operación no se borran, aunque su universo se compruebe. Si el universo no se puede borrar, la operación que lo provocó falla con el mensaje de la plataforma y no se guarda nada de ella, también en una carga de varios registros. Limitación conocida: restaurar desde la papelera no tiene lógica propia. Para recuperar una saga o un libro cuyo universo se borró solo, hay que restaurar primero el universo. Restaurar solo el universo lo deja vacío, y no se vuelve a borrar solo. Qué ocurre al restaurar el hijo mientras el universo sigue borrado no se ha comprobado.
+- **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `SagaHandler`); `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`); `force-app/main/default/classes/UniverseHandler.cls`
+- **Desde:** 013-feat-empty-catalog-cleanup
+
 ## Universo efectivo de los libros (resumen)
 
 - **Tipo:** fórmula (en `Book__c`)

@@ -66,6 +66,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Código:** `force-app/main/default/triggers/SagaTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/triggers/UniverseTrigger.trigger`
 - **Desde:** 004-feat-book-saga-universe
 
+## Al borrarlo o cambiarle la saga o el universo se borran los que quedan vacíos (resumen)
+
+- **Tipo:** trigger (after update, after delete)
+- **Se dispara:** al borrar un libro o al cambiarle o vaciarle la saga (`Saga__c`) o el universo propio (`Universe__c`).
+- **Hace:** si la saga o el universo propio anteriores se quedan vacíos, el sistema los borra, sin aviso, y si con la saga su universo queda vacío, también el universo. Si alguno no se puede borrar, el borrado o el cambio del libro falla con el mensaje de la plataforma. Detalle en [Saga__c — Se borra sola al quedarse vacía](Saga__c.md#se-borra-sola-al-quedarse-vacía) y [Universe__c — Se borra solo al quedarse vacío](Universe__c.md#se-borra-solo-al-quedarse-vacío).
+- **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`, `UniverseHandler`)
+- **Desde:** 013-feat-empty-catalog-cleanup
+
 ## No se puede borrar si tiene ediciones
 
 - **Tipo:** restricción de borrado (trigger before delete)
@@ -86,9 +94,9 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar un libro desde la papelera.
-- **Hace:** las reglas de saga, número y universo y la unicidad del número se comprueban al crear y al editar un libro, no al restaurarlo. Si al restaurar un libro otro libro de la misma saga ya tiene su número, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Si el único libro de una saga está en la papelera, la saga puede borrarse (no cuenta como «con libros»); qué ocurre al restaurar después ese libro no se ha comprobado y podría quedar un libro con número y sin saga. Restaurar tampoco recalcula `Name`, `Normalized_Name__c` ni `Subtitle__c`, ni comprueba la regla de libros duplicados: el libro vuelve con lo que tenía y se corrige al volver a guardarlo. Un libro duplicado restaurado no da error al volver a guardarlo mientras no cambie su título normalizado, porque la regla solo se comprueba cuando cambia.
+- **Hace:** las reglas de saga, número y universo y la unicidad del número se comprueban al crear y al editar un libro, no al restaurarlo. Si al restaurar un libro otro libro de la misma saga ya tiene su número, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Si el único libro de una saga está en la papelera, la saga puede borrarse (no cuenta como «con libros»); qué ocurre al restaurar después ese libro no se ha comprobado y podría quedar un libro con número y sin saga. Restaurar tampoco recalcula `Name`, `Normalized_Name__c` ni `Subtitle__c`, ni comprueba la regla de libros duplicados: el libro vuelve con lo que tenía y se corrige al volver a guardarlo. Un libro duplicado restaurado no da error al volver a guardarlo mientras no cambie su título normalizado, porque la regla solo se comprueba cuando cambia. Como la saga o el universo se borran solos al perder su último libro, es más frecuente que al restaurar un libro su saga o su universo ya no existan: hay que restaurarlos primero (ver [Saga__c — Se borra sola al quedarse vacía](Saga__c.md#se-borra-sola-al-quedarse-vacía)).
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Book__c/fields/Unique_Key__c.field-meta.xml`
-- **Desde:** 004-feat-book-saga-universe; cambia en 012-feat-name-normalization
+- **Desde:** 004-feat-book-saga-universe; cambia en 012-feat-name-normalization; cambia en 013-feat-empty-catalog-cleanup
 
 ## Solo se crea con el alta de libros
 

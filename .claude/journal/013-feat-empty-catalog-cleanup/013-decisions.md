@@ -51,3 +51,26 @@ Why: el filtro `Collection__c IN :candidateIds` de la subconsulta excluye los nu
 cadena copia → edición → colección sale sola del `after delete` de `EditionTrigger`.
 Alternatives rejected: ninguna; se siguió la orden de trabajo sin desviaciones.
 Files touched: `force-app/main/default/classes/EditionHandler.cls`, `force-app/main/default/triggers/EditionTrigger.trigger`, `force-app/main/default/classes/CopyTriggerTest.cls`, `force-app/main/default/classes/EditionTriggerTest.cls`
+
+### 2026-12-25 — Spec y plan aprobados; comportamiento del borrado automático
+
+Decision: el owner aprueba el spec y el plan (3 tareas). El borrado automático de un padre
+vacío es todo o nada: si el padre no se puede borrar, falla la operación entera, también en
+cargas de 200 registros, y no hay `try/catch`. Es silencioso, sin aviso, y no hay lógica
+nueva al restaurar desde la papelera (limitación conocida).
+Why: decisión del owner; mantiene el catálogo coherente sin estados a medias y sin código
+de recuperación que mantener.
+Alternatives rejected: capturar el error y seguir (deja operaciones a medias); avisar al
+usuario al borrar; lógica propia al restaurar.
+Files touched: `.claude/journal/013-feat-empty-catalog-cleanup/013-spec.md`, `.claude/journal/013-feat-empty-catalog-cleanup/013-plan.md`
+
+### 2026-12-25 — Tarea 03: documentación del borrado de catálogo vacío
+
+Decision: las seis fichas de `docs/behaviour/` (`Saga__c`, `Universe__c`, `Collection__c`,
+`Book__c`, `Edition__c`, `Copy__c`) documentan el borrado automático, con la limitación al
+restaurar y lo no comprobado marcado como tal. Contrastadas con el código antes de
+escribir; sin desviaciones. `run-lint.sh` sin Critical ni High (450 avisos Moderate, Low e
+Info, todos en ficheros que la tarea no toca). Sin deploy: no cambia nada bajo `force-app/`.
+Why: el owner pidió documentar siempre todo.
+Alternatives rejected: ninguna; se siguió la orden de trabajo.
+Files touched: `docs/behaviour/Saga__c.md`, `docs/behaviour/Universe__c.md`, `docs/behaviour/Collection__c.md`, `docs/behaviour/Book__c.md`, `docs/behaviour/Edition__c.md`, `docs/behaviour/Copy__c.md`
