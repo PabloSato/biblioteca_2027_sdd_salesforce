@@ -66,6 +66,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`, `BookOwnership`); `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookOwnership`); `force-app/main/default/objects/Book__c/fields/Is_Owned__c.field-meta.xml`
 - **Desde:** 014-feat-book-owned-flag
 
+## Siempre tiene una edición por defecto (resumen)
+
+- **Tipo:** trigger (en `Book_Edition__c` y en `Edition__c`)
+- **Se dispara:** al crear, editar o borrar un Libro-Edición del libro, y al borrarse una de sus ediciones.
+- **Hace:** si el libro tiene ediciones, exactamente uno de sus Libro-Edición está marcado «Por defecto» (`Is_Default__c`): la edición que lo representa cuando hay que enseñar una sola portada. Sin ediciones, ninguno. Detalle en [Book_Edition__c — Edición por defecto de su libro](Book_Edition__c.md#edición-por-defecto-de-su-libro).
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookDefaultEdition`); `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `BookDefaultEdition`)
+- **Desde:** 015-feat-book-default-edition
+
 ## Su saga y su universo no se pueden borrar (resumen)
 
 - **Tipo:** restricción de borrado (en `Saga__c` y en `Universe__c`)

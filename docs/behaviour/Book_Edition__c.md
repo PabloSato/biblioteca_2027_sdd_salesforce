@@ -18,6 +18,14 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 - **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookOwnership`)
 - **Desde:** 014-feat-book-owned-flag
 
+## Edición por defecto de su libro
+
+- **Tipo:** trigger (after insert, after update, after delete; también after delete en `Edition__c`)
+- **Se dispara:** al crear, editar (aunque solo cambie otro campo) o borrar un Libro-Edición, desde la interfaz o por API/cargas de datos, y al borrarse su edición (a mano o sola al quedarse sin copias).
+- **Hace:** `Is_Default__c` («Por defecto») marca el vínculo cuya edición representa al libro cuando hay que enseñar una sola portada. Todo libro con ediciones tiene exactamente un vínculo marcado, y un libro sin ediciones ninguno; la marca va en el vínculo, así que una antología puede ser la marcada de un libro y no de otro. El primer vínculo de un libro queda marcado solo; si se crean a la vez varios de un libro que no tenía ninguno, queda marcado el más antiguo. Añadir vínculos sin marcar (como hace el alta con `BookService`) no cambia la marca. Marcar otro a mano, o crearlo ya marcado, desmarca solo el anterior. Desmarcar el marcado pasa la marca al más antiguo de los demás; si es el único, se vuelve a marcar. Borrar el marcado, también en cascada con su edición, pasa la marca al más antiguo de los que quedan. Si en una misma operación se marcan a mano varios del mismo libro, gana el más antiguo de ellos y los demás quedan desmarcados, sin error. Al cambiar el libro de un vínculo: el libro de destino conserva su marcado y el que llega queda desmarcado, salvo que en el mismo guardado se marque a mano; si el destino no tenía vínculos, el que llega queda marcado; el libro de origen pasa la marca al más antiguo que le queda. «El más antiguo» es el vínculo con la fecha de creación (`CreatedDate`) más antigua del propio vínculo, no de su edición; a igual fecha, el de Id menor. Cada vez, el libro afectado (y el de origen si cambia de libro) queda cumpliendo la regla aunque antes no la cumpliera. Solo se guardan los vínculos cuyo valor cambia. Si el mantenimiento falla, la operación entera falla con el mensaje de la plataforma. Lo editan los usuarios con `LibraryManager`; no está en ningún layout, lista relacionada, página Lightning ni list view. Limitación conocida: restaurar desde la papelera vínculos o ediciones no corrige la marca, y un libro puede quedar con dos marcados o con ninguno; se corrige al crear, editar o borrar cualquier vínculo de ese libro, o relanzando `scripts/apex/book-default-edition-initial-marking.apex`, con el que se marcaron una vez los datos que ya existían y que se puede relanzar sin efectos secundarios.
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookDefaultEdition`); `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `BookDefaultEdition`); `force-app/main/default/objects/Book_Edition__c/fields/Is_Default__c.field-meta.xml`
+- **Desde:** 015-feat-book-default-edition
+
 ## La edición no se puede cambiar
 
 - **Tipo:** restricción de edición (master-detail no reasignable)
@@ -30,9 +38,9 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 
 - **Tipo:** borrado en cascada (en `Edition__c`)
 - **Se dispara:** al borrar la edición a la que apunta el campo `Edition__c`.
-- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no se borran. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición). La edición también se borra sola, con sus Libro-Edición, al quedarse sin copias (ver [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición)). Cuando la edición se borra sola, «Lo tengo» de sus libros se recalcula (ver [Copy__c — Recalcula «Lo tengo» de sus libros (resumen)](Copy__c.md#recalcula-lo-tengo-de-sus-libros-resumen)).
+- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no se borran. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición). La edición también se borra sola, con sus Libro-Edición, al quedarse sin copias (ver [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición)). Cuando la edición se borra sola, «Lo tengo» de sus libros se recalcula (ver [Copy__c — Recalcula «Lo tengo» de sus libros (resumen)](Copy__c.md#recalcula-lo-tengo-de-sus-libros-resumen)). Cada libro que pierde así su vínculo marcado pasa la marca al más antiguo de los que le quedan (ver [Edición por defecto de su libro](#edición-por-defecto-de-su-libro)).
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition; ampliado en 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag
+- **Desde:** 005-feat-book-edition; ampliado en 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag; cambia en 015-feat-book-default-edition
 
 ## Su libro no se puede borrar (resumen)
 
@@ -46,6 +54,6 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar un Libro-Edición desde la papelera.
-- **Hace:** la regla «un libro solo una vez en cada edición» se comprueba al crear y al editar, no al restaurar. Si al restaurar un Libro-Edición su edición ya tiene ese libro, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio.
+- **Hace:** la regla «un libro solo una vez en cada edición» se comprueba al crear y al editar, no al restaurar. Si al restaurar un Libro-Edición su edición ya tiene ese libro, la marca de único de `Unique_Key__c` impide restaurarlo con el error genérico de la plataforma, no con el mensaje propio. Restaurar tampoco corrige «Por defecto» (ver [Edición por defecto de su libro](#edición-por-defecto-de-su-libro)).
 - **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Book_Edition__c/fields/Unique_Key__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; cambia en 015-feat-book-default-edition

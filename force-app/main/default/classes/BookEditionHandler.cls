@@ -89,6 +89,60 @@ public with sharing class BookEditionHandler {
     BookOwnership.recalculate(bookIds);
   }
 
+  /**
+   * @description Keeps exactly one default link per book after links are created,
+   * updated or deleted. Does nothing while BookDefaultEdition saves its own changes.
+   * @param newRecords Trigger.new (null on delete).
+   * @param oldRecords Trigger.old (null on insert).
+   */
+  public static void maintainDefaultEdition(
+    List<Book_Edition__c> newRecords,
+    List<Book_Edition__c> oldRecords
+  ) {
+    if (BookDefaultEdition.saving) {
+      return;
+    }
+    Set<Id> bookIds = new Set<Id>();
+    Set<Id> markedIds = new Set<Id>();
+    Set<Id> unmarkedIds = new Set<Id>();
+    Set<Id> arrivedIds = new Set<Id>();
+    if (newRecords != null && oldRecords == null) {
+      for (Book_Edition__c record : newRecords) {
+        bookIds.add(record.Book__c);
+        if (record.Is_Default__c) {
+          markedIds.add(record.Id);
+        }
+      }
+    } else if (newRecords == null && oldRecords != null) {
+      for (Book_Edition__c record : oldRecords) {
+        bookIds.add(record.Book__c);
+      }
+    } else if (newRecords != null && oldRecords != null) {
+      for (Integer i = 0; i < newRecords.size(); i++) {
+        Book_Edition__c current = newRecords[i];
+        Book_Edition__c previous = oldRecords[i];
+        bookIds.add(current.Book__c);
+        Boolean moved = current.Book__c != previous.Book__c;
+        if (moved) {
+          bookIds.add(previous.Book__c);
+        }
+        if (current.Is_Default__c && !previous.Is_Default__c) {
+          markedIds.add(current.Id);
+        } else if (!current.Is_Default__c && previous.Is_Default__c) {
+          unmarkedIds.add(current.Id);
+        }
+        if (moved && !markedIds.contains(current.Id)) {
+          arrivedIds.add(current.Id);
+        }
+      }
+    }
+    bookIds.remove(null);
+    if (bookIds.isEmpty()) {
+      return;
+    }
+    BookDefaultEdition.apply(bookIds, markedIds, unmarkedIds, arrivedIds);
+  }
+
   private static Boolean isChecked(
     Book_Edition__c record,
     Map<Id, Book_Edition__c> oldMap

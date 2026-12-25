@@ -58,6 +58,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition; ampliado en 006-feat-copy
 
+## Al borrarla, sus libros conservan una edición por defecto (resumen)
+
+- **Tipo:** trigger (before delete, after delete)
+- **Se dispara:** al borrar una edición, a mano (si no tiene copias) o sola al quedarse sin copias.
+- **Hace:** sus Libro-Edición se borran en cascada sin lanzar su trigger; antes de borrarlos, el sistema anota sus libros y, después, cada libro cuyo vínculo marcado «Por defecto» era el de esta edición pasa la marca al más antiguo de los que le quedan. Un libro que se queda sin vínculos no tiene marca. Si falla, el borrado de la edición (y la operación de la copia que lo provocó) falla con el mensaje de la plataforma. Detalle en [Book_Edition__c — Edición por defecto de su libro](Book_Edition__c.md#edición-por-defecto-de-su-libro).
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `BookDefaultEdition`)
+- **Desde:** 015-feat-book-default-edition
+
 ## No se puede borrar si tiene copias
 
 - **Tipo:** restricción de borrado (trigger before delete)
@@ -86,9 +94,9 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar una edición desde la papelera.
-- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio. Restaurar tampoco recalcula `Name` ni `Normalized_Name__c`; se corrigen al volver a guardar la edición.
+- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio. Restaurar tampoco recalcula `Name` ni `Normalized_Name__c`; se corrigen al volver a guardar la edición. Restaurar tampoco corrige «Por defecto» de sus libros (ver [Book_Edition__c — Edición por defecto de su libro](Book_Edition__c.md#edición-por-defecto-de-su-libro)).
 - **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Edition__c/fields/ISBN__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization
+- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization; cambia en 015-feat-book-default-edition
 
 ## Solo se crea con el alta de ediciones
 
@@ -110,6 +118,6 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** trigger (en `Copy__c`)
 - **Se dispara:** al borrar la última copia de la edición o al pasarla a otra edición.
-- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición). Si con eso su colección se queda sin ediciones, también se borra la colección (ver [Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)](#al-borrarla-o-cambiarle-la-colección-se-borra-la-colección-si-queda-vacía-resumen)). Sus libros recalculan «Lo tengo» (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)).
+- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición). Si con eso su colección se queda sin ediciones, también se borra la colección (ver [Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)](#al-borrarla-o-cambiarle-la-colección-se-borra-la-colección-si-queda-vacía-resumen)). Sus libros recalculan «Lo tengo» (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)). Sus libros conservan una edición por defecto (ver [Al borrarla, sus libros conservan una edición por defecto (resumen)](#al-borrarla-sus-libros-conservan-una-edición-por-defecto-resumen)).
 - **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`)
-- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup; cambia en 014-feat-book-owned-flag
+- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup; cambia en 014-feat-book-owned-flag; cambia en 015-feat-book-default-edition
