@@ -139,8 +139,6 @@ Análisis parcial: la metadata no muestra todo lo que depende de estos objetos.
 
 - Los tests de las dos cadenas completas pasan, incluidos con 200 registros.
 - `docs/behaviour/` describe el comportamiento nuevo en los seis objetos.
-- (owner-verified) En la org, borrar el último libro de una saga de un universo sin más
-  contenido borra la saga y el universo.
 
 ## Open questions
 

@@ -14,11 +14,11 @@ state of the **branch as a whole**, not of a single task.
 - `In definition` — Phase 1: the spec is still being written; no plan, no code.
 - `In progress` — spec approved. With `Current task:` empty, Phase 2 (plan) is next; with
   `Current task:` set, tasks are being executed (Phase 3).
-- `On review` — a task is implemented and its automatic checks are green, but it has an
-  owner-verifiable part (only visible in the org in the browser, or configured by clicks)
-  still waiting for the owner's verdict. **The pointer cannot advance while status is
-  `On review`.** An agent arriving on a fresh session must stop, report that the current
-  task awaits the owner's feedback, and NOT start the next task.
+- `On review` — a task is implemented and its automatic checks are green, but the owner
+  still has to configure something by clicks because it can't be metadata. Never used to
+  have the owner check a result: the owner doesn't verify by hand in the org. **The pointer
+  cannot advance while status is `On review`.** An agent arriving on a fresh session must
+  stop, report what the owner still has to configure, and NOT start the next task.
 - `Complete` — every task for the branch is `[x]` and committed, and the branch close
   cleanup below is done.
 
@@ -27,9 +27,9 @@ state of the **branch as a whole**, not of a single task.
 Each task in the plan index is `[ ]` (not done) or `[x]` (done). There is no third
 checkbox value: "waiting for feedback" is NOT done, so the box stays `[ ]` and the _branch_
 status carries `On review` instead. **The agent only ticks `[x]` when the task is truly
-complete** — Gate B approved AND, if required, owner-verified. The `[ ]` → `[x]` transition
-for an owner-verifiable task is triggered by the owner's confirmation, never by the agent
-alone.
+complete** — Gate B approved AND, if the owner had to configure something by clicks, that
+setup confirmed. The `[ ]` → `[x]` transition for such a task is triggered by the owner's
+confirmation, never by the agent alone.
 
 ## Per-branch folder — `.claude/journal/NNN-<branch>/`
 

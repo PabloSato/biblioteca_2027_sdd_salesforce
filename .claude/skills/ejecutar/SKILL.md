@@ -16,9 +16,9 @@ You may read `NNN-plan.md` only at step 7, to tick the task.
 
 ## If status is `On review`
 
-Don't implement: the previous task is waiting for the owner's verdict. Say what needs verifying and stop.
+Don't implement: the previous task is waiting for the owner to configure something by clicks. Say what needs configuring and stop.
 
-- If the owner confirms it's fine, close the task (step 7).
+- If the owner confirms it's done, close the task (step 7).
 - If the owner reports a problem ("no, more X"), it reopens the same task, never a new one. Record it in the task file and stop.
 
 ## Steps
@@ -32,8 +32,8 @@ Don't implement: the previous task is waiting for the owner's verdict. Say what 
 3. **Implement** what makes the tests pass, and nothing beyond the task's scope. Review the code against every test before going to the org: green is checked by the deploy in step 4, not by a separate `run-red.sh`.
 4. **Run the checks** in order (see Definition of done). If the deploy fails, nothing was saved: fix all the reported failures together, then repeat the checks.
 5. **Gate B — result.** Present what was done, the files touched, the output of each check and any deviation from the task. Wait for the owner's approval.
-6. **Owner verification.** If the task has a part only visible in the org (layouts, Lightning pages, app and tabs, LWC) or configured by clicks, leave the checkbox `[ ]`, set `status.md` to `On review`, stop and ask the owner to verify it. Only the owner's confirmation advances it.
-7. **Close**, once Gate B is approved and the owner has verified, if that was needed:
+6. **Owner setup.** Only if the task needs something the owner must configure by clicks because it can't be metadata: leave the checkbox `[ ]`, set `status.md` to `On review`, stop and tell the owner what to configure. Only the owner's confirmation advances it. Never use `On review` to have the owner check a result: the owner doesn't verify by hand in the org (CLAUDE.md § Workflow).
+7. **Close**, once Gate B is approved and, if step 6 applied, the owner has confirmed the setup:
    1. Tick the task `[x]` in `NNN-plan.md`.
    2. Append every decision to `NNN-decisions.md`. It is append-only, so never rewrite past entries. If a decision changes how a pending task must be done (for example, it reclassifies an expected red), fix that task file in the same commit or ask the owner, because a lesson only written in the log is not applied. For where each lesson goes, use the destinations in `.claude/rules/journal.md` § Branch close cleanup.
    3. If tasks remain, point `.claude/status.md` to the next one. If none remain, mark the branch `Complete` and run `.claude/rules/journal.md` § Branch close cleanup, so the next branch gets a clean `status.md`. Wait for the owner's approval of the lessons before committing.

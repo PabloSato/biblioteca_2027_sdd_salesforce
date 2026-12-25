@@ -167,10 +167,6 @@ En «Al borrar o mover la última copia se borra su edición»:
 - [ ] `scripts/gates/run-lint.sh` green.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
-**Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**
-
-- Ninguna.
-
 Esta es la última tarea: al cerrarla se hace el «Branch close cleanup» de
 `.claude/rules/journal.md` antes del commit.
 

@@ -164,10 +164,6 @@ Gates:
 - [ ] `scripts/gates/run-deploy.sh` green: deployed to `biblioteca` with the task's Apex tests passing.
 - [ ] Gates pass with this task applied alone (no dependency on a later task).
 
-**Owner verification (only if the behaviour can only be seen in the org or is configured by clicks):**
-
-- Ninguna: todo se comprueba con tests de Apex y deploy.
-
 ## Out of scope for this task
 
 - Libros, sagas y universos: tarea 01.
