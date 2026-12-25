@@ -86,9 +86,9 @@ Indicaciones para `test-writer`:
 
 - `EditionTriggerTest.bulkDeleteBlocksOnlyEditionsWithCopies`: se amplía para que sea el test
   de 200 de esta tarea (una sola prueba de 200 por trigger). Se crean 100 libros; el libro k
-  se vincula primero (un `insert` de 100 vínculos, todos con `Is_Default__c` = true) a la
-  edición impar `2k + 1`, que se borra, y después (otro `insert` de 100, todos en false) a la
-  edición par `2k`, que tiene copia y no se borra. Después del borrado se comprueba además que
+  (k de 0 a 99) se vincula primero (un `insert` de 100 vínculos, todos con `Is_Default__c` =
+  true) a la edición impar `2k + 1`, que se borra, y después (otro `insert` de 100, todos en
+  false) a la edición par `2k`, que tiene copia y no se borra (200 ediciones, índices 0 a 199). Después del borrado se comprueba además que
   los 100 libros tienen exactamente un vínculo (el de su edición par) y que está en true. Las
   aserciones que ya tiene se quedan tal cual.
 
@@ -143,9 +143,10 @@ Edición (`EditionTriggerTest`):
       tres libros. A tiene A–E (true), A2 (false) y A3 (false); B tiene B0 (true) y B–E
       (false); C solo tiene C–E (true). Se borra E → A2 true y A3 false; B0 sigue true; C no
       tiene vínculos.
-- [ ] E2 — Lote de 200 (test ampliado `bulkDeleteBlocksOnlyEditionsWithCopies`): se borran
-      las 200 ediciones → además de lo que ya comprueba, los 100 libros tienen exactamente un
-      vínculo, en true; sin pasar los límites.
+- [ ] E2 — Lote de 200 (test ampliado `bulkDeleteBlocksOnlyEditionsWithCopies`): se intenta
+      borrar las 200 ediciones; las 100 impares (sin copias) se borran y las 100 pares (con
+      copia) se rechazan → además de lo que ya comprueba, los 100 libros tienen exactamente un
+      vínculo (el de su edición par), en true; sin pasar los límites.
 
 Gates:
 

@@ -332,6 +332,36 @@ private class EditionTriggerTest {
       copies.add(new Copy__c(Edition__c = editions[i].Id, Shelf__c = shelf.Id));
     }
     insert copies;
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = new List<Book__c>();
+    for (Integer k = 0; k < 100; k++) {
+      books.add(
+        new Book__c(Name = 'Libro lote ' + k, Skip_Author_Guard__c = true)
+      );
+    }
+    insert books;
+    List<Book_Edition__c> oddLinks = new List<Book_Edition__c>();
+    for (Integer k = 0; k < 100; k++) {
+      oddLinks.add(
+        new Book_Edition__c(
+          Book__c = books[k].Id,
+          Edition__c = editions[2 * k + 1].Id,
+          Is_Default__c = true
+        )
+      );
+    }
+    insert oddLinks;
+    List<Book_Edition__c> evenLinks = new List<Book_Edition__c>();
+    for (Integer k = 0; k < 100; k++) {
+      evenLinks.add(
+        new Book_Edition__c(
+          Book__c = books[k].Id,
+          Edition__c = editions[2 * k].Id,
+          Is_Default__c = false
+        )
+      );
+    }
+    insert evenLinks;
 
     Test.startTest();
     List<Database.DeleteResult> results = Database.delete(editions, false);
@@ -356,6 +386,107 @@ private class EditionTriggerTest {
       100,
       [SELECT COUNT() FROM Copy__c WHERE Shelf__c = :shelf.Id],
       'Deben quedar 100 copias'
+    );
+    Map<Id, List<Book_Edition__c>> linksByBook = new Map<Id, List<Book_Edition__c>>();
+    for (Book_Edition__c link : [
+      SELECT Id, Book__c, Edition__c, Is_Default__c
+      FROM Book_Edition__c
+      WHERE Book__c IN :books
+    ]) {
+      if (!linksByBook.containsKey(link.Book__c)) {
+        linksByBook.put(link.Book__c, new List<Book_Edition__c>());
+      }
+      linksByBook.get(link.Book__c).add(link);
+    }
+    for (Integer k = 0; k < 100; k++) {
+      List<Book_Edition__c> links = linksByBook.get(books[k].Id);
+      Assert.areEqual(
+        1,
+        links.size(),
+        'El libro ' + k + ' debe tener un vínculo'
+      );
+      Assert.areEqual(
+        editions[2 * k].Id,
+        links[0].Edition__c,
+        'El vínculo que queda es el de la edición par, libro ' + k
+      );
+      Assert.isTrue(
+        links[0].Is_Default__c,
+        'El vínculo que queda debe estar marcado, libro ' + k
+      );
+    }
+  }
+
+  @IsTest
+  static void deleteAnthologyWithoutCopiesMovesDefaultMarks() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = new Book__c(Name = 'Libro A', Skip_Author_Guard__c = true);
+    Book__c bookB = new Book__c(Name = 'Libro B', Skip_Author_Guard__c = true);
+    Book__c bookC = new Book__c(Name = 'Libro C', Skip_Author_Guard__c = true);
+    insert new List<Book__c>{ bookA, bookB, bookC };
+    Edition__c anthology = buildEdition('Antologia', null);
+    Edition__c editionA2 = buildEdition('Edicion A2', null);
+    Edition__c editionA3 = buildEdition('Edicion A3', null);
+    Edition__c editionB0 = buildEdition('Edicion B0', null);
+    insert new List<Edition__c>{ anthology, editionA2, editionA3, editionB0 };
+
+    insert new Book_Edition__c(
+      Book__c = bookA.Id,
+      Edition__c = anthology.Id,
+      Is_Default__c = true
+    );
+    Book_Edition__c linkA2 = new Book_Edition__c(
+      Book__c = bookA.Id,
+      Edition__c = editionA2.Id,
+      Is_Default__c = false
+    );
+    insert linkA2;
+    Book_Edition__c linkA3 = new Book_Edition__c(
+      Book__c = bookA.Id,
+      Edition__c = editionA3.Id,
+      Is_Default__c = false
+    );
+    insert linkA3;
+    Book_Edition__c linkB0 = new Book_Edition__c(
+      Book__c = bookB.Id,
+      Edition__c = editionB0.Id,
+      Is_Default__c = true
+    );
+    insert linkB0;
+    insert new Book_Edition__c(
+      Book__c = bookB.Id,
+      Edition__c = anthology.Id,
+      Is_Default__c = false
+    );
+    insert new Book_Edition__c(
+      Book__c = bookC.Id,
+      Edition__c = anthology.Id,
+      Is_Default__c = true
+    );
+
+    Test.startTest();
+    delete anthology;
+    Test.stopTest();
+
+    Assert.isTrue(
+      [SELECT Is_Default__c FROM Book_Edition__c WHERE Id = :linkA2.Id]
+      .Is_Default__c,
+      'A2, el más antiguo que queda de A, debe quedar marcado'
+    );
+    Assert.isFalse(
+      [SELECT Is_Default__c FROM Book_Edition__c WHERE Id = :linkA3.Id]
+      .Is_Default__c,
+      'A3 no debe quedar marcado'
+    );
+    Assert.isTrue(
+      [SELECT Is_Default__c FROM Book_Edition__c WHERE Id = :linkB0.Id]
+      .Is_Default__c,
+      'B0 debe seguir marcado'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Book__c = :bookC.Id],
+      'El libro C no debe tener vínculos'
     );
   }
 

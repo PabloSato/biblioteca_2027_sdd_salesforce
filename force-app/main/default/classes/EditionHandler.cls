@@ -18,6 +18,9 @@ public with sharing class EditionHandler {
    */
   public static Boolean serviceInsertInProgress = false;
 
+  // Edition -> books linked to it, filled in before delete and consumed after delete.
+  private static Map<Id, Set<Id>> booksByDeletedEdition = new Map<Id, Set<Id>>();
+
   /**
    * @description Rejects the insert of every edition that does not carry
    * Skip_Copy_Guard__c = true: editions are created with the edition service,
@@ -142,6 +145,54 @@ public with sharing class EditionHandler {
     ];
     if (!emptied.isEmpty()) {
       delete as user emptied;
+    }
+  }
+
+  /**
+   * @description Remembers, for each edition about to be deleted, the books linked to it
+   * through Book_Edition__c. The links are deleted in cascade without firing their
+   * trigger, so restoreDefaultEditions needs the books from before the delete.
+   * @param oldRecords Trigger.old of a before delete trigger.
+   */
+  public static void rememberBooksOfDeletedEditions(
+    List<Edition__c> oldRecords
+  ) {
+    Set<Id> editionIds = new Set<Id>();
+    for (Edition__c edition : oldRecords) {
+      editionIds.add(edition.Id);
+    }
+    if (editionIds.isEmpty()) {
+      return;
+    }
+    for (Book_Edition__c link : [
+      SELECT Book__c, Edition__c
+      FROM Book_Edition__c
+      WHERE Edition__c IN :editionIds
+      WITH USER_MODE
+    ]) {
+      if (!booksByDeletedEdition.containsKey(link.Edition__c)) {
+        booksByDeletedEdition.put(link.Edition__c, new Set<Id>());
+      }
+      booksByDeletedEdition.get(link.Edition__c).add(link.Book__c);
+    }
+  }
+
+  /**
+   * @description Leaves each book that lost a link with the deleted editions with
+   * exactly one default edition (the oldest of the ones it still has). No try/catch: if
+   * it fails, the whole operation fails.
+   * @param oldRecords Trigger.old of an after delete trigger.
+   */
+  public static void restoreDefaultEditions(List<Edition__c> oldRecords) {
+    Set<Id> bookIds = new Set<Id>();
+    for (Edition__c edition : oldRecords) {
+      Set<Id> books = booksByDeletedEdition.remove(edition.Id);
+      if (books != null) {
+        bookIds.addAll(books);
+      }
+    }
+    if (!bookIds.isEmpty()) {
+      BookDefaultEdition.apply(bookIds);
     }
   }
 

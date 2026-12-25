@@ -72,3 +72,25 @@ desempate; el pre-commit lo repite); `run-deploy.sh` Succeeded (ID `0Affj00000et
 guardó nada.
 Files touched: `BookDefaultEdition.cls`, `BookEditionHandler.cls`,
 `BookEditionTrigger.trigger`, `BookEditionTriggerTest.cls`.
+
+### 2026-12-25 — Tarea 03 cerrada (borrar edición)
+
+Decision: el owner aprueba el resultado de la tarea 03. Al borrarse una edición, sus vínculos
+se borran en cascada sin lanzar su trigger, así que `EditionHandler` recuerda los libros de
+esos vínculos antes del borrado (`rememberBooksOfDeletedEditions`, before delete, una consulta
+`WITH USER_MODE`, en un mapa estático privado edición → libros) y, después del borrado,
+`restoreDefaultEditions` llama a `BookDefaultEdition.apply(bookIds)` con esos libros y vacía
+el mapa. Sin `try/catch`: si falla el mantenimiento, falla la operación entera. `EditionTrigger`
+las llama tras `blockDeleteWithChildren` y antes de `deleteEmptiedCollections`. Cubre también
+el borrado automático de la edición al perder su última copia (mismo camino).
+Why: reglas 1 y 2 de la tarea; el borrado en cascada no dispara `BookEditionTrigger`.
+Deviation: la DoD de E2 decía «se borran las 200 ediciones», pero el escenario describe 100
+impares que se borran y 100 pares con copia que se rechazan. El owner confirmó la segunda
+lectura y se corrigió el fichero de la tarea; también se fijó k de 0 a 99.
+Verificado: en after delete la consulta de `apply` ya no ve los vínculos de la edición
+borrada (E1 en verde), así que no hizo falta parar por el supuesto del diseño.
+Alternatives rejected: ninguna nueva.
+Checks: `run-lint.sh` sin Critical ni High; `run-deploy.sh` Succeeded (ID
+`0Affj00000etdBOCAY`), 15 tests pasan, 0 fallan. Solo corrió la clase de test de edición; el
+test de lote de mover copias también pasa por este código y queda para el pre-push.
+Files touched: `EditionHandler.cls`, `EditionTrigger.trigger`, `EditionTriggerTest.cls`.
