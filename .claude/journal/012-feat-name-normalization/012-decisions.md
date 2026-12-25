@@ -139,3 +139,36 @@ Why: evitar que el siguiente ejecutor copie un dato que no distingue el código 
 nuevo.
 Alternatives rejected: reescribir la entrada anterior (el log es de solo añadir).
 Files touched: `.claude/status.md`
+
+### 2026-12-25 — Tarea 03: campo `Normalized_Name__c` con `caseSensitive` en false
+
+Decision: `sf-admin` escribió los seis `Normalized_Name__c` con
+`<caseSensitive>false</caseSensitive>`, que el de `Author__c` (tarea 02) no lleva. Se dejó
+así: es el valor por defecto y no cambia el comportamiento.
+Why: copió la estructura de `Unique_Key__c`; quitarlo no aportaba nada.
+Alternatives rejected: quitarlo de los seis para igualarlos con `Author__c`.
+Files touched: los seis `Normalized_Name__c.field-meta.xml` de `Room__c`, `Bookcase__c`,
+`Shelf__c`, `Book_List_Phase__c`, `Book_List_Lane__c` y `Book_List_Thread__c`
+
+### 2026-12-25 — Tarea 03: tests existentes ajustados por `test-writer`
+
+Decision: `test-writer` solo tocó `LocationHandlerTest`. Ajustó
+`keyHasParentIdAndLowercasedTrimmedName` y `userValueIsOverwrittenOnInsert` (la clave pasa
+de `|salón` a `|salon`) y `renameChangingOnlyCaseOfItselfIsAllowed` (el `Name` guardado es
+«Salón»). Renombró `accentsCount` a `accentsDoNotCount` e `innerSpacesCount` a
+`innerSpacesDoNotCount`, que ahora esperan el rechazo; se solapan con L4 y se dejaron
+porque la tarea manda ajustar, no eliminar.
+Why: la regla nueva contradice esas aserciones y esos datos (hermanos que solo difieren en
+acentos o en espacios interiores ahora chocan).
+Alternatives rejected: eliminar los dos tests solapados con L4.
+Files touched: `force-app/main/default/classes/LocationHandlerTest.cls`
+
+### 2026-12-25 — Tarea 03: tests existentes de otras clases sin revisar
+
+Decision: `test-writer` no pudo usar Grep y leyó una a una las clases de la lista de la
+tarea y `TestDataFactory`; no encontró nada que ajustar fuera de `LocationHandlerTest`. Es
+una lectura, no una búsqueda, así que puede haberse escapado alguna línea. El deploy
+ejecutó solo `LocationHandlerTest` (17/17 en verde); lo demás lo comprobará el pre-push.
+Why: mismo límite de herramientas que en la tarea 02.
+Alternatives rejected: ninguna.
+Files touched: ninguno

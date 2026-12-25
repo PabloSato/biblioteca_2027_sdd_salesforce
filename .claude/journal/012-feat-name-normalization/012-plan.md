@@ -25,7 +25,7 @@ Status: In progress
     `LibraryManager`; mecanismo compartido de unicidad (`RecordNameUniqueness`, por
     confirmar al detallar).
   - Incluye la consulta de solo lectura a la org de que ningún alias pasa de 254.
-- [ ] 03 — parent-scoped-names → tasks/03-parent-scoped-names.md <!-- depends on: 01 -->
+- [x] 03 — parent-scoped-names → tasks/03-parent-scoped-names.md <!-- depends on: 01 -->
   - Objetivo: visible en title case + `Normalized_Name__c`, y `Unique_Key__c` = Id del
     padre + `|` + normalizado.
   - Objetos: `Room__c`, `Bookcase__c`, `Shelf__c`, `Book_List_Phase__c`,
