@@ -1,0 +1,12 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Book_List_Thread__c",
+        "referenceId": "ThreadRef1"
+      },
+      "Name": "Tierra Media",
+      "Book_List__c": "@BookListRef1"
+    }
+  ]
+}

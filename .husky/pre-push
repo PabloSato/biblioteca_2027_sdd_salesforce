@@ -1,0 +1,17 @@
+set -e
+
+# La suite prueba lo que hay en disco: tiene que ser lo mismo que se sube
+if [ -n "$(git status --porcelain -- force-app)" ]; then
+  echo "Hay cambios sin commitear en force-app: commitea o descarta antes del push."
+  exit 1
+fi
+
+# Si la rama solo lleva .md, no hay nada que probar contra la org.
+# Si no existe origin/main, se lanza la suite.
+if files=$(git -c core.quotePath=false diff --name-only --no-renames origin/main...HEAD 2>/dev/null) \
+  && [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qv '\.md$'; then
+  echo "Solo .md: se salta la suite."
+  exit 0
+fi
+
+scripts/gates/run-tests.sh

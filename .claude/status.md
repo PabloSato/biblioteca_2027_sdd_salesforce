@@ -3,146 +3,41 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-14
-Branch: feat/app-navigation
-Journal: .claude/journal/008-feat-app-navigation/
+Date: 2026-12-25
+Branch: feat/name-normalization
+Journal: .claude/journal/012-feat-name-normalization/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Branch 008 `feat/app-navigation` COMPLETE: tasks 01–05 done (app `Library` «Biblioteca» with
-12 tabs; `Book_Record_Page` and `Edition_Record_Page` default on desktop and phone;
-`Edition__c.Cover__c` «Portada»; task 05 found nothing to document in `docs/behaviour/`).
-Next: the owner pushes and opens the PR; no further work on this branch.
+Las 7 tareas están cerradas y confirmadas por el owner (`TextNormalizer`,
+`Spelling_Exception__mdt`, nombres únicos en toda la app y dentro de su padre, títulos de libro
+y edición, libros duplicados por autor, recálculo en la org y documentación en
+`docs/behaviour/`). Falta que el owner haga push y abra la PR.
 
 ## Key decisions (durable)
 
 <!-- Short, durable decisions the NEXT executor must know without reading the log.
      Full detail lives in NNN-decisions.md. -->
 
-- Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,
-  `ReadingStatus`) — so future `Book__c` / `Edition__c` fields reuse them.
-- Picklist values: API name in English PascalCase; label in Spanish, Title Case — owner rule
-  (also written into `.claude/agents/sf-admin.md`).
-- Seed data (e.g. «VV.AA.») lives in `data/seed/`, loaded with `sf data import tree` with
-  owner approval; sample data will go to `data/sample/`, never mixed — owner decision.
-- Name uniqueness ignores case, accents and leading/trailing spaces; inner spaces count.
-  `ñ` is NOT folded to `n`; `ç` IS folded to `c` — owner decision (branch 001).
-- User-facing messages are custom, in Spanish, non-technical — owner rule.
-- Metadata: use `sf` generators when they run non-interactively (apex class/trigger, tab);
-  otherwise hand-write the XML at its standard path/name and validate by deploy — owner
-  decision, because sobject/field generators are interactive.
-- Approved Apex names so far: `RecordNameUniqueness` (+Test), `CollectionTrigger`,
-  `UniverseTrigger`, `SagaTrigger`, `HouseTrigger`, `RoomTrigger`, `BookcaseTrigger`,
-  `ShelfTrigger`, `LocationHandler` (+ `…Test` each); branch 003: `AuthorTrigger`,
-  `BookTrigger`, `BookHandler`, `BookAuthorTrigger`, `BookAuthorHandler` (+ tests
-  `AuthorTriggerTest`, `BookTriggerTest`, `BookAuthorTriggerTest`). No other classes
-  without asking.
-- Branch 003 reuses `RecordNameUniqueness` (Author name) and
-  `LocationHandler.blockDeleteWithChildren` (Author delete block) unchanged — owner decision.
-- sf-admin verdict (task 01): yes
-- The owner talks in Spanish (castellano) in chat.
-- `Book_Author__c` auto number starts at `LA-0000` (not `LA-0001`): accepted by the owner.
-- Org default language is `en_US`: custom objects cannot carry `gender` (deploy fails).
-- Platform does NOT reject a blank Name via API (saves the Id as Name):
-  `RecordNameUniqueness` adds "El nombre es obligatorio." on `Name`.
-- `sf schema generate tab --directory` must end in `/tabs`; tab icon names live in the `sf`
-  plugin source (`plugin-sobject/.../schema/generate/tab.js`).
-- `NNN-decisions.md` is written in Spanish (Spain) — owner rule.
-- Org and owner's user stay in English: Salesforce UI chrome shows in English next to our
-  Spanish labels — accepted by the owner, not a defect.
-- Branch 004 (owner-approved plan): no new Apex classes or triggers. `BookHandler` gains
-  `enforceSagaRules`; `SagaTrigger` adds before delete via
-  `LocationHandler.blockDeleteWithChildren` (unchanged); `UniverseTrigger` delete branch
-  extended inline. Tests go into existing `BookTriggerTest`, `SagaTriggerTest`,
-  `UniverseTriggerTest`.
-- Salesforce keeps only ONE error per field (the last `addError` wins, also with
-  `record.addError(SObjectField, …)`): never design two errors on the same field — owner
-  decision (branch 004, task 01).
-- Apex DML does NOT round Number fields to their scale: round in the handler if the value
-  feeds a key (`BookHandler` rounds `Saga_Number__c` HALF_UP, 2 decimals) — branch 004.
-- `guard-bash.py` blocks any shell command whose text mentions a test class name (even a
-  heredoc into the journal): write journal text that names tests with Edit/Write.
-- Run the gates exactly as `.claude/instructions/gates.md` says (bare command, nothing
-  around it), or the hook blocks them.
-- Lightning caches pages: after deploying layout/label changes, the owner hard-reloads
-  (Cmd + Shift + R) before verifying — branch 004, task 02.
-- Book labels (owner, re-planning): `Universe__c` = «Universo propio», `Effective_Universe__c`
-  = «Universo»; both fields stay. A Lightning record page with conditional fields is left
-  for later, together with the other objects' pages — not in branch 004.
-- Retrieve-to-verify: `--output-dir` fails outside the project; use
-  `--target-metadata-dir <scratchpad>/<dir> --unzip` instead. Deploy warnings
-  `<Name>__gvs ... not found in the local project` are harmless.
-- Branch 005 (owner, Phase 2): `default.jpeg` is really a PNG → `Default_Cover.png`,
-  `image/png`. Validation rule names on `Edition__c`: `ISBN_Format`,
-  `Pages_Positive_Integer`, `Collection_Number_Requires_Collection`,
-  `Collection_Number_Positive_Integer`. `BookAuthorHandler` keeps its pair query for
-  duplicates; it only adds the `Unique_Key__c` computation.
-- Branch 005 re-plan (owner, 2026-12-12): `LibraryManager` object/field permissions go
-  BEFORE the tests (right after the metadata); `tabSettings` goes with its tab.
-- Confirmed in task 02: object/field permissions in `LibraryManager` before the tests fix
-  «fields being inaccessible» / `tmpVar…` on new optional fields — keep that order.
-- Platform already trims leading/trailing spaces of `Name` on DML: a «name is trimmed»
-  test is green before any handler; list it as «expected to pass at red» in plans.
-- Apex `!=` on Strings ignores case: use `equals()` when case matters (`EditionHandler`).
-- Approved Apex names branch 005: `EditionTrigger`, `EditionHandler`, `EditionTriggerTest`.
-- `CollectionTrigger` has `before delete` → `LocationHandler.blockDeleteWithChildren` on
-  `Edition__c.Collection__c` (task 03).
-- A test that does the "remove children, then delete" path is green before any handler
-  (Restrict already allows it): list it as «expected to pass at red» — task 03.
-- Approved Apex names (task 04): `BookEditionTrigger`, `BookEditionHandler`,
-  `BookEditionTriggerTest`. `Book_Edition__c` auto number `LE-{0000}` with
-  `startingNumber` 1 deploys fine.
-- «fields being inaccessible» also appears when an update writes a non-reparentable
-  master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission
-  — task 04. Assigning such a field on a record with Id throws `SObjectException` «Field is
-  not writeable».
-- Every task with tests carries an expected-red table (red on assertion / expected to
-  pass, and why); decisions that change a pending task are applied to its file in the same
-  commit — owner rule in `CLAUDE.md` (re-planning, 2026-12-12).
-- Branch 006 (`feat/copy`) complete: `Copy__c` exists; `EditionTrigger` and `ShelfTrigger`
-  have `before delete` (copies block). Its no-`On review` exception was for branch 006 only.
-- Branch 007 (owner, Phase 2): approved Apex names — triggers `BookListTrigger`,
-  `BookListPhaseTrigger`, `BookListLaneTrigger`, `BookListThreadTrigger`,
-  `BookListItemTrigger`, `BookListThreadItemTrigger`, `BookListItemLinkTrigger`; classes
-  `BookListNumbering`, `BookListItemHandler`, `BookListThreadItemHandler`,
-  `BookListItemLinkHandler`; tests `…TriggerTest` per trigger (book delete block in
-  existing `BookTriggerTest`). `RecordNameUniqueness`, `LocationHandler` reused unchanged;
-  `BookHandler` gains `blockDeleteInLists`.
-- Test-writing lessons live in `.claude/agents/test-writer.md` § Known platform traps
-  (test-writer reads only its definition and the task); metadata lessons in `sf-admin.md`.
-  Before any red, the main agent reads the tests against that list — owner (2026-12-13).
-- Branch 007 (task 02): `BookListNumbering` (shared, `inherited sharing`) exists with one
-  method `enforceUniquePositiveInteger(newRecords, oldMap, parentField, numberField,
-keyField, invalidMessage, duplicateMessage)`; tasks 04 and 06 reuse it. Never `cd` in a
-  command: it moves the shell out of `/app/workspace` and the gate scripts are not found.
-- Branch 007: in-list lookups (item → phase/lane, diálogo → items) are SetNull + app delete
-  blocks so the list cascade delete is never blocked; «integer > 0» is checked in Apex
-  (`BookListNumbering`), not validation rules; no `On review` in this branch (owner).
-- Layout related lists on a junction (re-plan 2026-12-14): on the related list of the
-  SECONDARY master, the primary master-detail is not a valid column (`Invalid field`); write
-  the primary master's field as `<MasterObject>.NAME` (e.g. `Book_List_Thread__c.NAME`). If
-  a column is rejected, the owner sets it by clicks and we retrieve to learn its name.
-- Branch 008 (owner): no `On review` in this branch — verification is deploy + gates only.
-- Branch 008 (owner, Phase 2): record pages `Book_Record_Page` («Página de Libro») and
-  `Edition_Record_Page` («Página de Edición»); app and pages on desktop AND phone; tab
-  deletion via destructive manifest in git at `manifest/008-remove-list-tabs/`; `Cover__c`
-  IMAGE() alt text «Portada». No Apex in this branch.
-- FlexiPages (branch 008 re-plan): a new page has NO `<mode>` in its regions (`Replace`
-  needs a parent template). Dynamic Forms visibility rules reject lookup fields as
-  `leftValue` (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values —
-  owner accepted that visibility does not react to unsaved edits.
-- A retrieved formula field omits `<formulaTreatBlanksAs>BlankAsBlank` (platform default):
-  not a deploy defect; keep it in the local file — task 04, branch 008.
-- Committing with uncommitted `force-app/` work in the tree: `require-clean-force-app.sh`
-  blocks it; with owner approval, `git stash push --include-untracked -- force-app`,
-  commit, then `git stash pop`.
+- Spec approved by the owner on 2026-12-22; all behaviour, API names and lengths are in
+  `012-spec.md`.
+- Las reglas de texto están documentadas una vez en
+  `docs/behaviour/Spelling_Exception__mdt.md` y enlazadas desde los 14 objetos con nombre.
+  Restaurar desde la papelera no recalcula los campos ni comprueba la unicidad ni el libro
+  duplicado.
+- `TextNormalizer` (`titleCase`, `normalize`, `normalizeSearch`) está desplegado; los tests
+  fijan excepciones propias con `TextNormalizer.spellings`.
+- `run-deploy.sh` despliega solo los ficheros de `force-app` que cambian y ejecuta los tests
+  que cambian más `<Class>Test` de cada clase cambiada: una clase cubierta solo por un test con
+  otro nombre falla el 75 % por clase si ese test no cambia también.
+- `test-writer` no puede listar ni buscar en el repo: los tests existentes afectados por un
+  cambio los detecta la suite completa del pre-push.
+- El owner añadió `pmd-biblioteca.xml` y cambió `code-analyzer.yml`; está documentado en
+  `docs/quality-gates.md` (sección del 25 de diciembre).
 
 ## Next steps
 
-- Branch 008 is complete: the owner pushes and opens the PR. New work starts with `/definir`.
-- Never stop `scripts/gates/run-tests.sh` (or a deploy) once launched: killing the `sf` CLI
-  does NOT cancel the validation in the org, and orphans queue up one behind another
-  (branch 007, task 05). If one must be cancelled, the owner does it in Deployment Status.
+- El owner hace push de la rama (pre-push corre la suite completa) y abre la PR.

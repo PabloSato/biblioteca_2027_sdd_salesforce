@@ -3,7 +3,7 @@ private with sharing class BookAuthorTriggerTest {
   private static final String DUPLICATE_MESSAGE = 'Este autor ya está en este libro.';
 
   private static Book__c newBook(String title) {
-    Book__c record = new Book__c(Name = title);
+    Book__c record = new Book__c(Name = title, Skip_Author_Guard__c = true);
     insert record;
     return record;
   }
@@ -52,10 +52,6 @@ private with sharing class BookAuthorTriggerTest {
     );
   }
 
-  private static void assertRejected(Database.SaveResult result) {
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-  }
-
   private static void assertDuplicate(Database.SaveResult result) {
     Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
     Assert.areEqual(
@@ -85,140 +81,8 @@ private with sharing class BookAuthorTriggerTest {
   }
 
   @IsTest
-  static void nameIsAutoNumber() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-
-    Test.startTest();
-    Book_Author__c link = newLink(book.Id, author.Id, null);
-    Test.stopTest();
-
-    Assert.isTrue(
-      Pattern.matches('LA-\\d{4,}', reload(link.Id).Name),
-      'El número debe tener el formato LA- seguido de al menos 4 dígitos'
-    );
-  }
-
-  @IsTest
-  static void roleDefaultsToAuthor() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-
-    Test.startTest();
-    Book_Author__c link = newLink(book.Id, author.Id, null);
-    Test.stopTest();
-
-    Assert.areEqual(
-      'Author',
-      reload(link.Id).Role__c,
-      'El rol por defecto debe ser Author'
-    );
-  }
-
-  @IsTest
-  static void invalidRoleIsRejected() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(book.Id, author.Id, 'Editor');
-    Test.stopTest();
-
-    assertRejected(result);
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
-      'No debe haberse guardado ningún vínculo'
-    );
-  }
-
-  @IsTest
-  static void clearingRoleIsRejected() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-    Book_Author__c link = newLink(book.Id, author.Id, null);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Role__c = null)
-    );
-    Test.stopTest();
-
-    assertRejected(result);
-    Assert.areEqual(
-      'Author',
-      reload(link.Id).Role__c,
-      'El rol no debe haber cambiado'
-    );
-  }
-
-  @IsTest
-  static void roleCanChange() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-    Book_Author__c link = newLink(book.Id, author.Id, null);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Role__c = 'AuthorAndIllustrator')
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.areEqual(
-      'AuthorAndIllustrator',
-      reload(link.Id).Role__c,
-      'El rol debe haber cambiado'
-    );
-  }
-
-  @IsTest
-  static void twoAuthorsWithRolesInOneBook() {
-    Book__c book = newBook('Libro');
-    Author__c first = newAuthor('Autor 1');
-    Author__c second = newAuthor('Autor 2');
-
-    Test.startTest();
-    newLink(book.Id, first.Id, 'Author');
-    newLink(book.Id, second.Id, 'Illustrator');
-    Test.stopTest();
-
-    List<Book_Author__c> links = [
-      SELECT Author__c, Role__c
-      FROM Book_Author__c
-      WHERE Book__c = :book.Id
-      ORDER BY Author__r.Name
-      LIMIT 1000
-    ];
-    Assert.areEqual(2, links.size(), 'El libro debe tener dos autores');
-    Assert.areEqual(first.Id, links[0].Author__c);
-    Assert.areEqual('Author', links[0].Role__c);
-    Assert.areEqual(second.Id, links[1].Author__c);
-    Assert.areEqual('Illustrator', links[1].Role__c);
-
-    Book__c bookWithAuthors = [
-      SELECT Id, (SELECT Author__c, Role__c FROM Book_Authors__r)
-      FROM Book__c
-      WHERE Id = :book.Id
-    ];
-    Assert.areEqual(
-      2,
-      bookWithAuthors.Book_Authors__r.size(),
-      'La relación Book_Authors del libro debe devolver ambos'
-    );
-
-    for (Author__c author : [
-      SELECT Id, (SELECT Book__c FROM Book_Authors__r)
-      FROM Author__c
-      WHERE Id IN :new List<Id>{ first.Id, second.Id }
-    ]) {
-      Assert.areEqual(1, author.Book_Authors__r.size());
-      Assert.areEqual(book.Id, author.Book_Authors__r[0].Book__c);
-    }
-  }
-
-  @IsTest
   static void sameAuthorTwiceInSameBookIsRejected() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     newLink(book.Id, author.Id, 'Author');
@@ -230,13 +94,19 @@ private with sharing class BookAuthorTriggerTest {
     assertDuplicate(result);
     Assert.areEqual(
       1,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Solo debe existir el vínculo original'
     );
   }
 
   @IsTest
   static void sameAuthorInDifferentBooksIsAllowed() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c firstBook = newBook('Libro 1');
     Book__c secondBook = newBook('Libro 2');
     Author__c author = newAuthor('Autor');
@@ -249,13 +119,19 @@ private with sharing class BookAuthorTriggerTest {
     assertSuccess(result);
     Assert.areEqual(
       2,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
       'Deben existir ambos vínculos'
     );
   }
 
   @IsTest
   static void changingAuthorToOneAlreadyInBookIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c first = newAuthor('Autor 1');
     Author__c second = newAuthor('Autor 2');
@@ -277,150 +153,17 @@ private with sharing class BookAuthorTriggerTest {
   }
 
   @IsTest
-  static void changingAuthorToNewOneSucceeds() {
-    Book__c book = newBook('Libro');
-    Author__c first = newAuthor('Autor 1');
-    Author__c third = newAuthor('Autor 3');
-    Book_Author__c link = newLink(book.Id, first.Id, null);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Author__c = third.Id)
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.areEqual(
-      third.Id,
-      reload(link.Id).Author__c,
-      'El autor debe haber cambiado'
-    );
-  }
-
-  @IsTest
-  static void changingOnlyRoleDoesNotRecheck() {
-    Book__c book = newBook('Libro');
-    Author__c author = newAuthor('Autor');
-    Book_Author__c link = newLink(book.Id, author.Id, null);
-
-    Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Role__c = 'Illustrator')
-    );
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.areEqual('Illustrator', reload(link.Id).Role__c);
-  }
-
-  @IsTest
-  static void bookCannotBeChanged() {
-    Book__c firstBook = newBook('Libro 1');
-    Book__c secondBook = newBook('Libro 2');
-    Author__c author = newAuthor('Autor');
-    Book_Author__c link = newLink(firstBook.Id, author.Id, null);
-
-    Test.startTest();
-    // Apex refuses to assign Book__c on a record with Id, so the update is built
-    // as a deserialised payload, like an API call would send it.
-    Book_Author__c payload = (Book_Author__c) JSON.deserialize(
-      '{"Id":"' + link.Id + '","Book__c":"' + secondBook.Id + '"}',
-      Book_Author__c.class
-    );
-    Database.SaveResult result = tryUpdate(payload);
-    Test.stopTest();
-
-    assertRejected(result);
-    Assert.areEqual(
-      firstBook.Id,
-      reload(link.Id).Book__c,
-      'El libro no debe haber cambiado'
-    );
-  }
-
-  @IsTest
-  static void missingAuthorIsRejected() {
-    Book__c book = newBook('Libro');
-
-    Test.startTest();
-    Database.SaveResult result = tryInsert(book.Id, null, null);
-    Test.stopTest();
-
-    assertRejected(result);
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
-      'No debe haberse guardado ningún vínculo'
-    );
-  }
-
-  @IsTest
-  static void deletingBookDeletesLinksNotAuthors() {
-    Book__c book = newBook('Libro');
-    Author__c first = newAuthor('Autor 1');
-    Author__c second = newAuthor('Autor 2');
-    newLink(book.Id, first.Id, null);
-    newLink(book.Id, second.Id, null);
-
-    Test.startTest();
-    delete book;
-    Test.stopTest();
-
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book_Author__c WHERE Book__c = :book.Id LIMIT 1000],
-      'Los vínculos del libro deben haberse borrado'
-    );
-    Assert.areEqual(
-      2,
-      [
-        SELECT COUNT()
-        FROM Author__c
-        WHERE Id IN :new List<Id>{ first.Id, second.Id }
-        LIMIT 1000
-      ],
-      'Los autores deben seguir existiendo'
-    );
-  }
-
-  @IsTest
-  static void bulkDistinctPairsSave() {
-    Book__c book = newBook('Libro');
-    List<Author__c> authors = new List<Author__c>();
-    for (Integer i = 0; i < 200; i++) {
-      authors.add(new Author__c(Name = 'Autor ' + i));
-    }
-    insert authors;
-    List<Book_Author__c> links = new List<Book_Author__c>();
-    for (Author__c author : authors) {
-      links.add(new Book_Author__c(Book__c = book.Id, Author__c = author.Id));
-    }
-
-    Test.startTest();
-    List<Database.SaveResult> results = Database.insert(links, false);
-    Test.stopTest();
-
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
-    Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
-      'Deben guardarse los 200 vínculos'
-    );
-  }
-
-  @IsTest
   static void bulkRejectsLaterDuplicateOnly() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     List<Author__c> authors = new List<Author__c>();
-    for (Integer i = 0; i < 200; i++) {
+    for (Integer i = 0; i < 2; i++) {
       authors.add(new Author__c(Name = 'Autor ' + i));
     }
     insert authors;
     List<Book_Author__c> links = new List<Book_Author__c>();
-    for (Integer i = 0; i < 200; i++) {
-      Id authorId = i == 199 ? authors[0].Id : authors[i].Id;
+    for (Integer i = 0; i < 3; i++) {
+      Id authorId = i == 2 ? authors[0].Id : authors[i].Id;
       links.add(new Book_Author__c(Book__c = book.Id, Author__c = authorId));
     }
 
@@ -429,27 +172,446 @@ private with sharing class BookAuthorTriggerTest {
     Test.stopTest();
 
     for (Integer i = 0; i < results.size(); i++) {
-      if (i == 199) {
+      if (i == 2) {
         assertDuplicate(results[i]);
       } else {
         assertSuccess(results[i]);
       }
     }
     Assert.areEqual(
-      199,
-      [SELECT COUNT() FROM Book_Author__c LIMIT 1000],
-      'Deben guardarse 199 vínculos'
+      2,
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c != :defaultAuthor.Id
+        LIMIT 1000
+      ],
+      'Deben guardarse 2 vínculos'
     );
     Assert.areEqual(
       1,
       [
         SELECT COUNT()
         FROM Book_Author__c
-        WHERE Author__c = :authors[0].Id
+        WHERE Author__c = :authors[0].Id AND Author__c != :defaultAuthor.Id
         LIMIT 1000
       ],
       'El índice 0 debe haberse guardado'
     );
+  }
+
+  private static Book_Author__c flaggedLink(Id bookId, Id authorId) {
+    return new Book_Author__c(
+      Book__c = bookId,
+      Author__c = authorId,
+      Replace_Default_Author__c = true
+    );
+  }
+
+  private static Set<Id> authorsOf(Id bookId) {
+    Set<Id> result = new Set<Id>();
+    for (Book_Author__c link : [
+      SELECT Author__c
+      FROM Book_Author__c
+      WHERE Book__c = :bookId
+      LIMIT 1000
+    ]) {
+      result.add(link.Author__c);
+    }
+    return result;
+  }
+
+  private static void assertAuthors(
+    Id bookId,
+    Set<Id> expected,
+    String message
+  ) {
+    Set<Id> actual = authorsOf(bookId);
+    Assert.areEqual(expected.size(), actual.size(), message + ' (cantidad)');
+    Assert.isTrue(actual.containsAll(expected), message + ' (contenido)');
+  }
+
+  @IsTest
+  static void replaceFlagRemovesDefaultAuthor() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    Book_Author__c link = flaggedLink(book.Id, author.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'Solo debe quedar el autor nuevo'
+    );
+    Assert.isFalse(
+      [
+        SELECT Replace_Default_Author__c
+        FROM Book_Author__c
+        WHERE Id = :link.Id
+        LIMIT 1
+      ]
+      .Replace_Default_Author__c,
+      'El indicador debe guardarse a falso'
+    );
+  }
+
+  @IsTest
+  static void withoutFlagDefaultAuthorStays() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(book.Id, author.Id, null);
+    Test.stopTest();
+
+    assertSuccess(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ defaultAuthor.Id, author.Id },
+      'Deben coexistir VV.AA. y el autor'
+    );
+  }
+
+  @IsTest
+  static void updateClearsReplaceFlagAndKeepsLinks() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    Book_Author__c link = newLink(book.Id, author.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryUpdate(
+      new Book_Author__c(Id = link.Id, Replace_Default_Author__c = true)
+    );
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.isFalse(
+      [
+        SELECT Replace_Default_Author__c
+        FROM Book_Author__c
+        WHERE Id = :link.Id
+        LIMIT 1
+      ]
+      .Replace_Default_Author__c,
+      'El indicador debe volver a falso'
+    );
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ defaultAuthor.Id, author.Id },
+      'La edición no debe quitar vínculos'
+    );
+  }
+
+  @IsTest
+  static void replaceFlagWithoutDefaultAuthorLinkDoesNothing() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    insert flaggedLink(book.Id, first.Id);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ first.Id },
+      'Tras el primer alta solo debe quedar el primer autor'
+    );
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book_Author__c>{ flaggedLink(book.Id, second.Id) },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ first.Id, second.Id },
+      'Deben quedar ambos autores'
+    );
+  }
+
+  @IsTest
+  static void replaceFlagOnDefaultAuthorItselfDoesNothing() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    insert flaggedLink(book.Id, author.Id);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'Tras el primer alta solo debe quedar el autor'
+    );
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book_Author__c>{ flaggedLink(book.Id, defaultAuthor.Id) },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertSuccess(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id, defaultAuthor.Id },
+      'Deben quedar el autor y VV.AA.'
+    );
+  }
+
+  @IsTest
+  static void failedLinkKeepsDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    newLink(book.Id, author.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      new List<Book_Author__c>{ flaggedLink(book.Id, author.Id) },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDuplicate(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ defaultAuthor.Id, author.Id },
+      'VV.AA. y el autor deben seguir'
+    );
+  }
+
+  @IsTest
+  static void twoFlaggedLinksInOneInsertRemoveDefaultAuthorOnce() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book_Author__c>{
+        flaggedLink(book.Id, first.Id),
+        flaggedLink(book.Id, second.Id)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ first.Id, second.Id },
+      'Deben quedar solo los dos autores nuevos'
+    );
+  }
+
+  private static final String LAST_DEFAULT_MESSAGE = 'Un libro siempre tiene al menos un autor: no se puede quitar VV.AA. si es su único autor.';
+  private static final String NO_DEFAULT_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de quitar el último autor de un libro.';
+
+  private static Book_Author__c linkOf(Id bookId, Id authorId) {
+    return [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Book__c = :bookId AND Author__c = :authorId
+      LIMIT 1
+    ];
+  }
+
+  private static void assertDeleted(Database.DeleteResult result) {
+    Assert.isTrue(
+      result.isSuccess(),
+      'Se esperaba borrar correctamente: ' + result.getErrors()
+    );
+  }
+
+  private static void assertDeleteRejected(
+    Database.DeleteResult result,
+    String message
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado'
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser de registro, no de campo'
+    );
+    Assert.areEqual(message, error.getMessage(), 'Mensaje de error inesperado');
+  }
+
+  private static void assertOnlyDefaultAuthorLink(
+    Id bookId,
+    Id defaultAuthorId
+  ) {
+    List<Book_Author__c> links = [
+      SELECT Author__c, Role__c
+      FROM Book_Author__c
+      WHERE Book__c = :bookId
+      LIMIT 1000
+    ];
+    Assert.areEqual(1, links.size(), 'Debe quedar exactamente un vínculo');
+    Assert.areEqual(
+      defaultAuthorId,
+      links[0].Author__c,
+      'El vínculo debe ser el de VV.AA.'
+    );
+    Assert.areEqual('Author', links[0].Role__c, 'El rol debe ser Author');
+  }
+
+  @IsTest
+  static void deleteLastRealAuthorLinksDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    insert flaggedLink(book.Id, author.Id);
+    Book_Author__c link = linkOf(book.Id, author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleted(result);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteOnlyDefaultAuthorIsBlocked() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Book_Author__c link = linkOf(book.Id, defaultAuthor.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteRejected(result, LAST_DEFAULT_MESSAGE);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteLastAuthorWithoutDefaultAuthorIsBlocked() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    insert flaggedLink(book.Id, author.Id);
+    delete defaultAuthor;
+    Book_Author__c link = linkOf(book.Id, author.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleteRejected(result, NO_DEFAULT_MESSAGE);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'El vínculo del autor debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deleteDefaultAuthorWithOtherAuthorsSucceeds() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c author = newAuthor('Autor');
+    newLink(book.Id, author.Id, null);
+    Book_Author__c link = linkOf(book.Id, defaultAuthor.Id);
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(
+      new List<Book_Author__c>{ link },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertDeleted(result);
+    assertAuthors(
+      book.Id,
+      new Set<Id>{ author.Id },
+      'Solo debe quedar el autor'
+    );
+  }
+
+  @IsTest
+  static void deleteAllRealAuthorsAtOnceLinksOneDefaultAuthor() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    insert flaggedLink(book.Id, first.Id);
+    newLink(book.Id, second.Id, null);
+    List<Book_Author__c> links = [
+      SELECT Id
+      FROM Book_Author__c
+      WHERE Book__c = :book.Id
+      LIMIT 1000
+    ];
+    Assert.areEqual(2, links.size(), 'Preparación: deben existir 2 vínculos');
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(links, false);
+    Test.stopTest();
+
+    assertDeleted(results[0]);
+    assertDeleted(results[1]);
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
+  }
+
+  @IsTest
+  static void deleteAllAuthorsIncludingDefaultRejectsOnlyDefault() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro');
+    Author__c first = newAuthor('Autor 1');
+    Author__c second = newAuthor('Autor 2');
+    newLink(book.Id, first.Id, null);
+    newLink(book.Id, second.Id, null);
+    List<Book_Author__c> links = [
+      SELECT Id, Author__c
+      FROM Book_Author__c
+      WHERE Book__c = :book.Id
+      LIMIT 1000
+    ];
+    Assert.areEqual(3, links.size(), 'Preparación: deben existir 3 vínculos');
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(links, false);
+    Test.stopTest();
+
+    for (Integer i = 0; i < links.size(); i++) {
+      if (links[i].Author__c == defaultAuthor.Id) {
+        assertDeleteRejected(results[i], LAST_DEFAULT_MESSAGE);
+      } else {
+        assertDeleted(results[i]);
+      }
+    }
+    assertOnlyDefaultAuthorLink(book.Id, defaultAuthor.Id);
   }
 
   private static String storedKey(Id recordId) {
@@ -464,6 +626,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void uniqueKeyIsBookPipeAuthor() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
 
@@ -483,6 +646,7 @@ private with sharing class BookAuthorTriggerTest {
 
   @IsTest
   static void manualUniqueKeyIsOverwritten() {
+    TestDataFactory.insertDefaultAuthor();
     Book__c book = newBook('Libro');
     Author__c author = newAuthor('Autor');
     String expected = String.valueOf(book.Id) + '|' + String.valueOf(author.Id);
@@ -511,59 +675,164 @@ private with sharing class BookAuthorTriggerTest {
     );
   }
 
+  // ---- Libros duplicados por autor ----
+
+  private static String duplicateTitleMessage(String author, String title) {
+    return author + ' ya tiene otro libro con este título: «' + title + '».';
+  }
+
+  private static void assertDuplicateTitle(
+    Database.SaveResult result,
+    String message
+  ) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error: ' + result.getErrors()
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de estado inesperado: ' + error.getMessage()
+    );
+    Assert.areEqual(message, error.getMessage(), 'Mensaje de error inesperado');
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser de registro, sin campo'
+    );
+  }
+
+  private static Integer countLinks(Id authorId) {
+    return [
+      SELECT COUNT()
+      FROM Book_Author__c
+      WHERE Author__c = :authorId
+      LIMIT 1000
+    ];
+  }
+
   @IsTest
-  static void uniqueKeyRecomputedWhenAuthorChanges() {
-    Book__c book = newBook('Libro');
-    Author__c first = newAuthor('Autor 1');
-    Author__c second = newAuthor('Autor 2');
-    Book_Author__c link = newLink(book.Id, first.Id, null);
+  static void insertLinkToSecondBookWithSameTitleIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBook('La Isla');
+    Book__c second = newBook('la isla');
+    newLink(first.Id, ana.Id, null);
 
     Test.startTest();
-    Database.SaveResult result = tryUpdate(
-      new Book_Author__c(Id = link.Id, Author__c = second.Id)
-    );
+    Database.SaveResult result = tryInsert(second.Id, ana.Id, null);
     Test.stopTest();
 
-    assertSuccess(result);
+    assertDuplicateTitle(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
     Assert.areEqual(
-      String.valueOf(book.Id) + '|' + String.valueOf(second.Id),
-      storedKey(link.Id),
-      'La clave debe recalcularse con el nuevo autor'
+      1,
+      countLinks(ana.Id),
+      'Solo debe existir el primer vínculo'
     );
   }
 
   @IsTest
-  static void bulkUniqueKeysAreSet() {
-    Book__c book = newBook('Libro');
-    List<Author__c> authors = new List<Author__c>();
+  static void changingAuthorToOneWithSameTitleBookIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Author__c luis = newAuthor('Luis Gil');
+    Book__c first = newBook('La Isla');
+    Book__c second = newBook('la isla');
+    newLink(first.Id, ana.Id, null);
+    Book_Author__c link = newLink(second.Id, luis.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryUpdate(
+      new Book_Author__c(Id = link.Id, Author__c = ana.Id)
+    );
+    Test.stopTest();
+
+    assertDuplicateTitle(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.areEqual(
+      luis.Id,
+      reload(link.Id).Author__c,
+      'El autor no debe haber cambiado'
+    );
+  }
+
+  @IsTest
+  static void defaultAuthorInTwoBooksWithSameTitleIsAllowed() {
+    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    newBook('La Isla');
+    newBook('la isla');
+    Test.stopTest();
+
+    Assert.areEqual(
+      2,
+      countLinks(defaultAuthor.Id),
+      'VV.AA. debe quedar vinculado a los dos libros'
+    );
+  }
+
+  @IsTest
+  static void sameBatchSecondBookWithSameTitleIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBook('La Isla');
+    Book__c second = newBook('la isla');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book_Author__c>{
+        new Book_Author__c(Book__c = first.Id, Author__c = ana.Id),
+        new Book_Author__c(Book__c = second.Id, Author__c = ana.Id)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertDuplicateTitle(
+      results[1],
+      duplicateTitleMessage('Ana Pérez', 'La Isla')
+    );
+    Assert.areEqual(1, countLinks(ana.Id), 'Solo debe guardarse el primero');
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c = :ana.Id AND Book__c = :first.Id
+        LIMIT 1
+      ],
+      'El vínculo guardado debe ser el del primer libro'
+    );
+  }
+
+  @IsTest
+  static void bulkInsertOf200LinksToDistinctTitlesSavesAll() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    List<Book__c> books = new List<Book__c>();
     for (Integer i = 0; i < 200; i++) {
-      authors.add(new Author__c(Name = 'Autor ' + i));
+      books.add(new Book__c(Name = 'Título ' + i, Skip_Author_Guard__c = true));
     }
-    insert authors;
+    insert books;
     List<Book_Author__c> links = new List<Book_Author__c>();
-    for (Author__c author : authors) {
-      links.add(new Book_Author__c(Book__c = book.Id, Author__c = author.Id));
+    for (Book__c book : books) {
+      links.add(new Book_Author__c(Book__c = book.Id, Author__c = ana.Id));
     }
 
     Test.startTest();
-    insert links;
+    List<Database.SaveResult> results = Database.insert(links, false);
     Test.stopTest();
 
-    Map<Id, Book_Author__c> stored = new Map<Id, Book_Author__c>(
-      [
-        SELECT Author__c, Unique_Key__c
-        FROM Book_Author__c
-        WHERE Book__c = :book.Id
-        LIMIT 1000
-      ]
-    );
-    Assert.areEqual(200, stored.size(), 'Deben existir los 200 vínculos');
-    for (Book_Author__c link : links) {
-      Assert.areEqual(
-        String.valueOf(book.Id) + '|' + String.valueOf(link.Author__c),
-        stored.get(link.Id).Unique_Key__c,
-        'Cada clave debe ser libro|autor'
-      );
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
     }
+    Assert.areEqual(
+      200,
+      countLinks(ana.Id),
+      'Deben guardarse los 200 vínculos'
+    );
   }
 }

@@ -2,13 +2,13 @@
 
 Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
 
-## Nombre obligatorio y sin espacios en los extremos
+## Nombre en formato título y nombre normalizado
 
 - **Tipo:** trigger (before insert/update)
 - **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
-- **Hace:** quita los espacios del principio y del final de `Name` (Nombre) antes de guardar. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre. No comprueba que el nombre sea único: dos ediciones pueden llamarse igual.
-- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`)
-- **Desde:** 005-feat-book-edition
+- **Hace:** guarda `Name` (Nombre) según las [reglas de escritura](Spelling_Exception__mdt.md#reglas-de-escritura-de-nombres-y-títulos): sin espacios en los extremos, cada tramo interior de espacios, tabuladores o saltos de línea en uno solo, y en formato título. Calcula `Normalized_Name__c` («Nombre normalizado»): el nombre en minúsculas, sin tildes ni diéresis y con el artículo inicial al final («La Isla del Tesoro» → «isla del tesoro, la»). Se recalcula en cada guardado, aunque el nombre no cambie; lo escrito a mano o cargado por API se sobrescribe. No está en el formato de página y en `LibraryManager` solo se lee. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre. El nombre de edición no es único: dos ediciones pueden tener el mismo normalizado.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `TextNormalizer`)
+- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization
 
 ## Formato del ISBN
 
@@ -62,9 +62,9 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** restricción de borrado (trigger before delete)
 - **Se dispara:** al intentar borrar una edición, desde la interfaz o por API/cargas de datos.
-- **Hace:** si al menos una copia (`Copy__c`) tiene en `Edition__c` esta edición, impide borrarla con «No se puede borrar esta edición porque tiene copias. Bórralas o asígnalas a otra edición antes de borrarla.», como error del registro (no de un campo). Sus Libro-Edición tampoco se borran. Una edición sin copias se borra con normalidad. La restricción de borrado del campo `Copy__c.Edition__c` es solo una red de seguridad.
+- **Hace:** si al menos una copia (`Copy__c`) tiene en `Edition__c` esta edición, impide borrarla con «No se puede borrar esta edición porque tiene copias. Bórralas o asígnalas a otra edición antes de borrarla.», como error del registro (no de un campo). Sus Libro-Edición tampoco se borran. Una edición sin copias se borra con normalidad. La restricción de borrado del campo `Copy__c.Edition__c` es solo una red de seguridad. Como la edición se borra sola al quedarse sin copias, ya no se puede quitar las copias y después borrar la edición en dos pasos.
 - **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `LocationHandler`); `force-app/main/default/objects/Copy__c/fields/Edition__c.field-meta.xml`
-- **Desde:** 006-feat-copy
+- **Desde:** 006-feat-copy; ampliado en 011-feat-book-edition-service
 
 ## Su colección no se puede borrar (resumen)
 
@@ -78,6 +78,30 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar una edición desde la papelera.
-- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio.
+- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio. Restaurar tampoco recalcula `Name` ni `Normalized_Name__c`; se corrigen al volver a guardar la edición.
 - **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Edition__c/fields/ISBN__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization
+
+## Solo se crea con el alta de ediciones
+
+- **Tipo:** trigger (before insert/update)
+- **Se dispara:** al crear una edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** impide crear la edición con «Las ediciones solo se pueden crear con el alta de ediciones, junto con su primera copia.», como error del registro (no de un campo), salvo que la cree el alta de ediciones o de libros (`BookService`) o que el registro traiga `Skip_Copy_Guard__c` («Saltar control de copia») a verdadero. Ese checkbox es para cargas de datos y tests: el sistema lo vuelve a poner a falso al crear y al editar. Una edición creada con él cuya copia falla después se queda sin copia (excepción aceptada). El botón «Nuevo» sigue visible y, si se usa, el guardado se rechaza con ese mensaje. Editar, borrar o restaurar ediciones sigue igual.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`); `force-app/main/default/objects/Edition__c/fields/Skip_Copy_Guard__c.field-meta.xml`
+- **Desde:** 011-feat-book-edition-service
+
+## Alta de ediciones (`BookService.createEdition`)
+
+- **Tipo:** servicio Apex
+- **Se dispara:** cuando código Apex llama a `BookService.createEdition`, o a `BookService.createBook` con edición (en esta versión no hay pantalla que lo llame).
+- **Hace:** crea, todo o nada, la edición, un Libro-Edición por cada libro indicado (libros que ya existen) y una copia en la balda indicada. Si falla cualquier parte, no queda nada y devuelve los mensajes de por qué. Sin libros: «Indica al menos un libro para la edición.»; sin balda: «Indica la balda donde está la copia.»; el mismo libro dos veces: «Este libro ya está en esta edición.». Un Id que no existe devuelve el mensaje de la plataforma. Nunca lanza una excepción.
+- **Código:** `force-app/main/default/classes/BookService.cls`
+- **Desde:** 011-feat-book-edition-service
+
+## Se borra sola al quedarse sin copias (resumen)
+
+- **Tipo:** trigger (en `Copy__c`)
+- **Se dispara:** al borrar la última copia de la edición o al pasarla a otra edición.
+- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición).
+- **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`)
+- **Desde:** 011-feat-book-edition-service

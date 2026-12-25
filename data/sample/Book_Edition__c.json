@@ -1,0 +1,36 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Book_Edition__c",
+        "referenceId": "BookEditionRef1"
+      },
+      "Book__c": "@BookRef3",
+      "Edition__c": "@EditionRef1"
+    },
+    {
+      "attributes": {
+        "type": "Book_Edition__c",
+        "referenceId": "BookEditionRef2"
+      },
+      "Book__c": "@BookRef1",
+      "Edition__c": "@EditionRef2"
+    },
+    {
+      "attributes": {
+        "type": "Book_Edition__c",
+        "referenceId": "BookEditionRef3"
+      },
+      "Book__c": "@BookRef4",
+      "Edition__c": "@EditionRef3"
+    },
+    {
+      "attributes": {
+        "type": "Book_Edition__c",
+        "referenceId": "BookEditionRef4"
+      },
+      "Book__c": "@BookRef5",
+      "Edition__c": "@EditionRef3"
+    }
+  ]
+}

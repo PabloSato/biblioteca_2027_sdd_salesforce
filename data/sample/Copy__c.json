@@ -1,0 +1,19 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Copy__c", "referenceId": "CopyRef1" },
+      "Edition__c": "@EditionRef1",
+      "Shelf__c": "@ShelfRef1"
+    },
+    {
+      "attributes": { "type": "Copy__c", "referenceId": "CopyRef2" },
+      "Edition__c": "@EditionRef2",
+      "Shelf__c": "@ShelfRef1"
+    },
+    {
+      "attributes": { "type": "Copy__c", "referenceId": "CopyRef3" },
+      "Edition__c": "@EditionRef3",
+      "Shelf__c": "@ShelfRef2"
+    }
+  ]
+}

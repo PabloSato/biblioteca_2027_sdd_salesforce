@@ -1,0 +1,12 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Author__c", "referenceId": "AuthorRef1" },
+      "Name": "J.R.R. Tolkien"
+    },
+    {
+      "attributes": { "type": "Author__c", "referenceId": "AuthorRef2" },
+      "Name": "Jorge Luis Borges"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>All</fullName>
+    <columns>NAME</columns>
+    <columns>Saga__c</columns>
+    <columns>Saga_Number__c</columns>
+    <columns>Effective_Universe__c</columns>
+    <columns>Reading_Status__c</columns>
+    <filterScope>Everything</filterScope>
+    <label>Todos los registros</label>
+</ListView>

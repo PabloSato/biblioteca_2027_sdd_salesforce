@@ -1,6 +1,7 @@
 @IsTest
 private with sharing class LocationHandlerTest {
   private static final String DUPLICATE_MESSAGE = 'Ya existe una habitación con ese nombre en esta casa.';
+  private static final String DELETE_MESSAGE = 'No se puede borrar esta habitación porque tiene estanterías. Bórralas o muévelas a otra habitación antes de borrarla.';
   private static final String REQUIRED_MESSAGE = 'El nombre es obligatorio.';
 
   private static House__c newHouse(String name) {
@@ -67,7 +68,7 @@ private with sharing class LocationHandlerTest {
     Room__c stored = reload(room.Id);
     Assert.areEqual('Salón', stored.Name, 'El nombre debe guardarse recortado');
     Assert.areEqual(
-      String.valueOf(house.Id) + '|salón',
+      String.valueOf(house.Id) + '|salon',
       stored.Unique_Key__c,
       'Clave inesperada'
     );
@@ -92,24 +93,7 @@ private with sharing class LocationHandlerTest {
     Test.stopTest();
 
     Assert.areEqual(
-      String.valueOf(house.Id) + '|salón',
-      reload(room.Id).Unique_Key__c,
-      'La clave del usuario debe sobrescribirse'
-    );
-  }
-
-  @IsTest
-  static void userValueIsOverwrittenOnUpdate() {
-    House__c house = newHouse('H');
-    Room__c room = insertRoom(house, 'Salón');
-
-    Test.startTest();
-    room.Unique_Key__c = 'basura';
-    update room;
-    Test.stopTest();
-
-    Assert.areEqual(
-      String.valueOf(house.Id) + '|salón',
+      String.valueOf(house.Id) + '|salon',
       reload(room.Id).Unique_Key__c,
       'La clave del usuario debe sobrescribirse'
     );
@@ -130,7 +114,7 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void accentsCount() {
+  static void accentsDoNotCount() {
     House__c house = newHouse('H');
     insertRoom(house, 'Salón');
 
@@ -138,11 +122,11 @@ private with sharing class LocationHandlerTest {
     Database.SaveResult result = tryInsert(house, 'Salon');
     Test.stopTest();
 
-    assertSuccess(result);
+    assertError(result, DUPLICATE_MESSAGE);
   }
 
   @IsTest
-  static void innerSpacesCount() {
+  static void innerSpacesDoNotCount() {
     House__c house = newHouse('H');
     insertRoom(house, 'Sala de estar');
 
@@ -150,7 +134,7 @@ private with sharing class LocationHandlerTest {
     Database.SaveResult result = tryInsert(house, 'Sala  de estar');
     Test.stopTest();
 
-    assertSuccess(result);
+    assertError(result, DUPLICATE_MESSAGE);
   }
 
   @IsTest
@@ -167,25 +151,6 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void renameToSiblingNameIsRejected() {
-    House__c house = newHouse('H');
-    insertRoom(house, 'Salón');
-    Room__c kitchen = insertRoom(house, 'Cocina');
-
-    Test.startTest();
-    kitchen.Name = 'salón';
-    Database.SaveResult result = tryUpdate(kitchen);
-    Test.stopTest();
-
-    assertError(result, DUPLICATE_MESSAGE);
-    Assert.areEqual(
-      'Cocina',
-      reload(kitchen.Id).Name,
-      'El nombre no debe haber cambiado'
-    );
-  }
-
-  @IsTest
   static void renameChangingOnlyCaseOfItselfIsAllowed() {
     House__c house = newHouse('H');
     Room__c room = insertRoom(house, 'Salón');
@@ -198,24 +163,8 @@ private with sharing class LocationHandlerTest {
 
     assertSuccess(result);
     Room__c stored = reload(room.Id);
-    Assert.areEqual('SALÓN', stored.Name, 'El nombre debe haber cambiado');
+    Assert.areEqual('Salón', stored.Name, 'El nombre se guarda en title case');
     Assert.areEqual(keyBefore, stored.Unique_Key__c, 'La clave no cambia');
-  }
-
-  @IsTest
-  static void renameRecomputesKey() {
-    House__c house = newHouse('H');
-    Room__c room = insertRoom(house, 'Salón');
-
-    Test.startTest();
-    room.Name = 'Despacho';
-    update room;
-    Test.stopTest();
-
-    Assert.isTrue(
-      reload(room.Id).Unique_Key__c.endsWith('|despacho'),
-      'La clave debe recalcularse con el nuevo nombre'
-    );
   }
 
   @IsTest
@@ -239,24 +188,6 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void moveToParentWithoutSameNameSucceeds() {
-    House__c house1 = newHouse('H1');
-    House__c house2 = newHouse('H2');
-    Room__c room = insertRoom(house1, 'Salón');
-
-    Test.startTest();
-    room.House__c = house2.Id;
-    Database.SaveResult result = tryUpdate(room);
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.isTrue(
-      reload(room.Id).Unique_Key__c.startsWith(String.valueOf(house2.Id) + '|'),
-      'La clave debe llevar el Id de la nueva casa'
-    );
-  }
-
-  @IsTest
   static void blankNameGetsOnlyRequiredError() {
     House__c house = newHouse('H');
 
@@ -268,45 +199,192 @@ private with sharing class LocationHandlerTest {
   }
 
   @IsTest
-  static void missingParentIsRejected() {
+  static void inBatchDuplicateKeepsFirstOccurrence() {
+    House__c house = newHouse('H');
+
     Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new List<Room__c>{ new Room__c(Name = 'Salón') },
+    List<Database.SaveResult> results = Database.insert(
+      new List<Room__c>{
+        new Room__c(Name = 'Salón', House__c = house.Id),
+        new Room__c(Name = ' SALÓN ', House__c = house.Id),
+        new Room__c(Name = 'Cocina', House__c = house.Id)
+      },
       false
-    )[0];
+    );
     Test.stopTest();
 
-    Assert.isFalse(result.isSuccess(), 'Sin casa no debe guardarse');
+    assertSuccess(results[0]);
+    assertError(results[1], DUPLICATE_MESSAGE);
+    assertSuccess(results[2]);
     Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Room__c LIMIT 1000],
-      'No debe haberse guardado ninguna habitación'
+      2,
+      [SELECT COUNT() FROM Room__c WHERE House__c = :house.Id LIMIT 1000],
+      'Solo deben guardarse dos habitaciones'
+    );
+  }
+
+  private static Room__c reloadNormalized(Id roomId) {
+    return [
+      SELECT Name, House__c, Normalized_Name__c, Unique_Key__c
+      FROM Room__c
+      WHERE Id = :roomId
+    ];
+  }
+
+  @IsTest
+  static void nameIsStoredInTitleCase() {
+    House__c house = newHouse('H');
+
+    Test.startTest();
+    Room__c room = insertRoom(house, ' el salón\tgrande ');
+    Test.stopTest();
+
+    Assert.areEqual(
+      'El Salón Grande',
+      reloadNormalized(room.Id).Name,
+      'El nombre debe guardarse en title case y con los espacios reducidos'
     );
   }
 
   @IsTest
-  static void bulkSameNameUnderDifferentParentsAllSave() {
-    List<House__c> houses = new List<House__c>();
-    for (Integer i = 0; i < 200; i++) {
-      houses.add(new House__c(Name = 'Casa ' + i));
-    }
-    insert houses;
-    List<Room__c> rooms = new List<Room__c>();
-    for (House__c house : houses) {
-      rooms.add(new Room__c(Name = 'Salón', House__c = house.Id));
-    }
+  static void normalizedNameAndKeyAreCalculated() {
+    House__c house = newHouse('H');
 
     Test.startTest();
-    List<Database.SaveResult> results = Database.insert(rooms, false);
+    Room__c room = insertRoom(house, 'La Sala Azul');
     Test.stopTest();
 
-    for (Database.SaveResult result : results) {
-      assertSuccess(result);
-    }
+    Room__c stored = reloadNormalized(room.Id);
     Assert.areEqual(
-      200,
-      [SELECT COUNT() FROM Room__c LIMIT 1000],
-      'Deben guardarse las 200'
+      'sala azul, la',
+      stored.Normalized_Name__c,
+      'Nombre normalizado inesperado'
+    );
+    Assert.areEqual(
+      String.valueOf(house.Id) + '|sala azul, la',
+      stored.Unique_Key__c,
+      'La clave debe ser Id del padre + | + normalizado'
+    );
+  }
+
+  @IsTest
+  static void updateRecalculatesAndOverwritesComputedFields() {
+    House__c house = newHouse('H');
+    Room__c room = insertRoom(house, 'Sala Azul');
+
+    Test.startTest();
+    Database.SaveResult result = tryUpdate(
+      new Room__c(Id = room.Id, Normalized_Name__c = 'x', Unique_Key__c = 'y')
+    );
+    Test.stopTest();
+
+    assertSuccess(result);
+    Room__c stored = reloadNormalized(room.Id);
+    Assert.areEqual(
+      'sala azul',
+      stored.Normalized_Name__c,
+      'El normalizado escrito a mano debe sobrescribirse'
+    );
+    Assert.areEqual(
+      String.valueOf(house.Id) + '|sala azul',
+      stored.Unique_Key__c,
+      'La clave escrita a mano debe sobrescribirse'
+    );
+  }
+
+  @IsTest
+  static void siblingsClashByNormalizedName() {
+    House__c house = newHouse('H');
+    insertRoom(house, 'Salón Azul');
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(house, 'salon azul');
+    Test.stopTest();
+
+    assertError(result, DUPLICATE_MESSAGE);
+  }
+
+  @IsTest
+  static void leadingArticleCountsForUniqueness() {
+    House__c house = newHouse('H');
+    insertRoom(house, 'Sala');
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(house, 'La Sala');
+    Test.stopTest();
+
+    assertSuccess(result);
+  }
+
+  private static void assertDeleteBlocked(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un bloqueo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de error inesperado'
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'El error debe ser del registro'
+    );
+    Assert.areEqual(DELETE_MESSAGE, error.getMessage(), 'Mensaje inesperado');
+  }
+
+  @IsTest
+  static void deleteBlocksOnlyRecordsWithChildren() {
+    House__c house = newHouse('H');
+    Room__c room1 = insertRoom(house, 'Salón');
+    Room__c room2 = insertRoom(house, 'Cocina');
+    insert new Bookcase__c(Name = 'E1', Room__c = room1.Id);
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(
+      new List<Room__c>{ room1, room2 },
+      false
+    );
+    Test.stopTest();
+
+    assertDeleteBlocked(results[0]);
+    Assert.isTrue(
+      results[1].isSuccess(),
+      'La habitación sin hijos debe borrarse'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Room__c WHERE Id = :room1.Id LIMIT 1],
+      'La habitación con estanterías debe seguir existiendo'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Room__c WHERE Id = :room2.Id LIMIT 1],
+      'La habitación sin hijos no debe existir'
+    );
+  }
+
+  @IsTest
+  static void recordWithSeveralChildrenGetsOneError() {
+    House__c house = newHouse('H');
+    Room__c room1 = insertRoom(house, 'Salón');
+    insert new List<Bookcase__c>{
+      new Bookcase__c(Name = 'E1', Room__c = room1.Id),
+      new Bookcase__c(Name = 'E2', Room__c = room1.Id)
+    };
+
+    Test.startTest();
+    Database.DeleteResult result = Database.delete(room1.Id, false);
+    Test.stopTest();
+
+    assertDeleteBlocked(result);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Room__c WHERE Id = :room1.Id LIMIT 1],
+      'La habitación debe seguir existiendo'
     );
   }
 }

@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Shelf__c", "referenceId": "ShelfRef1" },
+      "Name": "Balda 1",
+      "Bookcase__c": "@BookcaseRef1"
+    },
+    {
+      "attributes": { "type": "Shelf__c", "referenceId": "ShelfRef2" },
+      "Name": "Balda 2",
+      "Bookcase__c": "@BookcaseRef1"
+    }
+  ]
+}

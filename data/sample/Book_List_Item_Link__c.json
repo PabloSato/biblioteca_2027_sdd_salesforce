@@ -1,0 +1,13 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Book_List_Item_Link__c",
+        "referenceId": "LinkRef1"
+      },
+      "Book_List__c": "@BookListRef1",
+      "Item_A__c": "@ItemRef1",
+      "Item_B__c": "@ItemRef3"
+    }
+  ]
+}

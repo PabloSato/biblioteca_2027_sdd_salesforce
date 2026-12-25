@@ -1,6 +1,9 @@
 engines:
   eslint:
     eslint_config_file: "eslint.config.js"
+  pmd:
+    custom_rulesets:
+      - pmd-biblioteca.xml
 
 rules:
   pmd:

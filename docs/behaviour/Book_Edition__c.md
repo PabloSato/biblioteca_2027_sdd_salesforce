@@ -22,9 +22,9 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 
 - **Tipo:** borrado en cascada (en `Edition__c`)
 - **Se dispara:** al borrar la edición a la que apunta el campo `Edition__c`.
-- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no cambian. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición).
+- **Hace:** todos los Libro-Edición de esa edición se borran con ella; los libros no cambian. Detalle en [Edition__c — Al borrar la edición se borran sus Libro-Edición](Edition__c.md#al-borrar-la-edición-se-borran-sus-libro-edición). La edición también se borra sola, con sus Libro-Edición, al quedarse sin copias (ver [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición)).
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; ampliado en 011-feat-book-edition-service
 
 ## Su libro no se puede borrar (resumen)
 

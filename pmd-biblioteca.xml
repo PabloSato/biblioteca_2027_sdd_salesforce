@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<ruleset name="Biblioteca" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+  <description>Ajustes de reglas PMD</description>
+  <rule
+    ref="category/apex/bestpractices.xml/ApexUnitTestClassShouldHaveAsserts"
+  >
+    <properties>
+      <property name="additionalAssertMethodPattern" value="assert\w+" />
+    </properties>
+  </rule>
+</ruleset>

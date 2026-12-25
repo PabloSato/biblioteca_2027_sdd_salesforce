@@ -1,0 +1,8 @@
+{
+  "records": [
+    {
+      "attributes": { "type": "Book_List__c", "referenceId": "BookListRef1" },
+      "Name": "Clásicos de la fantasía"
+    }
+  ]
+}

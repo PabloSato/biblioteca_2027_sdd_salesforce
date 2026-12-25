@@ -1,0 +1,11 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Collection__c",
+        "referenceId": "CollectionRef1"
+      },
+      "Name": "Booket"
+    }
+  ]
+}

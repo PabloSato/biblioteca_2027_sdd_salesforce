@@ -1,0 +1,28 @@
+[
+  { "sobject": "House__c", "files": ["House__c.json"] },
+  { "sobject": "Room__c", "files": ["Room__c.json"] },
+  { "sobject": "Bookcase__c", "files": ["Bookcase__c.json"] },
+  { "sobject": "Shelf__c", "files": ["Shelf__c.json"] },
+  { "sobject": "Author__c", "files": ["Author__c.json"] },
+  { "sobject": "Universe__c", "files": ["Universe__c.json"] },
+  { "sobject": "Saga__c", "files": ["Saga__c.json"] },
+  { "sobject": "Book__c", "files": ["Book__c.json"] },
+  { "sobject": "Book_Author__c", "files": ["Book_Author__c.json"] },
+  { "sobject": "Collection__c", "files": ["Collection__c.json"] },
+  { "sobject": "Edition__c", "files": ["Edition__c.json"] },
+  { "sobject": "Book_Edition__c", "files": ["Book_Edition__c.json"] },
+  { "sobject": "Copy__c", "files": ["Copy__c.json"] },
+  { "sobject": "Book_List__c", "files": ["Book_List__c.json"] },
+  { "sobject": "Book_List_Phase__c", "files": ["Book_List_Phase__c.json"] },
+  { "sobject": "Book_List_Lane__c", "files": ["Book_List_Lane__c.json"] },
+  { "sobject": "Book_List_Thread__c", "files": ["Book_List_Thread__c.json"] },
+  { "sobject": "Book_List_Item__c", "files": ["Book_List_Item__c.json"] },
+  {
+    "sobject": "Book_List_Thread_Item__c",
+    "files": ["Book_List_Thread_Item__c.json"]
+  },
+  {
+    "sobject": "Book_List_Item_Link__c",
+    "files": ["Book_List_Item_Link__c.json"]
+  }
+]
