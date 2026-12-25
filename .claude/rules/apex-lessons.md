@@ -38,6 +38,17 @@ Full detail lives in each branch's `NNN-decisions.md`.
 - A field that only the system writes (read-only in `LibraryManager`) is saved by the
   handler with `Database.update(…, AccessLevel.SYSTEM_MODE)`: only that DML in system mode,
   the queries stay in `WITH USER_MODE` — branch 014.
+- A field the user can edit in `LibraryManager` that the system also maintains is saved with
+  `AccessLevel.USER_MODE`, no system mode — branch 015.
+
+- Tie-break by Id: compare with `String.valueOf(a).compareTo(String.valueOf(b))`, never `<`.
+  Apex `<` on Strings ignores case and misorders Salesforce Ids (digits, uppercase,
+  lowercase) — branch 015.
+- Children of a master-detail deleted in cascade do NOT fire their own trigger. To react,
+  do it in the parent's trigger: remember what is needed in `before delete` (static map,
+  consumed and emptied in `after delete`) and fix in `after delete`
+  (`EditionHandler.rememberBooksOfDeletedEditions` / `restoreDefaultEditions`). The same
+  path covers a parent deleted automatically from another trigger — branch 015.
 
 ## Tests and test-writer
 

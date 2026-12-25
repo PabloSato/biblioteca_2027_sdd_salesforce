@@ -104,3 +104,12 @@ Deviation: ninguna. `run-lint.sh` solo analiza `force-app` (`--target force-app`
 Alternatives rejected: ninguna nueva.
 Checks: `run-lint.sh` sin Critical ni High; `sf apex run` correcto.
 Files touched: `scripts/apex/book-default-edition-initial-marking.apex`.
+
+### 2026-12-25 — Tarea 05 cerrada (documentación)
+
+Decision: el owner aprueba el resultado de la tarea 05. Se documenta «Por defecto» (`Book_Edition__c.Is_Default__c`) en las cuatro fichas de `docs/behaviour/`: sección nueva en `Book_Edition__c.md` (detalle completo), `Book__c.md` (resumen) y `Edition__c.md` (borrado de edición); ampliadas las entradas de borrado en cascada, borrado automático por falta de copias y limitaciones de la papelera, con su **Desde**.
+Why: las fichas son la referencia de comportamiento que el owner lee; la limitación de la papelera (restaurar no corrige la marca) tiene que constar.
+Deviation: ninguna. El contexto de la tarea decía que `LibraryReader` lee `Is_Default__c`, pero su permission set no lo lista; es lo esperado, porque `viewAllFields` ya lo deja de solo lectura (ver `metadata-lessons.md`). Los textos escritos solo mencionan `LibraryManager`.
+Alternatives rejected: ninguna nueva.
+Checks: los tres encabezados nuevos existen y las anclas de los enlaces nuevos coinciden; solo cambian las cuatro fichas; `run-lint.sh` sin Critical ni High (109 Moderate, 370 Low y 22 Info, todas ya existentes). Sin deploy: no cambia nada bajo `force-app/`.
+Files touched: `docs/behaviour/Book_Edition__c.md`, `docs/behaviour/Book__c.md`, `docs/behaviour/Edition__c.md`, `docs/behaviour/Copy__c.md`.
