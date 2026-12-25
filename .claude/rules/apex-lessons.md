@@ -35,6 +35,10 @@ Full detail lives in each branch's `NNN-decisions.md`.
   `Id NOT IN (SELECT <lookup> FROM … WHERE <lookup> != NULL)`, counting the state at the
   end of the operation — branch 013.
 
+- A field that only the system writes (read-only in `LibraryManager`) is saved by the
+  handler with `Database.update(…, AccessLevel.SYSTEM_MODE)`: only that DML in system mode,
+  the queries stay in `WITH USER_MODE` — branch 014.
+
 ## Tests and test-writer
 
 - `test-writer` cannot list or search the repo: it does not find existing tests affected

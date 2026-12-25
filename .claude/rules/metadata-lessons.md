@@ -17,6 +17,10 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - Custom objects and fields, and their `LibraryManager` permissions, are written by the
   `sf-admin` subagent (owner verdict, branch 001: yes).
 
+- A system-written field is read-only in `LibraryManager` (`editable=false`,
+  `readable=true`); `LibraryReader` gets no entry, because `viewAllFields` without edit
+  already makes it read-only — branch 014.
+
 ## Picklists
 
 - Reusable picklist values are Global Value Sets (`EditionType`, `Tag`, `Language`,

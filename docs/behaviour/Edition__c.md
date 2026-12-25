@@ -102,14 +102,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** servicio Apex
 - **Se dispara:** cuando código Apex llama a `BookService.createEdition`, o a `BookService.createBook` con edición (en esta versión no hay pantalla que lo llame).
-- **Hace:** crea, todo o nada, la edición, un Libro-Edición por cada libro indicado (libros que ya existen) y una copia en la balda indicada. Si falla cualquier parte, no queda nada y devuelve los mensajes de por qué. Sin libros: «Indica al menos un libro para la edición.»; sin balda: «Indica la balda donde está la copia.»; el mismo libro dos veces: «Este libro ya está en esta edición.». Un Id que no existe devuelve el mensaje de la plataforma. Nunca lanza una excepción.
+- **Hace:** crea, todo o nada, la edición, un Libro-Edición por cada libro indicado (libros que ya existen) y una copia en la balda indicada. Si falla cualquier parte, no queda nada y devuelve los mensajes de por qué. Sin libros: «Indica al menos un libro para la edición.»; sin balda: «Indica la balda donde está la copia.»; el mismo libro dos veces: «Este libro ya está en esta edición.». Un Id que no existe devuelve el mensaje de la plataforma. Nunca lanza una excepción. Al terminar, todos los libros indicados quedan con «Lo tengo» en true (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)).
 - **Código:** `force-app/main/default/classes/BookService.cls`
-- **Desde:** 011-feat-book-edition-service
+- **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag
 
 ## Se borra sola al quedarse sin copias (resumen)
 
 - **Tipo:** trigger (en `Copy__c`)
 - **Se dispara:** al borrar la última copia de la edición o al pasarla a otra edición.
-- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición). Si con eso su colección se queda sin ediciones, también se borra la colección (ver [Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)](#al-borrarla-o-cambiarle-la-colección-se-borra-la-colección-si-queda-vacía-resumen)).
+- **Hace:** la edición se borra, y con ella sus Libro-Edición. Detalle en [Copy__c — Al borrar o mover la última copia se borra su edición](Copy__c.md#al-borrar-o-mover-la-última-copia-se-borra-su-edición). Si con eso su colección se queda sin ediciones, también se borra la colección (ver [Al borrarla o cambiarle la colección se borra la colección si queda vacía (resumen)](#al-borrarla-o-cambiarle-la-colección-se-borra-la-colección-si-queda-vacía-resumen)). Sus libros recalculan «Lo tengo» (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)).
 - **Código:** `force-app/main/default/triggers/CopyTrigger.trigger` (→ `CopyHandler`)
-- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup
+- **Desde:** 011-feat-book-edition-service; cambia en 013-feat-empty-catalog-cleanup; cambia en 014-feat-book-owned-flag

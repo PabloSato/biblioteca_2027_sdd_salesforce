@@ -68,3 +68,18 @@ cálculo inicial.
 Alternatives rejected: relanzar el script para verificar que da 0 (el spec pide un solo
 lanzamiento).
 Files touched: `scripts/apex/book-owned-initial-calculation.apex`.
+
+### 2026-12-25 — Tarea 04 cerrada (documentation)
+
+Decision: las cuatro fichas de `docs/behaviour/` (`Book__c`, `Copy__c`, `Book_Edition__c`,
+`Edition__c`) describen el cálculo automático de «Lo tengo», tal como pedía la tarea, tras
+comprobar cada entrada contra `CopyTrigger`, `BookEditionTrigger`, los handlers,
+`BookOwnership`, `Is_Owned__c`, `LibraryManager` y el script. 34 enlaces internos
+comprobados, ninguno roto. `run-lint.sh` sin violaciones Critical ni High. No hubo despliegue,
+porque no se toca `force-app/`. La ficha de `Book_Edition__c` dice que el borrado en cascada
+de los Libro-Edición no lanza su trigger: es lo que afirma el spec aprobado y no se verificó
+en el org.
+Why: el comportamiento del campo no se ve en el propio registro y debe quedar documentado.
+Alternatives rejected: ninguna.
+Files touched: `docs/behaviour/Book__c.md`, `docs/behaviour/Copy__c.md`,
+`docs/behaviour/Book_Edition__c.md`, `docs/behaviour/Edition__c.md`.
