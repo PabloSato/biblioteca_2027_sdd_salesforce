@@ -19,3 +19,13 @@ quitarlo dejaría sin guarda de límites la regla de títulos duplicados por aut
 Alternatives rejected: sustituir los tests de 200 viejos (se pierden sus guardas);
 ampliar solo el de copias (la cadena del libro se queda sin prueba de 200).
 Files touched: `.claude/journal/013-feat-empty-catalog-cleanup/tasks/01-book-saga-universe-cleanup.md`, `.claude/journal/013-feat-empty-catalog-cleanup/tasks/02-edition-collection-cleanup.md`
+
+### 2026-12-25 — Subconsultas con `!= NULL` en la tarea 01
+
+Decision: las consultas de sagas y universos vacíos (`BookHandler.deleteEmptiedSagasAndUniverses`
+y `UniverseHandler.deleteIfEmpty`) usan anti-joins `Id NOT IN (SELECT <lookup> FROM … WHERE
+<lookup> != NULL)`. El resto de la implementación sigue la tarea tal cual.
+Why: los lookups `Saga__c`, `Universe__c` son opcionales, así que la subconsulta puede
+devolver nulos; filtrarlos deja el resultado sin ambigüedad.
+Alternatives rejected: anti-join sin filtro (depende de cómo trate SOQL los nulos).
+Files touched: `force-app/main/default/classes/BookHandler.cls`, `force-app/main/default/classes/UniverseHandler.cls`

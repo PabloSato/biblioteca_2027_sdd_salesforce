@@ -1,5 +1,16 @@
-trigger SagaTrigger on Saga__c(before insert, before update, before delete) {
-  if (Trigger.isDelete) {
+trigger SagaTrigger on Saga__c(
+  before insert,
+  before update,
+  before delete,
+  after update,
+  after delete
+) {
+  if (Trigger.isAfter) {
+    SagaHandler.deleteEmptiedUniverses(
+      Trigger.old,
+      Trigger.isDelete ? null : Trigger.newMap
+    );
+  } else if (Trigger.isDelete) {
     LocationHandler.blockDeleteWithChildren(
       Trigger.old,
       Book__c.SObjectType,

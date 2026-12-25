@@ -35,9 +35,9 @@ Don't implement: the previous task is waiting for the owner's verdict. Say what 
 6. **Owner verification.** If the task has a part only visible in the org (layouts, Lightning pages, app and tabs, LWC) or configured by clicks, leave the checkbox `[ ]`, set `status.md` to `On review`, stop and ask the owner to verify it. Only the owner's confirmation advances it.
 7. **Close**, once Gate B is approved and the owner has verified, if that was needed:
    1. Tick the task `[x]` in `NNN-plan.md`.
-   2. Append every decision to `NNN-decisions.md`. It is append-only, so never rewrite past entries. If a decision changes how a pending task must be done (for example, it reclassifies an expected red), fix that task file in the same commit or ask the owner, because a lesson only written in the log is not applied. For where each lesson goes, use the destinations in `.claude/rules/journal.md` § Branch change cleanup.
-   3. Point `.claude/status.md` to the next task, or mark the branch `Complete` if none remain.
-   4. Commit per `.claude/instructions/git.md`, for example `feat(01-text-normalizer): normalize leading articles`.
+   2. Append every decision to `NNN-decisions.md`. It is append-only, so never rewrite past entries. If a decision changes how a pending task must be done (for example, it reclassifies an expected red), fix that task file in the same commit or ask the owner, because a lesson only written in the log is not applied. For where each lesson goes, use the destinations in `.claude/rules/journal.md` § Branch close cleanup.
+   3. If tasks remain, point `.claude/status.md` to the next one. If none remain, mark the branch `Complete` and run `.claude/rules/journal.md` § Branch close cleanup, so the next branch gets a clean `status.md`. Wait for the owner's approval of the lessons before committing.
+   4. Commit per `.claude/instructions/git.md`, for example `feat(01-text-normalizer): normalize leading articles`. On the last task, the cleanup goes in this same commit.
 
 When the branch is `Complete`, stop and tell the owner.
 

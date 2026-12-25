@@ -2,10 +2,19 @@ trigger BookTrigger on Book__c(
   before insert,
   before update,
   before delete,
-  after insert
+  after insert,
+  after update,
+  after delete
 ) {
   if (Trigger.isAfter) {
-    BookAuthorHandler.linkDefaultAuthor(Trigger.new);
+    if (Trigger.isInsert) {
+      BookAuthorHandler.linkDefaultAuthor(Trigger.new);
+    } else {
+      BookHandler.deleteEmptiedSagasAndUniverses(
+        Trigger.old,
+        Trigger.isDelete ? null : Trigger.newMap
+      );
+    }
   } else if (Trigger.isDelete) {
     LocationHandler.blockDeleteWithChildren(
       Trigger.old,

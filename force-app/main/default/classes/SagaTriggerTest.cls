@@ -187,4 +187,63 @@ private with sharing class SagaTriggerTest {
       'Deben quedar las 100 con libros'
     );
   }
+
+  // ---- Borrado automático del universo que se queda vacío ----
+
+  private static Universe__c insertUniverse(String name) {
+    Universe__c universe = new Universe__c(Name = name);
+    insert universe;
+    return universe;
+  }
+
+  @IsTest
+  static void changingUniverseOfSagaDeletesPreviousEmptyUniverse() {
+    Universe__c universe1 = insertUniverse('Universo 1');
+    Universe__c universe2 = insertUniverse('Universo 2');
+    Saga__c saga = new Saga__c(Name = 'Saga S', Universe__c = universe1.Id);
+    insert saga;
+    insert new Saga__c(Name = 'Saga Otra', Universe__c = universe2.Id);
+
+    Test.startTest();
+    update new Saga__c(Id = saga.Id, Universe__c = universe2.Id);
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Universe__c WHERE Id = :universe1.Id LIMIT 1],
+      'El universo anterior vacío debe borrarse'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Universe__c WHERE Id = :universe2.Id LIMIT 1],
+      'El universo nuevo debe seguir existiendo'
+    );
+    Assert.areEqual(
+      universe2.Id,
+      [SELECT Universe__c FROM Saga__c WHERE Id = :saga.Id LIMIT 1].Universe__c,
+      'La saga debe estar en el universo nuevo'
+    );
+  }
+
+  @IsTest
+  static void editingSagaWithoutChangingUniverseKeepsUniverse() {
+    Universe__c universe = insertUniverse('Universo U');
+    Saga__c saga = new Saga__c(Name = 'Saga S', Universe__c = universe.Id);
+    insert saga;
+
+    Test.startTest();
+    update new Saga__c(Id = saga.Id, Name = 'Saga Renombrada');
+    Test.stopTest();
+
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Saga__c WHERE Id = :saga.Id LIMIT 1],
+      'La saga debe seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Universe__c WHERE Id = :universe.Id LIMIT 1],
+      'El universo debe seguir existiendo'
+    );
+  }
 }

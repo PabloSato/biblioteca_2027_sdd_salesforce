@@ -221,6 +221,53 @@ public with sharing class BookHandler {
     return String.valueOf(authorId) + '|' + normalizedTitle;
   }
 
+  /**
+   * @description After update / after delete. A saga left without books (its last book
+   * deleted, or moved to another saga or left without one) is deleted; that delete runs
+   * SagaTrigger, which checks the universes of those sagas. Then a universe left without
+   * content because its own books went away is deleted. It is done once, also in bulk,
+   * and only counts how things end up at the end of the operation.
+   * @param oldRecords Trigger.old.
+   * @param newMap Trigger.newMap, or null on delete.
+   */
+  public static void deleteEmptiedSagasAndUniverses(
+    List<Book__c> oldRecords,
+    Map<Id, Book__c> newMap
+  ) {
+    Set<Id> sagaIds = new Set<Id>();
+    Set<Id> universeIds = new Set<Id>();
+    for (Book__c oldBook : oldRecords) {
+      Boolean isDelete = newMap == null;
+      Book__c newBook = isDelete ? null : newMap.get(oldBook.Id);
+      if (
+        oldBook.Saga__c != null &&
+        (isDelete || newBook.Saga__c != oldBook.Saga__c)
+      ) {
+        sagaIds.add(oldBook.Saga__c);
+      }
+      if (
+        oldBook.Universe__c != null &&
+        (isDelete || newBook.Universe__c != oldBook.Universe__c)
+      ) {
+        universeIds.add(oldBook.Universe__c);
+      }
+    }
+    if (!sagaIds.isEmpty()) {
+      List<Saga__c> emptied = [
+        SELECT Id
+        FROM Saga__c
+        WHERE
+          Id IN :sagaIds
+          AND Id NOT IN (SELECT Saga__c FROM Book__c WHERE Saga__c != NULL)
+        WITH USER_MODE
+      ];
+      if (!emptied.isEmpty()) {
+        delete as user emptied;
+      }
+    }
+    UniverseHandler.deleteIfEmpty(universeIds);
+  }
+
   public static void enforceSagaRules(
     List<Book__c> newRecords,
     Map<Id, Book__c> oldMap

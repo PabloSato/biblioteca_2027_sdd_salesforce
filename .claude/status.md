@@ -1,6 +1,6 @@
 # Status
 
-Status: In progress
+Status: On review
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-25
@@ -12,8 +12,9 @@ Current task: .claude/journal/013-feat-empty-catalog-cleanup/tasks/01-book-saga-
 
 ## Current focus
 
-Plan aprobado; tarea 01 (borrado automático de sagas y universos vacíos, cadena libro →
-saga → universo) por empezar.
+Tarea 01 (borrado automático de sagas y universos vacíos, cadena libro → saga → universo)
+implementada: lint y deploy verdes (47/47 tests), Gate B aprobado. Espera la verificación
+del owner en la org.
 
 ## Key decisions (durable)
 
@@ -30,4 +31,6 @@ saga → universo) por empezar.
 
 ## Next steps
 
-- `/clear` y `/start` para ejecutar la tarea 01.
+- Owner: en la org, borrar el último libro de una saga de un universo sin más contenido y
+  comprobar que la saga y el universo aparecen en la papelera. Si es correcto, dilo para
+  cerrar la tarea 01 y pasar a la 02; si no, cuéntame qué ves.
