@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/book-default-edition
 Journal: .claude/journal/015-feat-book-default-edition/
-Current task: .claude/journal/015-feat-book-default-edition/tasks/04-initial-marking.md
+Current task: .claude/journal/015-feat-book-default-edition/tasks/05-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Phase 3: tasks 01, 02 and 03 done (field, BookDefaultEdition, rules on link insert, update, delete and edition delete). Task 04 (run the script once) next.
+Phase 3: tasks 01–04 done (field, BookDefaultEdition, rules on link insert, update, delete and edition delete, initial marking script run once: 4 links of 4 books). Task 05 (documentation) next.
 
 ## Key decisions (durable)
 
@@ -29,4 +29,4 @@ Phase 3: tasks 01, 02 and 03 done (field, BookDefaultEdition, rules on link inse
 
 ## Next steps
 
-- Task 04 (run the script once) → 05 (documentation).
+- Task 05 (documentation), the last one: it closes the branch with the cleanup.

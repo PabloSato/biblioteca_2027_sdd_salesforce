@@ -94,3 +94,13 @@ Checks: `run-lint.sh` sin Critical ni High; `run-deploy.sh` Succeeded (ID
 `0Affj00000etdBOCAY`), 15 tests pasan, 0 fallan. Solo corrió la clase de test de edición; el
 test de lote de mover copias también pasa por este código y queda para el pre-push.
 Files touched: `EditionHandler.cls`, `EditionTrigger.trigger`, `EditionTriggerTest.cls`.
+
+### 2026-12-25 — Tarea 04: marcado inicial lanzado
+
+Decision: el owner aprueba el resultado de la tarea 04. Se crea `scripts/apex/book-default-edition-initial-marking.apex`, que llama a `BookDefaultEdition.apply` con los libros que ya tienen ediciones (tope de 10000 con `Assert.isTrue`), y se lanza una sola vez en `biblioteca` con `sf apex run`.
+Why: los libros anteriores a la rama no tenían ningún vínculo marcado; el script reutiliza la misma clase que los triggers, sin duplicar la regla.
+Resultado del lanzamiento: `Is_Default__c updated on 4 links of 4 books.` (N=4, M=4). `Compiled successfully.` y `Executed successfully.`; 2 SOQL y 1 DML de 4 filas; `BookEditionTrigger` corrió en before y after update sin errores. No se relanzó, como pide el spec.
+Deviation: ninguna. `run-lint.sh` solo analiza `force-app` (`--target force-app`), así que no analiza el script; sin violaciones Critical ni High en el resto.
+Alternatives rejected: ninguna nueva.
+Checks: `run-lint.sh` sin Critical ni High; `sf apex run` correcto.
+Files touched: `scripts/apex/book-default-edition-initial-marking.apex`.
