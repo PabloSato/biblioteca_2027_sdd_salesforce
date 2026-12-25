@@ -10,6 +10,14 @@ Lo que pasa al guardar o borrar un registro de `Book_Author__c` y no se ve en el
 - **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`); `force-app/main/default/objects/Book_Author__c/fields/Unique_Key__c.field-meta.xml`
 - **Desde:** 003-feat-book-author; ampliado en 005-feat-book-edition
 
+## Un autor no puede tener dos libros con el mismo título
+
+- **Tipo:** trigger (before insert/update)
+- **Se dispara:** al crear un Libro-Autor o al cambiarle el autor, desde la interfaz o por API/cargas de datos, también entre registros de la misma carga.
+- **Hace:** si el autor, salvo VV.AA., ya está en otro libro con el mismo título normalizado (`Book__c.Normalized_Name__c`), impide guardar con un error del registro (no en el campo Autor): «{Autor} ya tiene otro libro con este título: «{Título}».», donde `{Título}` es el título del otro libro (si son varios, el primero en orden alfabético). Si una misma carga vincula el autor a dos libros con el mismo título, se guarda el primero y se rechaza el siguiente. No se comprueba un Libro-Autor ya rechazado por «Este autor ya está en este libro.». Los vínculos de VV.AA., incluidos los que crean «Sustituir VV.AA.», «Borrar el último autor» y «Saltar control de autor», no cuentan. En el alta de libros, un fallo por esta regla deshace el alta entera (ver [Book__c — Alta de libros](Book__c.md#alta-de-libros-bookservicecreatebook)). Al cambiar el título de un libro, la misma regla se comprueba en el libro (ver [Book__c — Un autor no puede tener dos libros con el mismo título](Book__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título)).
+- **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`)
+- **Desde:** 012-feat-name-normalization
+
 ## Rol obligatorio, «Autor» por defecto y solo valores de la lista
 
 - **Tipo:** campo obligatorio con valor por defecto (lista restringida)

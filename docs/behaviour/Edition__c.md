@@ -2,13 +2,13 @@
 
 Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
 
-## Nombre obligatorio y sin espacios en los extremos
+## Nombre en formato título y nombre normalizado
 
 - **Tipo:** trigger (before insert/update)
 - **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
-- **Hace:** quita los espacios del principio y del final de `Name` (Nombre) antes de guardar. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre. No comprueba que el nombre sea único: dos ediciones pueden llamarse igual.
-- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`)
-- **Desde:** 005-feat-book-edition
+- **Hace:** guarda `Name` (Nombre) según las [reglas de escritura](Spelling_Exception__mdt.md#reglas-de-escritura-de-nombres-y-títulos): sin espacios en los extremos, cada tramo interior de espacios, tabuladores o saltos de línea en uno solo, y en formato título. Calcula `Normalized_Name__c` («Nombre normalizado»): el nombre en minúsculas, sin tildes ni diéresis y con el artículo inicial al final («La Isla del Tesoro» → «isla del tesoro, la»). Se recalcula en cada guardado, aunque el nombre no cambie; lo escrito a mano o cargado por API se sobrescribe. No está en el formato de página y en `LibraryManager` solo se lee. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre. El nombre de edición no es único: dos ediciones pueden tener el mismo normalizado.
+- **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `TextNormalizer`)
+- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization
 
 ## Formato del ISBN
 
@@ -78,9 +78,9 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar una edición desde la papelera.
-- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio.
+- **Hace:** el nombre obligatorio y el ISBN único se comprueban al crear y al editar una edición, no al restaurarla. Si al restaurar una edición otra ya tiene su ISBN, la marca de único de `ISBN__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio. Restaurar tampoco recalcula `Name` ni `Normalized_Name__c`; se corrigen al volver a guardar la edición.
 - **Código:** `force-app/main/default/triggers/EditionTrigger.trigger` (sin evento after undelete); `force-app/main/default/objects/Edition__c/fields/ISBN__c.field-meta.xml`
-- **Desde:** 005-feat-book-edition
+- **Desde:** 005-feat-book-edition; cambia en 012-feat-name-normalization
 
 ## Solo se crea con el alta de ediciones
 

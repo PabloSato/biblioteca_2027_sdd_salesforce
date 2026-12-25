@@ -280,3 +280,25 @@ alias y sin `Normalized_Alias__c`.
 Why: la spec pedía que todos los registros de la org acabaran con los dos campos calculados.
 Alternatives rejected: ninguna.
 Files touched: ninguno
+
+### 2026-12-25 — Tarea 07: documentación de comportamientos
+
+Decision: las reglas de texto (espacios, formato título, excepciones y normalizado) se
+documentan una sola vez en `docs/behaviour/Spelling_Exception__mdt.md` y los 14 ficheros de
+objeto con nombre enlazan a esa sección. Se comprobó el código y la metadata citados antes de
+escribir y no hubo diferencias con el texto de la tarea. `Author__c.md` añade a la papelera
+«Tampoco recalcula `Alias__c` ni `Normalized_Alias__c`», que no estaba en la tarea (es cierto
+porque el trigger no corre al restaurar; el owner lo aprobó). En fase, carril e hilo, la
+limitación de papelera dice que restaurar no comprueba la unicidad (P2) y, en la misma sección,
+que la marca de único de `Unique_Key__c` sí puede impedir la restauración: la primera frase
+se refiere a la comprobación del trigger. El owner aprobó dejarlo así. El lint pasó sin
+violaciones Critical ni High (430 Moderate, Low e Info ya existentes, todas en Apex que la
+tarea no toca). No hizo falta deploy: la tarea no toca `force-app/`.
+Why: documentar una vez y enlazar evita que 14 ficheros diverjan; las dos aclaraciones eran
+ciertas con el código actual.
+Alternatives rejected: repetir las reglas de texto en cada objeto; matizar P2 con una frase
+más larga.
+Files touched: `docs/behaviour/Spelling_Exception__mdt.md` (nuevo), `docs/behaviour/Author__c.md`,
+`Saga__c.md`, `Universe__c.md`, `Collection__c.md`, `House__c.md`, `Book_List__c.md`,
+`Room__c.md`, `Bookcase__c.md`, `Shelf__c.md`, `Book_List_Phase__c.md`, `Book_List_Lane__c.md`,
+`Book_List_Thread__c.md`, `Book__c.md`, `Edition__c.md`, `Book_Author__c.md`

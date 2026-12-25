@@ -2,29 +2,29 @@
 
 Lo que pasa al guardar o borrar un registro de `Book_List_Phase__c` y no se ve en el propio registro. Los campos y sus tipos están en la metadata, no aquí.
 
-## Nombre obligatorio y sin espacios en los extremos
+## Nombre en formato título y nombre normalizado
 
 - **Tipo:** trigger (before insert/update)
 - **Se dispara:** al crear o editar una fase, desde la interfaz o por API/cargas de datos.
-- **Hace:** quita los espacios del principio y del final de `Name` antes de guardar. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre.
-- **Código:** `force-app/main/default/triggers/BookListPhaseTrigger.trigger` (→ `LocationHandler`)
-- **Desde:** 007-feat-book-list
+- **Hace:** guarda `Name` según las [reglas de escritura](Spelling_Exception__mdt.md#reglas-de-escritura-de-nombres-y-títulos): sin espacios en los extremos, cada tramo interior de espacios, tabuladores o saltos de línea en uno solo, y en formato título. Calcula `Normalized_Name__c` («Nombre normalizado»): el nombre en minúsculas, sin tildes ni diéresis y con el artículo inicial al final («La Isla del Tesoro» → «isla del tesoro, la»). Se recalcula en cada guardado, aunque el nombre no cambie; lo escrito a mano o cargado por API se sobrescribe. No está en el formato de página y en `LibraryManager` solo se lee. Si el nombre queda vacío, impide guardar con «El nombre es obligatorio.» en el campo Nombre.
+- **Código:** `force-app/main/default/triggers/BookListPhaseTrigger.trigger` (→ `LocationHandler`, `TextNormalizer`)
+- **Desde:** 007-feat-book-list; cambia en 012-feat-name-normalization
 
 ## Claves calculadas por el sistema
 
 - **Tipo:** trigger (before insert/update)
 - **Se dispara:** al crear o editar una fase, desde la interfaz o por API/cargas de datos.
-- **Hace:** rellena `Unique_Key__c` (Clave única) con el Id de 18 caracteres de la lista, `|` y el nombre en minúsculas sin espacios en los extremos, y `Order_Key__c` (Clave de orden) con el Id de la lista, `|` y el orden como número entero (por ejemplo `…|3`). Si falta una parte o el orden no es válido, la clave queda vacía. Se recalculan siempre: cualquier valor escrito a mano o cargado por API se sobrescribe. Los dos campos son únicos en la base de datos solo como red de seguridad.
+- **Hace:** rellena `Unique_Key__c` (Clave única) con el Id de 18 caracteres de la lista, `|` y el `Normalized_Name__c`, y `Order_Key__c` (Clave de orden) con el Id de la lista, `|` y el orden como número entero (por ejemplo `…|3`). Si falta una parte o el orden no es válido, la clave queda vacía. Se recalculan siempre: cualquier valor escrito a mano o cargado por API se sobrescribe. Los dos campos son únicos en la base de datos solo como red de seguridad.
 - **Código:** `force-app/main/default/triggers/BookListPhaseTrigger.trigger` (→ `LocationHandler`, `BookListNumbering`)
-- **Desde:** 007-feat-book-list
+- **Desde:** 007-feat-book-list; cambia en 012-feat-name-normalization
 
 ## Nombre único dentro de su lista
 
 - **Tipo:** unicidad
 - **Se dispara:** al crear una fase o al cambiarle el nombre, desde la interfaz o por API/cargas de datos.
-- **Hace:** impide guardar si otra fase de la misma lista ya tiene el mismo nombre, con «Ya existe una fase con ese nombre en esta lista.» en el campo Nombre. En listas distintas sí puede repetirse. Al comparar no cuentan mayúsculas ni los espacios de los extremos; los acentos y los espacios interiores sí cuentan («Iniciación» e «Iniciacion» pueden convivir en la misma lista). Una fase, un carril y un hilo de la misma lista pueden llamarse igual. Si una misma carga trae dos fases iguales en la misma lista, se guarda la primera y se rechaza la siguiente.
+- **Hace:** impide guardar si otra fase de la misma lista ya tiene el mismo `Normalized_Name__c`, con «Ya existe una fase con ese nombre en esta lista.» en el campo Nombre. En listas distintas sí puede repetirse. Al comparar se usa `Normalized_Name__c`: no cuentan las mayúsculas, las tildes ni las diéresis (la `ñ` sí es distinta de la `n`; la `ç` equivale a `c`), ni los espacios de los extremos, y varios espacios seguidos cuentan como uno. El artículo inicial sí cuenta («La Fundación» y «Fundación» son distintos), y también los signos y los espacios sueltos («J.R.R. Tolkien» y «J. R. R. Tolkien» son distintos). Una fase, un carril y un hilo de la misma lista pueden llamarse igual. Si una misma carga trae dos fases iguales en la misma lista, se guarda la primera y se rechaza la siguiente. Hermanos que antes solo diferían en tildes pasan a chocar.
 - **Código:** `force-app/main/default/triggers/BookListPhaseTrigger.trigger` (→ `LocationHandler`)
-- **Desde:** 007-feat-book-list
+- **Desde:** 007-feat-book-list; cambia en 012-feat-name-normalization
 
 ## Orden: número entero mayor que 0 y único dentro de su lista
 
@@ -54,6 +54,6 @@ Lo que pasa al guardar o borrar un registro de `Book_List_Phase__c` y no se ve e
 
 - **Tipo:** limitación conocida
 - **Se dispara:** al restaurar una fase desde la papelera.
-- **Hace:** las reglas de nombre y orden se comprueban al crear y al editar, no al restaurar. Si al restaurar una fase otra fase de su lista ya tiene el mismo nombre o el mismo orden, la marca de único de `Unique_Key__c` u `Order_Key__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio.
+- **Hace:** las reglas de nombre y orden se comprueban al crear y al editar, no al restaurar. Si al restaurar una fase otra fase de su lista ya tiene el mismo nombre o el mismo orden, la marca de único de `Unique_Key__c` u `Order_Key__c` impide restaurarla con el error genérico de la plataforma, no con el mensaje propio. Restaurar no recalcula `Name`, `Normalized_Name__c` ni `Unique_Key__c` ni comprueba la unicidad: el registro vuelve con lo que tenía y se corrige al volver a guardarlo.
 - **Código:** `force-app/main/default/triggers/BookListPhaseTrigger.trigger` (sin evento after undelete)
-- **Desde:** 007-feat-book-list
+- **Desde:** 007-feat-book-list; cambia en 012-feat-name-normalization

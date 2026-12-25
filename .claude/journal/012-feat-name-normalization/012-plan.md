@@ -1,6 +1,6 @@
 # Plan — 012 feat/name-normalization
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -49,6 +49,6 @@ Status: In progress
     consultas finales sin normalizados vacíos.
   - Objetos: los 14 objetos con nombre afectado; `data/sample/`, VV.AA. de `data/seed/`.
   - Cada comando lo anuncia el agente y lo aprueba el owner.
-- [ ] 07 — documentation → tasks/07-documentation.md <!-- always last; always present -->
+- [x] 07 — documentation → tasks/07-documentation.md <!-- always last; always present -->
   - Objetivo: actualizar `docs/behaviour/` de los objetos afectados, incluida la
     limitación de restaurar desde la papelera.
