@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/empty-catalog-cleanup
 Journal: .claude/journal/013-feat-empty-catalog-cleanup/
-Current task: .claude/journal/013-feat-empty-catalog-cleanup/tasks/02-edition-collection-cleanup.md
+Current task: .claude/journal/013-feat-empty-catalog-cleanup/tasks/03-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's verdict. -->
 
 ## Current focus
 
-Tarea 01 (sagas y universos vacíos) cerrada. Tarea 02 (borrado automático de ediciones y
-colecciones vacías) por empezar.
+Tareas 01 (sagas y universos vacíos) y 02 (colecciones vacías) cerradas. Tarea 03
+(documentación) por empezar.
 
 ## Key decisions (durable)
 
@@ -30,4 +30,4 @@ colecciones vacías) por empezar.
 
 ## Next steps
 
-- `/clear` y `/start` para ejecutar la tarea 02.
+- `/clear` y `/start` para ejecutar la tarea 03.

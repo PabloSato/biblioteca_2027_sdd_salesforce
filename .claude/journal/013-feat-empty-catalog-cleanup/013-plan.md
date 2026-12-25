@@ -11,5 +11,5 @@ Status: In progress
      and status.md carries On review. -->
 
 - [x] 01 — book-saga-universe-cleanup → tasks/01-book-saga-universe-cleanup.md
-- [ ] 02 — edition-collection-cleanup → tasks/02-edition-collection-cleanup.md
+- [x] 02 — edition-collection-cleanup → tasks/02-edition-collection-cleanup.md
 - [ ] 03 — documentation → tasks/03-documentation.md <!-- depends on: 01, 02; always last -->

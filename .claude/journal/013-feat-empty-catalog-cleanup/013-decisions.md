@@ -38,3 +38,16 @@ Why: decisión del owner, permanente: no verifica a mano en la org; la interfaz 
 sola vez, al final, con la app entera. El flujo se corrige en un commit aparte.
 Alternatives rejected: mantener la tarea en `On review` hasta una comprobación manual.
 Files touched: `.claude/journal/013-feat-empty-catalog-cleanup/013-plan.md`, `.claude/status.md`
+
+### 2026-12-25 — Tarea 02: borrado de colecciones vacías en `EditionHandler`
+
+Decision: `EditionHandler.deleteEmptiedCollections` busca las colecciones vacías con una sola
+consulta anti-join `Id NOT IN (SELECT Collection__c FROM Edition__c WHERE Collection__c IN
+:candidateIds)` y las borra con `delete as user`, sin `try/catch`. `EditionTrigger` añade
+`after update, after delete` con la rama `Trigger.isAfter` primera. Tests escritos por
+`test-writer` (C1–C4); el de 200 es `bulkMoveDeletesEachSourceEdition` de `CopyTriggerTest`,
+ampliado. Verificado con el deploy `0Affj00000esUYLCA2` (22/22).
+Why: el filtro `Collection__c IN :candidateIds` de la subconsulta excluye los nulos; la
+cadena copia → edición → colección sale sola del `after delete` de `EditionTrigger`.
+Alternatives rejected: ninguna; se siguió la orden de trabajo sin desviaciones.
+Files touched: `force-app/main/default/classes/EditionHandler.cls`, `force-app/main/default/triggers/EditionTrigger.trigger`, `force-app/main/default/classes/CopyTriggerTest.cls`, `force-app/main/default/classes/EditionTriggerTest.cls`
