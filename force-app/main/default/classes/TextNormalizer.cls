@@ -96,6 +96,19 @@ public inherited sharing class TextNormalizer {
     return normalizeWith(text, false);
   }
 
+  /** The word without the SIGNS at its start and end (same signs as titleCase); null stays null. */
+  public static String stripSigns(String word) {
+    if (word == null) {
+      return null;
+    }
+    Integer lead = leadingSigns(word);
+    Integer trail = trailingSigns(word);
+    if (lead + trail >= word.length()) {
+      return '';
+    }
+    return word.substring(lead, word.length() - trail);
+  }
+
   // ---------- Espacios y normalizado ----------
 
   private static String clean(String text) {

@@ -33,3 +33,11 @@ Decision: el primer `run-lint.sh` de la tarea 01 falló con `eslint:UnexpectedEn
 Why: sin la versión, ningún LWC con JS puede pasar el gate.
 Alternatives rejected: desactivar la regla `jest/no-deprecated-functions` (no se toca ninguna regla del gate).
 Files touched: `eslint.config.js` y `docs/quality-gates.md` (por el dueño).
+
+### 2026-12-25 — Tarea 02 (text-search): búsqueda por texto, galería y portadas
+
+Decision: implementada tal como pedía la tarea, sin desviaciones. `TextNormalizer.stripSigns` es el único método nuevo de esa clase. `BookSearchController.search` hace tres consultas por palabra en `USER_MODE`, intersecta candidatos y trae los 50 primeros más el `COUNT`; el `WHERE` de ambas sale de `booksWhere()`, el único sitio donde la tarea 03 añadirá los filtros. El LWC calcula el criterio activo con `countSearchWords`, espera 300 ms, descarta respuestas viejas con `requestId` y muestra spinner, aviso de error, contador, «Borrar búsqueda», aviso de más de 50 y la galería. Se añade el `CspTrustedSite` `Google_Books`. Resultado del deploy: `Status: Succeeded`, Deploy ID `0Affj00000ettfxCAA`, 44 de 44 tests.
+Confirmado en la org: (1) el escape de `\` en un bind de LIKE funciona (S17 en verde), así que no hizo falta parar; (2) la subconsulta hija con `LIMIT 1` sobre `Book_Editions__r` es aceptada. Pequeño añadido sin efecto en el comportamiento: el getter `noSearchError` en el LWC, para no repetir `hasSearchError` negado en el HTML. En el red, `test-writer` corrigió un duplicado de autor en S9 y el único test en verde fue S13 (guarda negativa), como esperaba la tarea.
+Why: el diseño de la búsqueda (consultas por palabra, sin semi-joins) venía impuesto y aprobado por el dueño en el spec.
+Alternatives rejected: ninguna; el diseño estaba fijado en la tarea.
+Files touched: `BookSearchController.cls`, el test de ese controlador (por `test-writer`), `TextNormalizer.cls`, `lwc/bookSearch/bookSearch.{js,html,css}`, `cspTrustedSites/Google_Books.cspTrustedSite-meta.xml`.

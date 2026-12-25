@@ -47,6 +47,62 @@
           No se han podido cargar las etiquetas y los idiomas.
         </div>
       </template>
+      <template lwc:if={hasActiveCriteria}>
+        <div class="slds-is-relative slds-var-m-top_small">
+          <template lwc:if={loading}>
+            <lightning-spinner
+              alternative-text="Cargando"
+              size="medium"
+            ></lightning-spinner>
+          </template>
+          <template lwc:if={hasSearchError}>
+            <div
+              class="slds-notify slds-notify_alert slds-alert_error"
+              role="alert"
+            >
+              No se ha podido hacer la búsqueda. Inténtalo de nuevo.
+            </div>
+          </template>
+          <template lwc:elseif={hasResult}>
+            <p class="slds-text-heading_small">{counterText}</p>
+          </template>
+          <div class="slds-var-m-vertical_small">
+            <lightning-button
+              variant="neutral"
+              label="Borrar búsqueda"
+              onclick={handleClear}
+            ></lightning-button>
+          </div>
+          <template lwc:if={noSearchError}>
+            <template lwc:if={showMoreThanPageWarning}>
+              <p class="slds-var-m-bottom_small">
+                Se muestran los 50 primeros. Escribe algo más concreto o usa los
+                filtros para acotar.
+              </p>
+            </template>
+            <lightning-layout multiple-rows>
+              <template for:each={books} for:item="book">
+                <lightning-layout-item
+                  key={book.id}
+                  size="6"
+                  medium-device-size="3"
+                  large-device-size="2"
+                  padding="around-small"
+                >
+                  <a
+                    href={book.href}
+                    data-id={book.id}
+                    onclick={handleOpenBook}
+                  >
+                    <img class="cover" src={book.coverUrl} alt={book.name} />
+                    <p class="slds-var-m-top_x-small">{book.name}</p>
+                  </a>
+                </lightning-layout-item>
+              </template>
+            </lightning-layout>
+          </template>
+        </div>
+      </template>
     </div>
   </lightning-card>
 </template>
