@@ -315,5 +315,363 @@ private with sharing class BookEditionTriggerTest {
       [SELECT COUNT() FROM Book__c WHERE Id IN :books AND Is_Owned__c = TRUE],
       'Los 199 libros vinculados deben ser "Lo tengo"'
     );
+    Assert.areEqual(
+      199,
+      [
+        SELECT COUNT()
+        FROM Book_Edition__c
+        WHERE Edition__c = :edition.Id AND Is_Default__c = TRUE
+      ],
+      'Los 199 vínculos guardados deben quedar marcados por defecto'
+    );
+  }
+
+  private static Book_Edition__c newMarkedLink(
+    Id editionId,
+    Id bookId,
+    Boolean isDefault
+  ) {
+    Book_Edition__c record = new Book_Edition__c(
+      Edition__c = editionId,
+      Book__c = bookId,
+      Is_Default__c = isDefault
+    );
+    insert record;
+    return record;
+  }
+
+  private static Boolean isDefault(Id linkId) {
+    return [SELECT Is_Default__c FROM Book_Edition__c WHERE Id = :linkId]
+    .Is_Default__c;
+  }
+
+  @IsTest
+  static void firstLinkOfBookIsMarkedAutomatically() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition = newEdition('Edición E');
+
+    Test.startTest();
+    Book_Edition__c link = newLink(edition.Id, book.Id);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(link.Id), 'El primer vínculo debe quedar marcado');
+  }
+
+  @IsTest
+  static void severalFirstLinksAtOnceMarkTheFirstOne() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Edition__c edition3 = newEdition('Edición 3');
+    List<Book_Edition__c> links = new List<Book_Edition__c>{
+      new Book_Edition__c(Edition__c = edition1.Id, Book__c = book.Id),
+      new Book_Edition__c(Edition__c = edition2.Id, Book__c = book.Id),
+      new Book_Edition__c(Edition__c = edition3.Id, Book__c = book.Id)
+    };
+
+    Test.startTest();
+    insert links;
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(links[0].Id), 'El primero de la lista debe ganar');
+    Assert.isFalse(isDefault(links[1].Id), 'El segundo no debe estar marcado');
+    Assert.isFalse(isDefault(links[2].Id), 'El tercero no debe estar marcado');
+  }
+
+  @IsTest
+  static void addingUnmarkedLinkKeepsExistingMark() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Book_Edition__c link1 = newMarkedLink(edition1.Id, book.Id, true);
+
+    Test.startTest();
+    Book_Edition__c link2 = newMarkedLink(edition2.Id, book.Id, false);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(link1.Id), 'L1 debe seguir marcado');
+    Assert.isFalse(isDefault(link2.Id), 'L2 no debe marcarse');
+  }
+
+  @IsTest
+  static void managerCreatingMarkedLinkMovesTheMark() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Book_Edition__c link1 = newMarkedLink(edition1.Id, book.Id, true);
+
+    Id profileId = [
+      SELECT Id
+      FROM Profile
+      WHERE Name = 'Minimum Access - Salesforce'
+      LIMIT 1
+    ]
+    .Id;
+    Id permissionSetId = [
+      SELECT Id
+      FROM PermissionSet
+      WHERE Name = 'LibraryManager'
+      LIMIT 1
+    ]
+    .Id;
+    String uniqueName =
+      'mgr' + String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+    User manager = new User(
+      Alias = 'mgr',
+      Email = uniqueName + '@example.com',
+      Username = uniqueName + '@example.com.biblioteca',
+      LastName = 'Manager',
+      ProfileId = profileId,
+      TimeZoneSidKey = 'Europe/Madrid',
+      LocaleSidKey = 'es_ES',
+      EmailEncodingKey = 'UTF-8',
+      LanguageLocaleKey = 'en_US'
+    );
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      insert manager;
+      insert new PermissionSetAssignment(
+        AssigneeId = manager.Id,
+        PermissionSetId = permissionSetId
+      );
+    }
+
+    Book_Edition__c link2 = new Book_Edition__c(
+      Edition__c = edition2.Id,
+      Book__c = book.Id,
+      Is_Default__c = true
+    );
+    Test.startTest();
+    System.runAs(manager) {
+      insert link2;
+    }
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(link2.Id), 'L2 debe quedarse con la marca');
+    Assert.isFalse(isDefault(link1.Id), 'L1 debe desmarcarse solo');
+  }
+
+  @IsTest
+  static void twoMarkedLinksInSameInsertOldestWins() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Edition__c edition3 = newEdition('Edición 3');
+    Book_Edition__c link1 = newMarkedLink(edition1.Id, book.Id, true);
+    List<Book_Edition__c> links = new List<Book_Edition__c>{
+      new Book_Edition__c(
+        Edition__c = edition2.Id,
+        Book__c = book.Id,
+        Is_Default__c = true
+      ),
+      new Book_Edition__c(
+        Edition__c = edition3.Id,
+        Book__c = book.Id,
+        Is_Default__c = true
+      )
+    };
+
+    Test.startTest();
+    insert links;
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(links[0].Id), 'L2 (el primero) debe ganar');
+    Assert.isFalse(isDefault(link1.Id), 'L1 debe desmarcarse');
+    Assert.isFalse(isDefault(links[1].Id), 'L3 debe desmarcarse');
+  }
+
+  @IsTest
+  static void deletingMarkedLinkMarksOldestByDateNotById() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Edition__c edition3 = newEdition('Edición 3');
+    Book_Edition__c link1 = newMarkedLink(edition1.Id, book.Id, true);
+    Book_Edition__c link2 = newMarkedLink(edition2.Id, book.Id, false);
+    Book_Edition__c link3 = newMarkedLink(edition3.Id, book.Id, false);
+    Datetime now = Datetime.now();
+    Test.setCreatedDate(link1.Id, now.addDays(-3));
+    Test.setCreatedDate(link3.Id, now.addDays(-2));
+    Test.setCreatedDate(link2.Id, now.addDays(-1));
+
+    Test.startTest();
+    delete link1;
+    Test.stopTest();
+
+    Assert.isTrue(
+      isDefault(link3.Id),
+      'L3 (más antiguo por fecha) debe marcarse'
+    );
+    Assert.isFalse(isDefault(link2.Id), 'L2 no debe marcarse');
+  }
+
+  @IsTest
+  static void anthologyMarksOnlyBookWithoutLinks() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Edition__c edition0 = newEdition('Edición 0');
+    Edition__c edition = newEdition('Antología');
+    Book_Edition__c linkB0 = newMarkedLink(edition0.Id, bookB.Id, true);
+    List<Book_Edition__c> links = new List<Book_Edition__c>{
+      new Book_Edition__c(Edition__c = edition.Id, Book__c = bookA.Id),
+      new Book_Edition__c(Edition__c = edition.Id, Book__c = bookB.Id)
+    };
+
+    Test.startTest();
+    insert links;
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(links[0].Id), 'A-E debe quedar marcado');
+    Assert.isFalse(isDefault(links[1].Id), 'B-E no debe marcarse');
+    Assert.isTrue(isDefault(linkB0.Id), 'B0 debe seguir marcado');
+  }
+
+  @IsTest
+  static void markingAnotherLinkByHandUnmarksThePrevious() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book_Edition__c l1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c l2 = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+
+    Test.startTest();
+    update new Book_Edition__c(Id = l2.Id, Is_Default__c = true);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(l2.Id), 'L2 debe quedar marcado');
+    Assert.isFalse(isDefault(l1.Id), 'L1 debe desmarcarse solo');
+  }
+
+  @IsTest
+  static void unmarkingTheMarkedLinkPassesMarkToOldest() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book_Edition__c l1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c l2 = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+    Book_Edition__c l3 = newMarkedLink(newEdition('E3').Id, bookA.Id, false);
+
+    Test.startTest();
+    update new Book_Edition__c(Id = l1.Id, Is_Default__c = false);
+    Test.stopTest();
+
+    Assert.isTrue(
+      isDefault(l2.Id),
+      'L2 (el más antiguo restante) debe marcarse'
+    );
+    Assert.isFalse(isDefault(l1.Id), 'L1 debe quedar desmarcado');
+    Assert.isFalse(isDefault(l3.Id), 'L3 no debe marcarse');
+  }
+
+  @IsTest
+  static void unmarkingTheOnlyLinkMarksItAgain() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book_Edition__c l1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+
+    Test.startTest();
+    update new Book_Edition__c(Id = l1.Id, Is_Default__c = false);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(l1.Id), 'L1 debe volver a marcarse solo');
+  }
+
+  @IsTest
+  static void movingMarkedLinkToBookWithMarkedLinkKeepsDestinationMark() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Book_Edition__c x = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c a2 = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+    Book_Edition__c b1 = newMarkedLink(newEdition('E3').Id, bookB.Id, true);
+
+    Test.startTest();
+    update new Book_Edition__c(Id = x.Id, Book__c = bookB.Id);
+    Test.stopTest();
+
+    Assert.isFalse(isDefault(x.Id), 'X debe llegar desmarcado');
+    Assert.isTrue(isDefault(b1.Id), 'B1 debe conservar la marca');
+    Assert.isTrue(isDefault(a2.Id), 'A2 debe recibir la marca del origen');
+  }
+
+  @IsTest
+  static void movingAndMarkingInSameSaveTakesTheMarkFromDestination() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Book_Edition__c a1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c x = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+    Book_Edition__c b1 = newMarkedLink(newEdition('E3').Id, bookB.Id, true);
+
+    Test.startTest();
+    update new Book_Edition__c(
+      Id = x.Id,
+      Book__c = bookB.Id,
+      Is_Default__c = true
+    );
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(x.Id), 'X debe quedar marcado');
+    Assert.isFalse(isDefault(b1.Id), 'B1 debe desmarcarse solo');
+    Assert.isTrue(isDefault(a1.Id), 'A1 debe seguir marcado');
+  }
+
+  @IsTest
+  static void movingLinkToBookWithoutLinksMarksIt() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Book_Edition__c a1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c x = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+
+    Test.startTest();
+    update new Book_Edition__c(Id = x.Id, Book__c = bookB.Id);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(x.Id), 'X debe quedar marcado en el libro vacío');
+    Assert.isTrue(isDefault(a1.Id), 'A1 debe seguir marcado');
+  }
+
+  @IsTest
+  static void twoMarkedInSameUpdateOldestWins() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book_Edition__c l1 = newMarkedLink(newEdition('E1').Id, bookA.Id, true);
+    Book_Edition__c l2 = newMarkedLink(newEdition('E2').Id, bookA.Id, false);
+    Book_Edition__c l3 = newMarkedLink(newEdition('E3').Id, bookA.Id, false);
+
+    Test.startTest();
+    update new List<Book_Edition__c>{
+      new Book_Edition__c(Id = l2.Id, Is_Default__c = true),
+      new Book_Edition__c(Id = l3.Id, Is_Default__c = true)
+    };
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(l2.Id), 'L2 (el más antiguo) debe ganar');
+    Assert.isFalse(isDefault(l1.Id), 'L1 debe desmarcarse');
+    Assert.isFalse(isDefault(l3.Id), 'L3 debe desmarcarse');
+  }
+
+  @IsTest
+  static void editingLinkWithoutChangesFixesTheBook() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Edition__c e1 = newEdition('E1');
+    Edition__c e2 = newEdition('E2');
+    BookDefaultEdition.saving = true;
+    Book_Edition__c l1 = newMarkedLink(e1.Id, bookA.Id, false);
+    Book_Edition__c l2 = newMarkedLink(e2.Id, bookA.Id, false);
+    BookDefaultEdition.saving = false;
+
+    Test.startTest();
+    update new Book_Edition__c(Id = l2.Id);
+    Test.stopTest();
+
+    Assert.isTrue(isDefault(l1.Id), 'L1 (el más antiguo) debe marcarse');
+    Assert.isFalse(isDefault(l2.Id), 'L2 no debe marcarse');
   }
 }

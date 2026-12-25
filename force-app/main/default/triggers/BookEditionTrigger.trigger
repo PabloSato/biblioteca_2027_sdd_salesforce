@@ -7,6 +7,7 @@ trigger BookEditionTrigger on Book_Edition__c(
 ) {
   if (Trigger.isAfter) {
     BookEditionHandler.recalculateBookOwnership(Trigger.new, Trigger.old);
+    BookEditionHandler.maintainDefaultEdition(Trigger.new, Trigger.old);
   } else {
     BookEditionHandler.enforceOneLinkPerBookAndEdition(
       Trigger.new,
