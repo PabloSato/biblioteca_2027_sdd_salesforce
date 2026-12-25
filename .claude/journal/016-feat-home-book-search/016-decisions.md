@@ -48,3 +48,10 @@ Decision: implementada tal como pedía la tarea, sin desviaciones. `BookSearchCo
 Why: el diseño (consultas por palabra, un solo semi-join, máximo dos permitidos por SOQL) venía impuesto y aprobado por el dueño en el spec.
 Alternatives rejected: ninguna; el diseño estaba fijado en la tarea.
 Files touched: `BookSearchController.cls`, el test de ese controlador (por `test-writer`), `lwc/bookSearch/bookSearch.js`.
+
+### 2026-12-25 — Tarea 04 (documentation): nada que documentar
+
+Decision: comprobado que la rama no cambia qué pasa al guardar o borrar, así que `docs/behaviour/` queda sin cambios. El diff contra `develop` (`git diff develop...HEAD`) toca 14 ficheros de `force-app/`: sin triggers, handlers, validaciones, campos ni fórmulas; `TextNormalizer` solo gana `stripSigns` (13 líneas) y `BookSearchController` solo usa `Database.queryWithBinds` y `Database.countQueryWithBinds`, sin DML. La tarea no cambia `force-app/`, así que no hubo deploy.
+Why: todo el acceso del buscador es de solo lectura.
+Alternatives rejected: ninguna. Nota: el diff contra `main` mostraba 46 ficheros porque `main` va por detrás de `develop`; la base correcta es `develop`, como decía la tarea.
+Files touched: ninguno de `force-app/` ni de `docs/behaviour/`.

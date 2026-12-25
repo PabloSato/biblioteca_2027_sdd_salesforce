@@ -37,6 +37,15 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
   (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values — owner
   accepted that visibility does not react to unsaved edits (branch 008).
 - `ListView` metadata has no sort field: list views set no row order (branch 010).
+- App Page template: `flexipage:appHomeTemplateHeaderTwoColumnsRightSidebar` does NOT
+  exist. The closest is `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` (narrow
+  column on the left) — owner decision, branch 016.
+
+## Permission sets
+
+- `LibraryReader` cannot get `classAccesses` (nor a tab for a page that needs the class):
+  its license `SalesforceAPIIntegrationPsl` does not allow Apex class access. Permissions
+  of new classes go only to `LibraryManager` — owner decision, branch 016.
 
 ## Verifying in the org
 

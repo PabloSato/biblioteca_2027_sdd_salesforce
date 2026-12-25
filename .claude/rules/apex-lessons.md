@@ -50,6 +50,10 @@ Full detail lives in each branch's `NNN-decisions.md`.
   (`EditionHandler.rememberBooksOfDeletedEditions` / `restoreDefaultEditions`). The same
   path covers a parent deleted automatically from another trigger — branch 015.
 
+- Dynamic SOQL with `Database.queryWithBinds` accepts: `\` escaped in a LIKE bind, a child
+  subquery with `LIMIT 1`, and `INCLUDES (:bind)` combined with a semi-join (e.g.
+  `Edition__r.Languages__c INCLUDES (:language)`) — confirmed in the org, branch 016.
+
 ## Tests and test-writer
 
 - `test-writer` cannot list or search the repo: it does not find existing tests affected
