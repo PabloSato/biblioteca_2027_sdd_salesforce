@@ -48,17 +48,21 @@ public with sharing class BookSearchController {
   }
 
   /**
-   * @description Books that match every search word of text and, from task 03, the tag
-   * and the language (null or blank = «Todas» / «Todos»). Read-only, in user mode.
+   * @description Books that match every search word of text, the tag and the language
+   * (null or blank = «Todas» / «Todos»). With no word and no filter it returns nothing.
+   * Read-only, in user mode.
    */
   @AuraEnabled
   public static SearchResult search(String text, String tag, String language) {
     SearchResult result = new SearchResult();
     List<String> words = searchWords(text);
-    if (words.isEmpty()) {
+    String tagValue = String.isBlank(tag) ? null : tag;
+    String languageValue = String.isBlank(language) ? null : language;
+    if (words.isEmpty() && tagValue == null && languageValue == null) {
       return result;
     }
 
+    Map<String, Object> binds = new Map<String, Object>();
     Set<Id> candidates = null;
     for (String word : words) {
       candidates = booksMatching(likePattern(word), candidates);
@@ -66,11 +70,16 @@ public with sharing class BookSearchController {
         return result;
       }
     }
-
-    Map<String, Object> binds = new Map<String, Object>{
-      'candidates' => candidates
-    };
-    String filter = booksWhere();
+    if (candidates != null) {
+      binds.put('candidates', candidates);
+    }
+    if (tagValue != null) {
+      binds.put('tag', tagValue);
+    }
+    if (languageValue != null) {
+      binds.put('language', languageValue);
+    }
+    String filter = booksWhere(binds);
     List<Book__c> books = (List<Book__c>) Database.queryWithBinds(
       'SELECT Id, Name, (SELECT Edition__r.Cover_URL__c FROM Book_Editions__r ' +
         'WHERE Is_Default__c = true LIMIT 1) FROM Book__c' +
@@ -171,9 +180,24 @@ public with sharing class BookSearchController {
     return ids;
   }
 
-  /** WHERE of the list and of the count; the one place where task 03 adds the filters. */
-  private static String booksWhere() {
-    return ' WHERE Id IN :candidates';
+  /**
+   * WHERE of the list and of the count. One condition per bind present (candidates from the
+   * words, tag, language), joined with AND. At most one semi-join (language).
+   */
+  private static String booksWhere(Map<String, Object> binds) {
+    List<String> conditions = new List<String>();
+    if (binds.containsKey('candidates')) {
+      conditions.add('Id IN :candidates');
+    }
+    if (binds.containsKey('tag')) {
+      conditions.add('Tags__c INCLUDES (:tag)');
+    }
+    if (binds.containsKey('language')) {
+      conditions.add(
+        'Id IN (SELECT Book__c FROM Book_Edition__c WHERE Edition__r.Languages__c INCLUDES (:language))'
+      );
+    }
+    return ' WHERE ' + String.join(conditions, ' AND ');
   }
 
   private static BookCard toCard(Book__c book) {

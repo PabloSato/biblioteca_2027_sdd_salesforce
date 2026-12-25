@@ -41,3 +41,10 @@ Confirmado en la org: (1) el escape de `\` en un bind de LIKE funciona (S17 en v
 Why: el diseño de la búsqueda (consultas por palabra, sin semi-joins) venía impuesto y aprobado por el dueño en el spec.
 Alternatives rejected: ninguna; el diseño estaba fijado en la tarea.
 Files touched: `BookSearchController.cls`, el test de ese controlador (por `test-writer`), `TextNormalizer.cls`, `lwc/bookSearch/bookSearch.{js,html,css}`, `cspTrustedSites/Google_Books.cspTrustedSite-meta.xml`.
+
+### 2026-12-25 — Tarea 03 (filters): filtros de etiqueta e idioma
+
+Decision: implementada tal como pedía la tarea, sin desviaciones. `BookSearchController.search` trata `tag` y `language` en blanco como nulos; sin palabras ni filtros devuelve el resultado vacío sin consultas. `booksWhere(binds)` une con `AND` `Id IN :candidates`, `Tags__c INCLUDES (:tag)` y un único semi-join de idioma sobre `Book_Edition__c` (`Edition__r.Languages__c INCLUDES (:language)`), todo con binds y en `USER_MODE`; la plataforma aceptó las tres condiciones tal cual, así que no hizo falta parar. En el LWC, `hasActiveCriteria` cuenta también Etiqueta e Idioma distintos de `__all__`; `runSearch` envía `tag` y `language` (o `null`); los desplegables llaman a `searchNow()`, que cancela la espera de la caja y busca en el momento, o, sin criterio activo, invalida la búsqueda en curso y oculta la zona. `test-writer` añadió F1–F3; en el red fallaron las tres en aserciones (F1 y F2 con total 0, F3 con 3 en vez de 1). Resultado del deploy: `Status: Succeeded`, Deploy ID `0Affj00000etglyCAA`, 24 de 24 tests.
+Why: el diseño (consultas por palabra, un solo semi-join, máximo dos permitidos por SOQL) venía impuesto y aprobado por el dueño en el spec.
+Alternatives rejected: ninguna; el diseño estaba fijado en la tarea.
+Files touched: `BookSearchController.cls`, el test de ese controlador (por `test-writer`), `lwc/bookSearch/bookSearch.js`.

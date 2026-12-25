@@ -416,6 +416,99 @@ private class BookSearchControllerTest {
     }
   }
 
+  // ---------- filters: helpers and tests ----------
+
+  private static Book__c newTaggedBook(String title, String tags) {
+    Book__c record = new Book__c(
+      Name = title,
+      Skip_Author_Guard__c = true,
+      Tags__c = tags
+    );
+    insert record;
+    return record;
+  }
+
+  private static void addEditionIn(Id bookId, String languages) {
+    counter++;
+    Edition__c edition = new Edition__c(
+      Name = 'Edicion de idioma ' + counter,
+      Skip_Copy_Guard__c = true,
+      Pages__c = 100,
+      Edition_Type__c = 'Pocket',
+      Languages__c = languages
+    );
+    insert edition;
+    insert new Book_Edition__c(Book__c = bookId, Edition__c = edition.Id);
+  }
+
+  @isTest
+  static void f1TagAloneFilters() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newTaggedBook('Libro A', 'Africa;AncientRome');
+    newTaggedBook('Libro B', 'AncientRome');
+    newBook('Libro C');
+
+    Test.startTest();
+    BookSearchController.SearchResult result = BookSearchController.search(
+      null,
+      'Africa',
+      null
+    );
+    Test.stopTest();
+
+    assertResult(new List<Id>{ bookA.Id }, result, 'tag alone');
+  }
+
+  @isTest
+  static void f2LanguageAloneFilters() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    addEditionIn(bookA.Id, 'Spanish');
+    addEditionIn(bookA.Id, 'English;French');
+    Book__c bookB = newBook('Libro B');
+    addEditionIn(bookB.Id, 'Spanish');
+    newBook('Libro C');
+
+    Test.startTest();
+    BookSearchController.SearchResult french = BookSearchController.search(
+      null,
+      null,
+      'French'
+    );
+    BookSearchController.SearchResult spanish = BookSearchController.search(
+      null,
+      null,
+      'Spanish'
+    );
+    Test.stopTest();
+
+    assertResult(new List<Id>{ bookA.Id }, french, 'French');
+    assertResult(new List<Id>{ bookA.Id, bookB.Id }, spanish, 'Spanish');
+  }
+
+  @isTest
+  static void f3TextTagAndLanguageCombine() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newTaggedBook('Libro prueba A', 'Africa');
+    addEditionIn(bookA.Id, 'English');
+    Book__c bookB = newTaggedBook('Libro prueba B', 'Africa');
+    addEditionIn(bookB.Id, 'Spanish');
+    Book__c bookC = newBook('Libro prueba C');
+    addEditionIn(bookC.Id, 'English');
+    Book__c bookD = newTaggedBook('Libro D', 'Africa');
+    addEditionIn(bookD.Id, 'English');
+
+    Test.startTest();
+    BookSearchController.SearchResult result = BookSearchController.search(
+      'prueba',
+      'Africa',
+      'English'
+    );
+    Test.stopTest();
+
+    assertResult(new List<Id>{ bookA.Id }, result, 'combined');
+  }
+
   private static List<Schema.PicklistEntry> activeEntries(
     List<Schema.PicklistEntry> entries
   ) {

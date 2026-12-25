@@ -87,7 +87,11 @@ export default class BookSearch extends NavigationMixin(LightningElement) {
   }
 
   get hasActiveCriteria() {
-    return countSearchWords(this.searchText) > 0;
+    return (
+      countSearchWords(this.searchText) > 0 ||
+      this.tag !== ALL ||
+      this.language !== ALL
+    );
   }
 
   get hasResult() {
@@ -139,10 +143,23 @@ export default class BookSearch extends NavigationMixin(LightningElement) {
 
   handleTagChange(event) {
     this.tag = event.detail.value;
+    this.searchNow();
   }
 
   handleLanguageChange(event) {
     this.language = event.detail.value;
+    this.searchNow();
+  }
+
+  // A dropdown change searches at once, without the wait of the text box.
+  searchNow() {
+    this.cancelPending();
+    if (!this.hasActiveCriteria) {
+      this.requestId++;
+      this.resetResults();
+      return;
+    }
+    this.runSearch();
   }
 
   handleClear() {
@@ -169,7 +186,11 @@ export default class BookSearch extends NavigationMixin(LightningElement) {
   runSearch() {
     const id = ++this.requestId;
     this.loading = true;
-    search({ text: this.searchText, tag: null, language: null })
+    search({
+      text: this.searchText,
+      tag: this.tag === ALL ? null : this.tag,
+      language: this.language === ALL ? null : this.language
+    })
       .then((result) => {
         if (id === this.requestId) {
           this.result = result;
