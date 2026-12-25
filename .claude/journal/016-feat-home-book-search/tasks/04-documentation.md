@@ -27,7 +27,8 @@ Copiado del spec (`016-spec.md`). El ejecutor no necesita abrir el spec.
 Lo que añade la rama (tareas 01–03): una App Page `Library_Home` con su pestaña, cambios
 en la app `Library`, el `CspTrustedSite` `Google_Books`, el LWC `bookSearch`, la clase de
 solo lectura `BookSearchController`, el método `TextNormalizer.stripSigns` (no lo usa
-ningún guardado) y permisos en `LibraryManager` y `LibraryReader`. Ninguno cambia qué pasa
+ningún guardado) y permisos en `LibraryManager` (`LibraryReader` no cambia: su licencia no admite acceso a
+clases). Ninguno cambia qué pasa
 al guardar o borrar un registro.
 
 ## Work order

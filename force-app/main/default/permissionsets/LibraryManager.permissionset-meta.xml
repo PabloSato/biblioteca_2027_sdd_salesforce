@@ -4,6 +4,10 @@
         <application>Library</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <classAccesses>
+        <apexClass>BookSearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <fieldPermissions>
         <editable>true</editable>
         <field>Author__c.Alias__c</field>
@@ -581,6 +585,10 @@
     </tabSettings>
     <tabSettings>
         <tab>House__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Library_Home</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

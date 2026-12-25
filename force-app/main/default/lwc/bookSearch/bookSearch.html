@@ -1,0 +1,52 @@
+<template>
+  <lightning-card title="Buscar libros">
+    <div class="slds-var-p-horizontal_small">
+      <lightning-layout multiple-rows>
+        <lightning-layout-item
+          size="12"
+          medium-device-size="6"
+          padding="horizontal-small"
+        >
+          <lightning-input
+            type="search"
+            label="Título, autor, saga, universo o colección"
+            value={searchText}
+            onchange={handleTextChange}
+          ></lightning-input>
+        </lightning-layout-item>
+        <lightning-layout-item
+          size="12"
+          medium-device-size="3"
+          padding="horizontal-small"
+        >
+          <lightning-combobox
+            label="Etiqueta"
+            value={tag}
+            options={tagOptions}
+            onchange={handleTagChange}
+          ></lightning-combobox>
+        </lightning-layout-item>
+        <lightning-layout-item
+          size="12"
+          medium-device-size="3"
+          padding="horizontal-small"
+        >
+          <lightning-combobox
+            label="Idioma"
+            value={language}
+            options={languageOptions}
+            onchange={handleLanguageChange}
+          ></lightning-combobox>
+        </lightning-layout-item>
+      </lightning-layout>
+      <template lwc:if={hasLoadError}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-var-m-top_small"
+          role="alert"
+        >
+          No se han podido cargar las etiquetas y los idiomas.
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>

@@ -408,3 +408,10 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - `code-analyzer.yml` carga un conjunto de reglas propio para el motor pmd (`engines.pmd.custom_rulesets`).
 - Fichero nuevo `pmd-biblioteca.xml`, en la raíz: la regla `ApexUnitTestClassShouldHaveAsserts` reconoce como aserción los helpers de test cuyo nombre empieza por `assert`.
 - El umbral de `run-lint.sh` no cambia (2: bloquean Critical y High), ni la lista de reglas subidas a 2.
+
+## Decisiones (25 de diciembre de 2026, versión de Jest en ESLint)
+
+- **Motivo:** con el primer LWC del proyecto, `run-lint.sh` falló con `UnexpectedEngineError`: `Error while loading rule 'jest/no-deprecated-functions': Unable to detect Jest version`. No era una violación del código, y `jest` estaba instalado.
+- **Causa:** Code Analyzer sustituye el `eslint-plugin-jest` del proyecto por el suyo, que es más nuevo. Esa copia está fuera del proyecto y no encuentra su `jest`. Con `npx eslint` no pasa.
+- `eslint.config.js` indica la versión en `settings.jest.version`, leída de `jest/package.json` para que siga a la instalada.
+- No se desactiva ninguna regla ni cambia el umbral de `run-lint.sh`.

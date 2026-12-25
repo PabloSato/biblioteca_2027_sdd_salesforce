@@ -39,8 +39,10 @@ portadas.
 - Nombres (decididos por el dueño): FlexiPage `Library_Home`, etiqueta «Inicio»; CustomTab
   `Library_Home`, etiqueta «Inicio», icono `Custom55: Books`; LWC `bookSearch`; clase Apex
   `BookSearchController`.
-- `LibraryManager` y `LibraryReader`: acceso a la clase `BookSearchController` y pestaña
-  `Library_Home` con visibilidad `Visible`.
+- `LibraryManager`: acceso a la clase `BookSearchController` y pestaña `Library_Home` con
+  visibilidad `Visible`. `LibraryReader` NO recibe nada: su licencia
+  (`SalesforceAPIIntegrationPsl`) no admite `classAccesses` y el dueño decidió no darle
+  tampoco la pestaña (decisión del 2026-12-25, en el log).
 - Plantilla: la de App Page con cabecera y dos columnas con la estrecha a la DERECHA. Su
   nombre NO está confirmado. Conocidas en repos reales:
   `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` y
@@ -78,7 +80,7 @@ portadas.
 ### Permisos
 
 - Sin acceso a la clase `BookSearchController`, el componente no puede cargar los valores
-  (se ve el aviso de arriba). Con `LibraryManager` o `LibraryReader` tiene acceso.
+  (se ve el aviso de arriba). Con `LibraryManager` tiene acceso; `LibraryReader` no.
 
 ### Lo que ya existe
 
@@ -258,9 +260,8 @@ de `tabs` (antes de `Book__c`). Nada más cambia.
   `true`, en el sitio que le toca por el orden de elementos del XML de PermissionSet
   (`classAccesses` va antes de `description`); `tabSettings` `Library_Home` / `Visible`, en
   su sitio alfabético (entre `House__c` y `Room__c`).
-- `LibraryReader`: lo mismo, `classAccesses` `BookSearchController` (antes de
-  `description`) y `tabSettings` `Library_Home` / `Visible` (después del último
-  `objectPermissions` y antes de `userPermissions`, por el orden de elementos del XML).
+- `LibraryReader`: sin cambios. Se intentó darle `classAccesses` y `tabSettings`; el dry-run
+  rechazó `classAccesses` por la licencia y el dueño decidió no darle ninguno de los dos.
 
 ### 3. Tests — `test-writer`
 
@@ -325,8 +326,8 @@ Metadata (revisión del diff):
 
 - [ ] FlexiPage, pestaña, LWC y app como se describe; la app solo cambia en
       `isNavTabPersistenceDisabled` y en la primera pestaña.
-- [ ] `LibraryManager` y `LibraryReader` con `classAccesses` y `tabSettings` nuevos, y nada
-      más cambiado.
+- [ ] `LibraryManager` con `classAccesses` y `tabSettings` nuevos, y nada más cambiado;
+      `LibraryReader` sin ningún cambio respecto a `main`.
 - [ ] Sin `__tests__` en `lwc/bookSearch`.
 
 Gates:
