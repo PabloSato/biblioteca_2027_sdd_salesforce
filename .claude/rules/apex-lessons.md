@@ -28,3 +28,9 @@ Full detail lives in each branch's `NNN-decisions.md`.
   master-detail (e.g. `Book_Edition__c.Edition__c`): not always a missing field permission.
   Assigning such a field on a record with Id throws `SObjectException` «Field is not
   writeable» — branch 005.
+
+## Tests and test-writer
+
+- `test-writer` cannot list or search the repo: it does not find existing tests affected
+  by a change; the full suite in the pre-push does (branch 012). When planning, name any
+  known affected existing test in the task's `Existing tests to adjust`.
