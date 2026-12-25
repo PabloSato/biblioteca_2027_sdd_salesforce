@@ -359,6 +359,39 @@ private class EditionTriggerTest {
     );
   }
 
+  @IsTest
+  static void changingCollectionDeletesPreviousEmptiedCollection() {
+    Collection__c collection1 = new Collection__c(Name = 'Colección 1');
+    Collection__c collection2 = new Collection__c(Name = 'Colección 2');
+    insert new List<Collection__c>{ collection1, collection2 };
+    Edition__c edition1 = buildEdition('E1', null);
+    edition1.Collection__c = collection1.Id;
+    Edition__c edition2 = buildEdition('E2', null);
+    edition2.Collection__c = collection2.Id;
+    insert new List<Edition__c>{ edition1, edition2 };
+
+    Test.startTest();
+    update new Edition__c(Id = edition1.Id, Collection__c = collection2.Id);
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection1.Id],
+      'La colección anterior vacía debe borrarse'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Collection__c WHERE Id = :collection2.Id],
+      'La colección nueva debe seguir existiendo'
+    );
+    Assert.areEqual(
+      collection2.Id,
+      [SELECT Collection__c FROM Edition__c WHERE Id = :edition1.Id]
+      .Collection__c,
+      'La edición debe estar en la colección nueva'
+    );
+  }
+
   // ---- Control de alta directa ----
 
   private static final String GUARD_MESSAGE = 'Las ediciones solo se pueden crear con el alta de ediciones, junto con su primera copia.';

@@ -1,7 +1,8 @@
 /**
  * Edition__c trigger logic: required Name stored in title case with its normalized form,
- * and unique ISBN with its own message.
- * Called from EditionTrigger (before insert, before update).
+ * and unique ISBN with its own message, plus the automatic delete of collections left
+ * without editions.
+ * Called from EditionTrigger (before insert, before update, after update, after delete).
  */
 public with sharing class EditionHandler {
   private static final String NAME_REQUIRED_MESSAGE = 'El nombre es obligatorio.';
@@ -97,6 +98,50 @@ public with sharing class EditionHandler {
       if (winner != null) {
         winner.ISBN__c.addError(ISBN_DUPLICATE_MESSAGE);
       }
+    }
+  }
+
+  /**
+   * @description Deletes the collections left without editions: the previous collection
+   * of every deleted edition, or of every edition whose Collection__c changed or was
+   * cleared. It counts the state at the end of the operation. Silent; if a collection
+   * cannot be deleted the whole operation fails (no try/catch).
+   * @param oldRecords Trigger.old of an after update/after delete trigger.
+   * @param newMap Trigger.newMap of an after update trigger (null on delete).
+   */
+  public static void deleteEmptiedCollections(
+    List<Edition__c> oldRecords,
+    Map<Id, Edition__c> newMap
+  ) {
+    Set<Id> candidateIds = new Set<Id>();
+    for (Edition__c oldEdition : oldRecords) {
+      if (oldEdition.Collection__c == null) {
+        continue;
+      }
+      if (
+        newMap == null ||
+        newMap.get(oldEdition.Id).Collection__c != oldEdition.Collection__c
+      ) {
+        candidateIds.add(oldEdition.Collection__c);
+      }
+    }
+    if (candidateIds.isEmpty()) {
+      return;
+    }
+    List<Collection__c> emptied = [
+      SELECT Id
+      FROM Collection__c
+      WHERE
+        Id IN :candidateIds
+        AND Id NOT IN (
+          SELECT Collection__c
+          FROM Edition__c
+          WHERE Collection__c IN :candidateIds
+        )
+      WITH USER_MODE
+    ];
+    if (!emptied.isEmpty()) {
+      delete as user emptied;
     }
   }
 
