@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-25
 Branch: feat/book-default-edition
 Journal: .claude/journal/015-feat-book-default-edition/
-Current task: .claude/journal/015-feat-book-default-edition/tasks/01-link-insert-delete.md
+Current task: .claude/journal/015-feat-book-default-edition/tasks/02-link-update.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Plan approved; Phase 3, task 01 (field, BookDefaultEdition, rules on link insert/delete) next.
+Phase 3: task 01 done (field, BookDefaultEdition, rules on link insert/delete). Task 02 (link update) next.
 
 ## Key decisions (durable)
 
@@ -27,4 +27,4 @@ Plan approved; Phase 3, task 01 (field, BookDefaultEdition, rules on link insert
 
 ## Next steps
 
-- Task 01 → 02 → 03 → 04 (run the script once) → 05 (documentation).
+- Task 02 → 03 → 04 (run the script once) → 05 (documentation).

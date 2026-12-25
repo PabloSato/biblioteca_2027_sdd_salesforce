@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Default__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description
+  >Marca el vínculo cuya edición representa al libro cuando hay que enseñar una sola portada. La mantiene el sistema.</description>
+    <label>Por defecto</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>
