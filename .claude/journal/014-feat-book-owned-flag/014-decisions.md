@@ -39,3 +39,18 @@ Files touched: `BookOwnership.cls`, `CopyHandler.cls`, `CopyTrigger.trigger`, lo
 de la tarea, `Is_Owned__c.field-meta.xml`, `LibraryManager.permissionset-meta.xml`,
 `Book_Record_Page.flexipage-meta.xml`, `Book__c-Book Layout.layout-meta.xml`,
 `All.listView-meta.xml`.
+
+### 2026-12-25 — Tarea 02 cerrada (book-edition-ownership)
+
+Decision: `BookEditionTrigger` pasa a tener ramas: `Trigger.isAfter` llama a
+`BookEditionHandler.recalculateBookOwnership(Trigger.new, Trigger.old)` y las ramas before
+siguen con `enforceOneLinkPerBookAndEdition` sin cambios. En el update, el método empareja
+`Trigger.new` y `Trigger.old` por posición y solo recalcula los libros (antiguo y nuevo) de
+los vínculos cuyo `Book__c` cambia. Los ids nulos se quitan del conjunto y, sin libros, no se
+llama a `BookOwnership`. Sin `try/catch`: si el recálculo falla, falla la operación entera.
+Why: el recálculo debe ocurrir en la misma transacción y no alterar la regla de «un libro
+solo una vez en cada edición» ni su mensaje.
+Alternatives rejected: recalcular siempre en el update aunque el libro no cambie (trabajo
+inútil y más riesgo con límites).
+Files touched: `BookEditionHandler.cls`, `BookEditionTrigger.trigger`,
+`BookEditionTriggerTest.cls` (L1–L4; L4 amplía `bulkRejectsLaterDuplicateOnly`).

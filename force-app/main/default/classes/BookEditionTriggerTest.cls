@@ -84,6 +84,90 @@ private with sharing class BookEditionTriggerTest {
     return String.valueOf(editionId) + '|' + String.valueOf(bookId);
   }
 
+  private static Id newShelfId() {
+    House__c house = new House__c(Name = 'House');
+    insert house;
+    Room__c room = new Room__c(Name = 'Room', House__c = house.Id);
+    insert room;
+    Bookcase__c bookcase = new Bookcase__c(
+      Name = 'Bookcase',
+      Room__c = room.Id
+    );
+    insert bookcase;
+    Shelf__c shelf = new Shelf__c(Name = 'S1', Bookcase__c = bookcase.Id);
+    insert shelf;
+    return shelf.Id;
+  }
+
+  private static Boolean isOwned(Id bookId) {
+    return [SELECT Is_Owned__c FROM Book__c WHERE Id = :bookId LIMIT 1]
+    .Is_Owned__c;
+  }
+
+  @IsTest
+  static void linkingBookToEditionWithCopySetsBookOwned() {
+    TestDataFactory.insertDefaultAuthor();
+    Id shelfId = newShelfId();
+    Book__c book = newBook('Libro A');
+    Edition__c edition = newEdition('Edición E');
+    insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelfId);
+    update new Book__c(Id = book.Id, Is_Owned__c = false);
+
+    Test.startTest();
+    newLink(edition.Id, book.Id);
+    Test.stopTest();
+
+    Assert.isTrue(
+      isOwned(book.Id),
+      'El libro debe quedar como "Lo tengo" al vincularlo a una edición con copia'
+    );
+  }
+
+  @IsTest
+  static void unlinkingOnlyEditionWithCopyClearsBookOwned() {
+    TestDataFactory.insertDefaultAuthor();
+    Id shelfId = newShelfId();
+    Book__c book = newBook('Libro A');
+    Edition__c edition = newEdition('Edición E');
+    Book_Edition__c link = newLink(edition.Id, book.Id);
+    insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelfId);
+    update new Book__c(Id = book.Id, Is_Owned__c = true);
+
+    Test.startTest();
+    delete link;
+    Test.stopTest();
+
+    Assert.isFalse(
+      isOwned(book.Id),
+      'El libro debe dejar de ser "Lo tengo" al borrar su único vínculo'
+    );
+  }
+
+  @IsTest
+  static void changingLinkBookRecalculatesOldAndNewBook() {
+    TestDataFactory.insertDefaultAuthor();
+    Id shelfId = newShelfId();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Edition__c edition = newEdition('Edición E');
+    Book_Edition__c link = newLink(edition.Id, bookA.Id);
+    insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelfId);
+    update new List<Book__c>{
+      new Book__c(Id = bookA.Id, Is_Owned__c = true),
+      new Book__c(Id = bookB.Id, Is_Owned__c = false)
+    };
+
+    Test.startTest();
+    update new Book_Edition__c(Id = link.Id, Book__c = bookB.Id);
+    Test.stopTest();
+
+    Assert.isFalse(
+      isOwned(bookA.Id),
+      'El libro antiguo debe dejar de ser "Lo tengo"'
+    );
+    Assert.isTrue(isOwned(bookB.Id), 'El libro nuevo debe pasar a "Lo tengo"');
+  }
+
   @IsTest
   static void sameBookInDifferentEditionsIsAllowed() {
     TestDataFactory.insertDefaultAuthor();
@@ -204,6 +288,7 @@ private with sharing class BookEditionTriggerTest {
     TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = newBooks(199);
     Edition__c edition = newEdition('Edición');
+    insert new Copy__c(Edition__c = edition.Id, Shelf__c = newShelfId());
     List<Book_Edition__c> links = new List<Book_Edition__c>();
     for (Book__c book : books) {
       links.add(
@@ -224,6 +309,11 @@ private with sharing class BookEditionTriggerTest {
       199,
       [SELECT COUNT() FROM Book_Edition__c WHERE Edition__c = :edition.Id],
       'Deben quedar 199 enlaces guardados'
+    );
+    Assert.areEqual(
+      199,
+      [SELECT COUNT() FROM Book__c WHERE Id IN :books AND Is_Owned__c = TRUE],
+      'Los 199 libros vinculados deben ser "Lo tengo"'
     );
   }
 }
