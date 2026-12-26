@@ -24,3 +24,14 @@ Branch: chore/book-search-jest-tests
   llamada. La comprobación no cambia: `type` y `attributes` exactos.
 - **Nombre del test 11:** cada fila de `it.each` lleva «(total N)» al final para que los
   tres nombres no salgan repetidos en la salida de Jest.
+
+### 2026-12-26 — Tarea 02: documentación
+
+- **Resultado:** no había nada que documentar. `git diff --name-only develop...HEAD --
+force-app` devuelve solo `force-app/main/default/lwc/bookSearch/__tests__/bookSearch.test.js`
+  (ni Apex, ni triggers, ni objetos, campos o validaciones), y el mismo diff sobre
+  `docs/behaviour` no devuelve nada. La tarea cerró en Gate B sin tocar ficheros.
+- **Rama base:** la comprobación usa `develop`, que es la rama de referencia según
+  `.claude/instructions/git.md`. El contexto automático del harness decía `main`, pero no
+  corresponde al proyecto.
+- **Limpieza de cierre:** `Key decisions` estaba vacío, así que no se movió ninguna lección.
