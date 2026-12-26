@@ -1,0 +1,466 @@
+@import "c/libraryTheme";
+
+:host {
+  display: block;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--library-color-text);
+}
+
+.page {
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.column {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-border);
+  border-radius: 8px;
+}
+
+.card_edition {
+  flex: 1 1 400px;
+}
+
+/* «Corregir la edición»: only the edition card, as wide as the page. */
+.columns_single .card_edition {
+  flex-basis: 100%;
+}
+
+/* The note and the «Corregir la edición» button of the failed edition block. */
+.failure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.row_nowrap {
+  flex-wrap: nowrap;
+}
+
+.stack {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cover {
+  box-sizing: border-box;
+  flex: 0 0 104px;
+  width: 104px;
+  height: 156px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.cover_empty {
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--library-color-placeholder-text);
+  background: var(--library-color-placeholder-background);
+}
+
+.field_isbn {
+  flex: 2 1 180px;
+}
+
+.field_pages {
+  flex: 1 1 100px;
+}
+
+.field_collection {
+  flex: 1 1 230px;
+}
+
+.field_location {
+  flex: 1 1 200px;
+}
+
+.location {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--library-color-divider);
+}
+
+.card_error {
+  border-color: var(--library-color-error);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.card-title_error {
+  color: var(--library-color-error);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field_status {
+  flex: 0 1 240px;
+}
+
+label,
+.label {
+  font-size: 14px;
+  color: var(--library-color-text-muted);
+}
+
+.group-title {
+  font-weight: 600;
+}
+
+.field_saga {
+  flex: 1 1 320px;
+}
+
+.field_number {
+  flex: 0 1 140px;
+}
+
+.control:disabled {
+  color: var(--library-color-disabled-text);
+  background: var(--library-color-disabled-background);
+  border-color: var(--library-color-disabled-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.row_end {
+  align-items: flex-end;
+}
+
+.row_tight {
+  gap: 8px;
+}
+
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--library-color-text);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.control_area {
+  height: 104px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.control_role {
+  flex: 0 1 190px;
+  width: auto;
+}
+
+select.control:not(.control_role) {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.control_error {
+  border-color: var(--library-color-error);
+}
+
+.control:focus-visible,
+.button:focus-visible,
+.item:focus-visible,
+.check input:focus-visible {
+  outline: 2px solid var(--library-color-focus);
+  outline-offset: 2px;
+}
+
+.field-error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--library-color-error);
+}
+
+.field-warning {
+  margin: 0;
+  font-size: 14px;
+  color: var(--library-color-warning-text);
+}
+
+.note {
+  margin: 0;
+  color: var(--library-color-text-muted);
+}
+
+/* The «Rellenar con el ISBN (Google Books)» card. */
+.field_google {
+  flex: 0 1 380px;
+}
+
+.google-message {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--library-color-text);
+  border-radius: 6px;
+}
+
+.google-message_info {
+  background: var(--library-color-info-background);
+}
+
+.google-message_warning {
+  background: var(--library-color-warning-background);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: inherit;
+  color: var(--library-color-text);
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--library-color-brand);
+}
+
+.dual {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.dual-list {
+  flex: 1 1 0;
+}
+
+.list {
+  box-sizing: border-box;
+  height: 148px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--library-color-text);
+  text-align: left;
+  background: var(--library-color-surface);
+  border: 0;
+  cursor: pointer;
+}
+
+.item_marked {
+  background: var(--library-color-selected-background);
+}
+
+.arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 24px;
+}
+
+.button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--library-color-brand);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-brand);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button_primary {
+  color: var(--library-color-surface);
+  background: var(--library-color-brand);
+}
+
+.button_arrow {
+  width: 44px;
+  padding: 0;
+}
+
+.button_quiet {
+  border-color: transparent;
+}
+
+.button:disabled {
+  color: var(--library-color-disabled-text);
+  background: var(--library-color-disabled-background);
+  border-color: var(--library-color-disabled-border);
+  cursor: default;
+}
+
+.bar {
+  padding: 16px 24px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bar-message {
+  flex: 1 1 300px;
+  margin: 0;
+  color: var(--library-color-text);
+}
+
+.bar-message_error {
+  color: var(--library-color-error);
+}
+
+.alert {
+  margin: 0;
+  color: var(--library-color-error);
+}
+
+.actions {
+  display: flex;
+}
+
+.actions_end {
+  justify-content: flex-end;
+}
+
+.line {
+  margin: 0 0 6px;
+}
+
+.line_strong {
+  font-weight: 700;
+}
+
+.line_muted {
+  color: var(--library-color-text-muted);
+}
+
+.failure + .failure {
+  padding-top: 18px;
+  border-top: 1px solid var(--library-color-divider);
+}
+
+/* A select with its «Nuevo» / «Nueva» button. */
+.inline {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.inline .control {
+  min-width: 0;
+}
+
+/* The dialog to create a record on the fly. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--library-color-overlay);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 440px;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.dialog-line {
+  margin: 0;
+}
+
+.dialog-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--library-color-text-muted);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}

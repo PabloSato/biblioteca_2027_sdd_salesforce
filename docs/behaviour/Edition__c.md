@@ -117,10 +117,10 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 ## Alta de ediciones (`BookService.createEdition`)
 
 - **Tipo:** servicio Apex
-- **Se dispara:** cuando código Apex llama a `BookService.createEdition`, o a `BookService.createBook` con edición (en esta versión no hay pantalla que lo llame).
+- **Se dispara:** al pulsar «Guardar» en la pantalla «Nuevo libro» con «Añadir una edición con su copia» marcada (a través de `NewBookController.saveBook` → `BookService.createBook`), al pulsar «Guardar» en «Corregir la edición» (a través de `NewBookController.saveEdition` → `BookService.createEdition`), o cuando otro código Apex llama a `BookService.createEdition` o a `BookService.createBook` con edición.
 - **Hace:** crea, todo o nada, la edición, un Libro-Edición por cada libro indicado (libros que ya existen) y una copia en la balda indicada. Si falla cualquier parte, no queda nada y devuelve los mensajes de por qué. Sin libros: «Indica al menos un libro para la edición.»; sin balda: «Indica la balda donde está la copia.»; el mismo libro dos veces: «Este libro ya está en esta edición.». Un Id que no existe devuelve el mensaje de la plataforma. Nunca lanza una excepción. Al terminar, todos los libros indicados quedan con «Lo tengo» en true (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)).
-- **Código:** `force-app/main/default/classes/BookService.cls`
-- **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag
+- **Código:** `force-app/main/default/classes/BookService.cls`; `force-app/main/default/classes/NewBookController.cls`
+- **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag; cambia en 021-feat-new-book-screen
 
 ## Se borra sola al quedarse sin copias (resumen)
 

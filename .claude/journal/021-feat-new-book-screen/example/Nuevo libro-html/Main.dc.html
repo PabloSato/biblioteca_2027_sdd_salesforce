@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nuevo libro</title>
+    <script
+      src="./vendor/open-from-disk.js"
+      data-key="326db036-fc8e-44be-be0d-bf428a6443d6"
+      data-page="Main.dc.html"
+      onerror="
+        if (location.protocol === 'file:')
+          document.addEventListener('DOMContentLoaded', function () {
+            document.body.textContent =
+              'This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.';
+          });
+      "
+    ></script>
+    <script src="./vendor/react.js"></script>
+    <script src="./vendor/react-dom.js"></script>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <style>
+          body {
+            margin: 0;
+          }
+          .card {
+            background: #fff;
+            border: 1px solid #cfd6e2;
+            border-radius: 8px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-sizing: border-box;
+            min-width: 0;
+          }
+          .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-start;
+          }
+          .f {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+          }
+          .f label,
+          .lab {
+            font-size: 14px;
+            color: #44506a;
+          }
+          .c {
+            width: 100%;
+            box-sizing: border-box;
+            height: 44px;
+            padding: 0 12px;
+            font: inherit;
+            color: #16233a;
+            background: #fff;
+            border: 1px solid #76829a;
+            border-radius: 6px;
+          }
+          .c:disabled {
+            background: #eef1f6;
+            color: #44506a;
+            border-color: #b4bdcc;
+          }
+          textarea.c {
+            height: 104px;
+            padding: 10px 12px;
+            resize: vertical;
+          }
+          .b:disabled {
+            color: #5b677e;
+            border-color: #b4bdcc;
+            background: #eef1f6;
+            cursor: default;
+          }
+          .b {
+            min-height: 44px;
+            padding: 0 16px;
+            font: inherit;
+            font-weight: 600;
+            color: #0b57a4;
+            background: #fff;
+            border: 1px solid #0b57a4;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+          }
+          .p {
+            color: #fff;
+            background: #0b57a4;
+          }
+          .pair {
+            display: flex;
+            gap: 8px;
+          }
+          .chk {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            cursor: pointer;
+          }
+          .chk input {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: #0b57a4;
+          }
+          .ml {
+            height: 148px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            border: 1px solid #76829a;
+            border-radius: 6px;
+            padding: 4px 0;
+          }
+          .ml button {
+            display: block;
+            width: 100%;
+            min-height: 34px;
+            padding: 6px 12px;
+            font: inherit;
+            color: #16233a;
+            text-align: left;
+            border: 0;
+            cursor: pointer;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          min-height: 100%;
+          box-sizing: border-box;
+          background: #eef1f6;
+          color: #16233a;
+          font-family:
+            system-ui,
+            -apple-system,
+            &quot;Segoe UI&quot;,
+            Roboto,
+            sans-serif;
+          font-size: 15px;
+          line-height: 1.4;
+        "
+      >
+        <div
+          style="
+            background: #ffffff;
+            border-bottom: 1px solid #cfd6e2;
+            padding: 14px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 24px;
+            align-items: center;
+          "
+        >
+          <strong style="font-size: 17px">Biblioteca</strong>
+          <span style="color: #56627a; font-size: 14px"
+            >Barra de navegación de Salesforce</span
+          >
+        </div>
+
+        <main
+          style="
+            max-width: 1360px;
+            margin: 0 auto;
+            box-sizing: border-box;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+          "
+        >
+          <h1 style="margin: 0; font-size: 26px; line-height: 1.2">
+            Nuevo libro
+          </h1>
+
+          <section class="card">
+            <div class="row" style="align-items: flex-end">
+              <div class="f" style="flex: 0 1 380px">
+                <label for="gisbn">Rellenar con el ISBN (Google Books)</label>
+                <input
+                  id="gisbn"
+                  class="c"
+                  inputmode="numeric"
+                  value="{{v.gisbn}}"
+                  onChange="{{on.gisbn}}"
+                />
+              </div>
+              <button type="button" class="b" onClick="{{search}}">
+                Buscar
+              </button>
+            </div>
+            <sc-if value="{{google}}" hint-placeholder-val="{{ false }}">
+              <p
+                role="status"
+                style="margin: 0; padding: 12px 14px; border-radius: 6px; background: {{googleBg}}"
+              >
+                {{google}}
+              </p>
+            </sc-if>
+          </section>
+
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              gap: 24px;
+              align-items: flex-start;
+            "
+          >
+            <div
+              style="
+                flex: 999 1 560px;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+              "
+            >
+              <section class="card">
+                <h2 style="margin: 0; font-size: 20px; line-height: 1.2">
+                  Libro
+                </h2>
+                <div class="f">
+                  <label for="title">Título *</label
+                  ><input
+                    id="title"
+                    class="c"
+                    value="{{v.title}}"
+                    onChange="{{on.title}}"
+                  />
+                </div>
+                <div class="f">
+                  <label for="sub">Subtítulo</label
+                  ><input
+                    id="sub"
+                    class="c"
+                    value="{{v.sub}}"
+                    onChange="{{on.sub}}"
+                  />
+                </div>
+                <div class="f">
+                  <label for="syn">Sinopsis</label
+                  ><textarea
+                    id="syn"
+                    class="c"
+                    value="{{v.syn}}"
+                    onChange="{{on.syn}}"
+                  ></textarea>
+                </div>
+                <div class="row" style="align-items: flex-end">
+                  <div class="f" style="flex: 0 1 240px">
+                    <label for="read">Estado de lectura</label>
+                    <select
+                      id="read"
+                      class="c"
+                      value="{{v.read}}"
+                      onChange="{{on.read}}"
+                    >
+                      <option>Pendiente</option>
+                      <option>A medias</option>
+                      <option>Leído</option>
+                    </select>
+                  </div>
+                  <label class="chk"><input type="checkbox" /> Es cómic</label>
+                </div>
+                <div class="f" role="group" aria-label="Etiquetas">
+                  <span style="font-weight: 600">Etiquetas</span>
+                  <div style="display: flex; gap: 8px; align-items: center">
+                    <div class="f" style="flex: 1 1 0">
+                      <span class="lab">Disponibles</span>
+                      <div
+                        role="group"
+                        aria-label="Etiquetas: disponibles"
+                        class="ml"
+                      >
+                        <sc-for
+                          list="{{multi.tags.left}}"
+                          as="o"
+                          hint-placeholder-count="3"
+                          ><button
+                            type="button"
+                            aria-pressed="{{o.on}}"
+                            onClick="{{o.pick}}"
+                            style="background: {{o.bg}}"
+                          >
+                            {{o.name}}
+                          </button></sc-for
+                        >
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        padding-top: 24px;
+                      "
+                    >
+                      <button
+                        type="button"
+                        class="b"
+                        style="width: 44px; padding: 0"
+                        aria-label="Pasar a seleccionadas"
+                        onClick="{{multi.tags.add}}"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="currentColor"
+                        >
+                          <path d="M5 2l7 6-7 6z"></path>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="b"
+                        style="width: 44px; padding: 0"
+                        aria-label="Quitar de seleccionadas"
+                        onClick="{{multi.tags.del}}"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="currentColor"
+                        >
+                          <path d="M11 2L4 8l7 6z"></path>
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="f" style="flex: 1 1 0">
+                      <span class="lab">Seleccionadas</span>
+                      <div
+                        role="group"
+                        aria-label="Etiquetas: seleccionadas"
+                        class="ml"
+                      >
+                        <sc-for
+                          list="{{multi.tags.right}}"
+                          as="o"
+                          hint-placeholder-count="3"
+                          ><button
+                            type="button"
+                            aria-pressed="{{o.on}}"
+                            onClick="{{o.pick}}"
+                            style="background: {{o.bg}}"
+                          >
+                            {{o.name}}
+                          </button></sc-for
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="f" style="flex: 1 1 320px">
+                    <label for="saga">Saga</label>
+                    <div class="pair">
+                      <select
+                        id="saga"
+                        class="c"
+                        value="{{v.saga}}"
+                        onChange="{{on.saga}}"
+                      >
+                        <option value="">Sin saga</option>
+                        <sc-for
+                          list="{{opts.saga}}"
+                          as="o"
+                          hint-placeholder-count="2"
+                          ><option value="{{o}}">{{o}}</option></sc-for
+                        >
+                      </select>
+                      <button
+                        type="button"
+                        class="b"
+                        aria-label="Nueva saga"
+                        onClick="{{add.saga}}"
+                      >
+                        Nueva
+                      </button>
+                    </div>
+                  </div>
+                  <div class="f" style="flex: 0 1 140px">
+                    <label for="nsaga">{{sagaNumLabel}}</label
+                    ><input
+                      id="nsaga"
+                      class="c"
+                      inputmode="decimal"
+                      value="{{v.nsaga}}"
+                      onChange="{{on.nsaga}}"
+                      disabled="{{noSaga}}"
+                    />
+                  </div>
+                </div>
+                <sc-if value="{{noSaga}}" hint-placeholder-val="{{ true }}">
+                  <div class="f">
+                    <label for="uni">Universo propio</label>
+                    <div class="pair">
+                      <select
+                        id="uni"
+                        class="c"
+                        value="{{v.uni}}"
+                        onChange="{{on.uni}}"
+                      >
+                        <option value="">Sin universo</option>
+                        <sc-for
+                          list="{{opts.uni}}"
+                          as="o"
+                          hint-placeholder-count="2"
+                          ><option value="{{o}}">{{o}}</option></sc-for
+                        >
+                      </select>
+                      <button
+                        type="button"
+                        class="b"
+                        aria-label="Nuevo universo"
+                        onClick="{{add.uni}}"
+                      >
+                        Nuevo
+                      </button>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{hasSaga}}" hint-placeholder-val="{{ false }}">
+                  <div class="f">
+                    <label for="uni2">Universo (el de la saga)</label
+                    ><input
+                      id="uni2"
+                      class="c"
+                      value="{{sagaUni}}"
+                      disabled=""
+                    />
+                  </div>
+                </sc-if>
+              </section>
+
+              <section class="card">
+                <h2 style="margin: 0; font-size: 20px; line-height: 1.2">
+                  Autores
+                </h2>
+                <sc-if value="{{noAuthors}}" hint-placeholder-val="{{ false }}"
+                  ><p style="margin: 0; color: #44506a">
+                    Sin autores, el libro se guarda con VV.AA.
+                  </p></sc-if
+                >
+                <sc-for list="{{authors}}" as="a" hint-placeholder-count="1">
+                  <div class="f">
+                    <div class="row" style="gap: 8px">
+                      <select
+                        class="c"
+                        aria-label="Autor"
+                        value="{{a.name}}"
+                        onChange="{{a.setName}}"
+                        style="flex: 1 1 220px; width: auto"
+                      >
+                        <option value="">Elige un autor</option>
+                        <sc-for
+                          list="{{opts.author}}"
+                          as="o"
+                          hint-placeholder-count="2"
+                          ><option value="{{o}}">{{o}}</option></sc-for
+                        >
+                      </select>
+                      <select
+                        class="c"
+                        aria-label="Participación"
+                        value="{{a.role}}"
+                        onChange="{{a.setRole}}"
+                        style="flex: 0 1 190px; width: auto"
+                      >
+                        <option>Autor</option>
+                        <option>Ilustrador</option>
+                        <option>Autor e ilustrador</option>
+                      </select>
+                      <button type="button" class="b" onClick="{{a.create}}">
+                        Nuevo
+                      </button>
+                      <button
+                        type="button"
+                        class="b"
+                        onClick="{{a.remove}}"
+                        style="border-color: transparent"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                    <sc-if
+                      value="{{a.missing}}"
+                      hint-placeholder-val="{{ false }}"
+                      ><span style="color: #8a3b00; font-size: 14px"
+                        >Google propone «{{a.missing}}», que no está en la
+                        biblioteca. Pulsa «Nuevo» para crearlo o elige
+                        otro.</span
+                      ></sc-if
+                    >
+                  </div>
+                </sc-for>
+                <div>
+                  <button type="button" class="b" onClick="{{addAuthor}}">
+                    Añadir autor
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            <section class="card" style="flex: 1 1 400px">
+              <h2 style="margin: 0; font-size: 20px; line-height: 1.2">
+                Edición y copia
+              </h2>
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  checked="{{v.block}}"
+                  onChange="{{toggleBlock}}"
+                />
+                Añadir una edición con su copia</label
+              >
+              <sc-if value="{{noBlock}}" hint-placeholder-val="{{ false }}"
+                ><p style="margin: 0; color: #44506a">
+                  Se guardará solo el libro, sin ejemplar.
+                </p></sc-if
+              >
+              <sc-if value="{{v.block}}" hint-placeholder-val="{{ true }}">
+                <div class="row" style="flex-wrap: nowrap">
+                  <div
+                    style="flex: 0 0 104px; height: 156px; box-sizing: border-box; padding: 10px; border-radius: 4px; display: flex; align-items: flex-end; font-size: 13px; line-height: 1.25; background: {{coverBg}}; color: {{coverInk}}"
+                  >
+                    {{coverText}}
+                  </div>
+                  <div
+                    style="
+                      flex: 1 1 0;
+                      min-width: 0;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 16px;
+                    "
+                  >
+                    <div class="f">
+                      <label for="ename">Nombre de la edición *</label
+                      ><input
+                        id="ename"
+                        class="c"
+                        value="{{v.ename}}"
+                        onChange="{{on.ename}}"
+                      />
+                    </div>
+                    <div class="f">
+                      <label for="cover">URL de portada</label
+                      ><input
+                        id="cover"
+                        class="c"
+                        value="{{v.cover}}"
+                        onChange="{{on.cover}}"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="f" style="flex: 2 1 180px">
+                    <label for="isbn">ISBN</label
+                    ><input
+                      id="isbn"
+                      class="c"
+                      value="{{v.isbn}}"
+                      onChange="{{on.isbn}}"
+                    />
+                  </div>
+                  <div class="f" style="flex: 1 1 100px">
+                    <label for="pages">Páginas *</label
+                    ><input
+                      id="pages"
+                      class="c"
+                      inputmode="numeric"
+                      value="{{v.pages}}"
+                      onChange="{{on.pages}}"
+                    />
+                  </div>
+                </div>
+                <div class="f">
+                  <label for="type">Tipo de edición *</label
+                  ><select
+                    id="type"
+                    class="c"
+                    value="{{v.type}}"
+                    onChange="{{on.type}}"
+                  >
+                    <option value="">Elige un tipo</option>
+                    <option>Bolsillo</option>
+                    <option>Tapa dura</option>
+                  </select>
+                </div>
+                <div class="f" role="group" aria-label="Idiomas">
+                  <span style="font-weight: 600">Idiomas</span>
+                  <div style="display: flex; gap: 8px; align-items: center">
+                    <div class="f" style="flex: 1 1 0">
+                      <span class="lab">Disponibles</span>
+                      <div
+                        role="group"
+                        aria-label="Idiomas: disponibles"
+                        class="ml"
+                      >
+                        <sc-for
+                          list="{{multi.langs.left}}"
+                          as="o"
+                          hint-placeholder-count="3"
+                          ><button
+                            type="button"
+                            aria-pressed="{{o.on}}"
+                            onClick="{{o.pick}}"
+                            style="background: {{o.bg}}"
+                          >
+                            {{o.name}}
+                          </button></sc-for
+                        >
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        padding-top: 24px;
+                      "
+                    >
+                      <button
+                        type="button"
+                        class="b"
+                        style="width: 44px; padding: 0"
+                        aria-label="Pasar a seleccionadas"
+                        onClick="{{multi.langs.add}}"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="currentColor"
+                        >
+                          <path d="M5 2l7 6-7 6z"></path>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="b"
+                        style="width: 44px; padding: 0"
+                        aria-label="Quitar de seleccionadas"
+                        onClick="{{multi.langs.del}}"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="currentColor"
+                        >
+                          <path d="M11 2L4 8l7 6z"></path>
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="f" style="flex: 1 1 0">
+                      <span class="lab">Seleccionados</span>
+                      <div
+                        role="group"
+                        aria-label="Idiomas: seleccionados"
+                        class="ml"
+                      >
+                        <sc-for
+                          list="{{multi.langs.right}}"
+                          as="o"
+                          hint-placeholder-count="3"
+                          ><button
+                            type="button"
+                            aria-pressed="{{o.on}}"
+                            onClick="{{o.pick}}"
+                            style="background: {{o.bg}}"
+                          >
+                            {{o.name}}
+                          </button></sc-for
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="f" style="flex: 1 1 230px">
+                    <label for="col">Colección</label>
+                    <div class="pair">
+                      <select
+                        id="col"
+                        class="c"
+                        value="{{v.col}}"
+                        onChange="{{on.col}}"
+                      >
+                        <option value="">Sin colección</option>
+                        <sc-for
+                          list="{{opts.col}}"
+                          as="o"
+                          hint-placeholder-count="1"
+                          ><option value="{{o}}">{{o}}</option></sc-for
+                        >
+                      </select>
+                      <button
+                        type="button"
+                        class="b"
+                        aria-label="Nueva colección"
+                        onClick="{{add.col}}"
+                      >
+                        Nueva
+                      </button>
+                    </div>
+                  </div>
+                  <div class="f" style="flex: 0 1 150px">
+                    <label for="ncol">Nº en la colección</label
+                    ><input
+                      id="ncol"
+                      class="c"
+                      inputmode="decimal"
+                      value="{{v.ncol}}"
+                      onChange="{{on.ncol}}"
+                      disabled="{{noCol}}"
+                    />
+                  </div>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Ubicación de la copia"
+                  style="
+                    border-top: 1px solid #dfe4ec;
+                    padding-top: 18px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                  "
+                >
+                  <span style="font-weight: 600">Ubicación de la copia</span>
+                  <div class="row">
+                    <sc-for list="{{locs}}" as="l" hint-placeholder-count="4">
+                      <div class="f" style="flex: 1 1 260px">
+                        <label for="{{l.id}}">{{l.label}}</label>
+                        <div class="pair">
+                          <select
+                            id="{{l.id}}"
+                            class="c"
+                            value="{{l.value}}"
+                            onChange="{{l.set}}"
+                            disabled="{{l.off}}"
+                          >
+                            <option value="">{{l.hint}}</option>
+                            <sc-for
+                              list="{{l.options}}"
+                              as="o"
+                              hint-placeholder-count="2"
+                              ><option value="{{o}}">{{o}}</option></sc-for
+                            >
+                          </select>
+                          <button
+                            type="button"
+                            class="b"
+                            aria-label="{{l.newLabel}}"
+                            onClick="{{l.add}}"
+                            disabled="{{l.off}}"
+                          >
+                            Nueva
+                          </button>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </section>
+          </div>
+
+          <div
+            class="card"
+            style="
+              padding: 16px 24px;
+              flex-direction: row;
+              flex-wrap: wrap;
+              align-items: center;
+              justify-content: flex-end;
+            "
+          >
+            <span role="status" style="flex: 1 1 300px; color: {{msgColor}}"
+              >{{msg}}</span
+            >
+            <button type="button" class="b">Cancelar</button>
+            <button type="button" class="b p" onClick="{{save}}">
+              Guardar
+            </button>
+          </div>
+        </main>
+
+        <sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}">
+          <div
+            style="
+              position: fixed;
+              inset: 0;
+              background: rgba(22, 35, 58, 0.55);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 16px;
+            "
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="{{dlg.title}}"
+              class="card"
+              style="width: 100%; max-width: 440px"
+            >
+              <h2 style="margin: 0; font-size: 20px">{{dlg.title}}</h2>
+              <sc-if value="{{dlg.where}}" hint-placeholder-val="{{ false }}"
+                ><p style="margin: 0">En: {{dlg.where}}</p></sc-if
+              >
+              <div class="f">
+                <label for="dn">Nombre *</label
+                ><input
+                  id="dn"
+                  class="c"
+                  value="{{dlg.name}}"
+                  onChange="{{dlgName}}"
+                />
+              </div>
+              <sc-if value="{{dlg.parent}}" hint-placeholder-val="{{ false }}">
+                <div class="f">
+                  <label for="dp">{{dlg.parent}}</label
+                  ><select
+                    id="dp"
+                    class="c"
+                    value="{{dlg.pv}}"
+                    onChange="{{dlgParent}}"
+                  >
+                    <option value="">Elige</option>
+                    <sc-for
+                      list="{{dlg.parents}}"
+                      as="o"
+                      hint-placeholder-count="1"
+                      ><option value="{{o}}">{{o}}</option></sc-for
+                    >
+                  </select>
+                </div>
+              </sc-if>
+              <p style="margin: 0; font-size: 14px; color: #44506a">
+                Se crea ahora y se queda aunque canceles el libro.
+              </p>
+              <div style="display: flex; justify-content: flex-end; gap: 12px">
+                <button type="button" class="b" onClick="{{dlgClose}}">
+                  Cancelar</button
+                ><button type="button" class="b p" onClick="{{dlgSave}}">
+                  Crear
+                </button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"google":{"editor":"enum","options":["Encontrado","No encontrado","Error"],"default":"Encontrado"},"$preview":{"width":1280,"height":1680}}'
+    >
+      class Component extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = {
+            v: { gisbn: '9780000000002', title: '', sub: '', syn: '', read: 'Pendiente', saga: '', nsaga: '', uni: '', block: true,
+              ename: '', cover: '', isbn: '', pages: '', type: '', col: '', ncol: '' },
+            authors: [{ name: '', role: 'Autor', missing: '' }],
+            opts: {
+              saga: ['Capitán Nemo'], uni: ['Universo Verne'], col: ['Clásicos Ilustrados'],
+              author: ['Julio Verne', 'Mary Shelley', 'Robert Louis Stevenson']
+            },
+            sagaUni: { 'Capitán Nemo': 'Universo Verne' }, multi: {
+              tags: { all: ['Aventuras', 'Ciencia ficción', 'Clásico', 'Ensayo', 'Fantasía', 'Histórica', 'Humor', 'Infantil', 'Misterio', 'Poesía', 'Teatro', 'Terror', 'Viajes'], sel: [], hot: [] },
+              langs: { all: ['Alemán', 'Español', 'Francés', 'Inglés', 'Italiano'], sel: ['Español'], hot: [] }
+            }, loc: ['', '', '', ''],
+            tree: {
+              'Casa': { 'Salón': { 'Estantería 1': { 'Balda 1': {}, 'Balda 2': {} }, 'Estantería 2': { 'Balda 1': {} } }, 'Dormitorio': { 'Estantería pequeña': { 'Balda 1': {} } } },
+              'Casa del pueblo': { 'Despacho': { 'Estantería 1': { 'Balda 1': {}, 'Balda 2': {}, 'Balda 3': {} } } }
+            }, google: '', ok: true, dlg: null, msg: '', bad: false
+          };
+        }
+        put(o) { this.setState((s) => ({ v: { ...s.v, ...o } })); }
+        row(i, o) { this.setState((s) => ({ authors: s.authors.map((a, j) => (j === i ? { ...a, ...o } : a)) })); }
+        renderVals() {
+          const s = this.state, v = s.v, on = {}, add = {};
+          Object.keys(v).forEach((k) => { on[k] = (e) => this.put({ [k]: e.target.value }); });
+          on.saga = (e) => this.put({ saga: e.target.value, uni: '', nsaga: e.target.value ? v.nsaga : '' });
+          on.col = (e) => this.put({ col: e.target.value, ncol: e.target.value ? v.ncol : '' });
+          const kinds = {
+            saga: ['Nueva saga', 'Universo', s.opts.uni], uni: ['Nuevo universo'], col: ['Nueva colección'], author: ['Nuevo autor']
+          };
+          const open = (kind, name, i) => this.setState({ dlg: { kind, i, title: kinds[kind][0], parent: kinds[kind][1] || '', parents: kinds[kind][2] || [], name: name || '', pv: '' } });
+          Object.keys(kinds).forEach((k) => { add[k] = () => open(k); });
+          const dlgSave = () => {
+            const d = s.dlg, n = d.name.trim();
+            if (!n) return;
+            if (d.level !== undefined) {
+              const tree = JSON.parse(JSON.stringify(s.tree));
+              const node = s.loc.slice(0, d.level).reduce((t, k) => t[k], tree);
+              node[n] = node[n] || {};
+              this.setState({ dlg: null, tree, loc: s.loc.map((x, j) => (j < d.level ? x : j === d.level ? n : '')) });
+              return;
+            }
+            const name = n;
+            this.setState({ dlg: null, opts: { ...s.opts, [d.kind]: [...s.opts[d.kind], name] },
+              sagaUni: d.kind === 'saga' ? { ...s.sagaUni, [name]: d.pv } : s.sagaUni });
+            if (d.kind === 'author') this.row(d.i, { name, missing: '' });
+            else this.put(d.kind === 'saga' ? { saga: name, uni: '' } : { [d.kind]: name });
+          };
+          const search = () => {
+            const r = this.props.google ?? 'Encontrado';
+            if (r !== 'Encontrado') {
+              this.setState({ ok: false, google: r === 'Error' ? 'Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.' : 'Google Books no conoce este ISBN. Rellena el libro a mano.' });
+              return;
+            }
+            this.setState({ ok: true, google: 'Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».',
+              authors: [{ name: 'Robert Louis Stevenson', role: 'Autor', missing: '' }, { name: '', role: 'Autor', missing: 'N. C. Wyeth' }] });
+            this.put({ title: 'La Isla del Tesoro', syn: 'Jim Hawkins encuentra el mapa de un tesoro y se embarca para buscarlo.', block: true,
+              ename: 'La Isla del Tesoro', isbn: v.gisbn, pages: '320', cover: 'https://books.google.com/…' });
+          };
+          const save = () => {
+            const miss = [];
+            if (!v.title.trim()) miss.push('título');
+            if (v.saga && !v.nsaga) miss.push('nº en la saga');
+            if (v.block) [['ename', 'nombre de la edición'], ['pages', 'páginas'], ['type', 'tipo de edición']].forEach(([k, l]) => { if (!v[k]) miss.push(l); });
+            if (v.block && !s.loc[3]) miss.push('ubicación de la copia');
+            this.setState({ bad: miss.length > 0, msg: miss.length ? 'Falta: ' + miss.join(', ') + '.' : 'Libro guardado. Aquí se abre su ficha.' });
+          };
+          const locs = [['Casa', 'Nueva casa'], ['Habitación', 'Nueva habitación'], ['Estantería', 'Nueva estantería'], ['Balda', 'Nueva balda']].map(([label, title], i) => {
+            const off = i > 0 && !s.loc[i - 1];
+            return {
+              id: 'loc' + i, label: label + ' *', newLabel: title, value: s.loc[i], off, hint: off ? 'Elige antes la ' + ['', 'casa', 'habitación', 'estantería'][i] : 'Elige una ' + label.toLowerCase(),
+              options: off ? [] : Object.keys(s.loc.slice(0, i).reduce((t, k) => t[k], s.tree)),
+              set: (e) => { const x = e.target.value; this.setState({ loc: s.loc.map((y, j) => (j < i ? y : j === i ? x : '')) }); },
+              add: () => this.setState({ dlg: { level: i, title, where: s.loc.slice(0, i).join(' › '), parent: '', parents: [], name: '', pv: '' } })
+            };
+          });
+          const multi = {};
+          Object.keys(s.multi).forEach((k) => {
+            const m = s.multi[k], set = (o) => this.setState({ multi: { ...s.multi, [k]: { ...m, ...o } } });
+            const item = (n) => { const h = m.hot.includes(n); return { name: n, on: h, bg: h ? '#cfe2f6' : '#ffffff', pick: () => set({ hot: h ? m.hot.filter((x) => x !== n) : [...m.hot, n] }) }; };
+            multi[k] = {
+              left: m.all.filter((n) => !m.sel.includes(n)).map(item), right: m.all.filter((n) => m.sel.includes(n)).map(item),
+              add: () => set({ sel: [...new Set([...m.sel, ...m.hot])], hot: [] }), del: () => set({ sel: m.sel.filter((n) => !m.hot.includes(n)), hot: [] })
+            };
+          });
+          return {
+            locs, multi, v, on, add, opts: s.opts, search, save, google: s.google, googleBg: s.ok ? '#e3eefa' : '#fdebd8',
+            noSaga: !v.saga, hasSaga: !!v.saga, sagaNumLabel: v.saga ? 'Nº en la saga *' : 'Nº en la saga', sagaUni: s.sagaUni[v.saga] || 'La saga no tiene universo',
+            noCol: !v.col, noBlock: !v.block, toggleBlock: (e) => this.put({ block: e.target.checked }),
+            coverBg: v.cover ? '#0f4c5c' : '#d5dbe6', coverInk: v.cover ? '#ffffff' : '#3b475e', coverText: v.cover ? v.title || 'Portada' : 'Sin portada',
+            noAuthors: s.authors.length === 0,
+            authors: s.authors.map((a, i) => ({ ...a,
+              setName: (e) => this.row(i, { name: e.target.value, missing: '' }), setRole: (e) => this.row(i, { role: e.target.value }),
+              create: () => open('author', a.missing, i), remove: () => this.setState({ authors: s.authors.filter((_, j) => j !== i) }) })),
+            addAuthor: () => this.setState({ authors: [...s.authors, { name: '', role: 'Autor', missing: '' }] }),
+            dlg: s.dlg, dlgSave, dlgClose: () => this.setState({ dlg: null }),
+            dlgName: (e) => this.setState({ dlg: { ...s.dlg, name: e.target.value } }),
+            dlgParent: (e) => this.setState({ dlg: { ...s.dlg, pv: e.target.value } }),
+            msg: s.msg, msgColor: s.bad ? '#a3211b' : '#1f5a3d'
+          };
+        }
+      }
+    </script>
+  </body>
+</html>
