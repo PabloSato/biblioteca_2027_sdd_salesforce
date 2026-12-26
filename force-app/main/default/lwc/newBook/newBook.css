@@ -221,6 +221,11 @@ select.control:not(.control_role) {
   width: auto;
 }
 
+/* .field is a column: there, flex-basis would be the height. */
+.field > select.control {
+  flex: none;
+}
+
 .control_error {
   border-color: var(--library-color-error);
 }
