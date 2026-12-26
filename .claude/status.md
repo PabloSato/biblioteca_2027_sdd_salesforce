@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/google-books-isbn-lookup
 Journal: .claude/journal/020-feat-google-books-isbn-lookup/
-Current task: .claude/journal/020-feat-google-books-isbn-lookup/tasks/02-isbn-lookup-service.md
+Current task: .claude/journal/020-feat-google-books-isbn-lookup/tasks/03-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Task 01 closed (credentials deployed, `ApiKey` set by the owner); task 02 (ISBN lookup service) next.
+Tasks 01 (credentials) and 02 (ISBN lookup service, deployed with 9/9 tests) closed; task 03 (documentation) next.
 
 ## Key decisions (durable)
 
@@ -23,8 +23,11 @@ Task 01 closed (credentials deployed, `ApiKey` set by the owner); task 02 (ISBN 
 - External Credential `GoogleBooksApi` (principal `GoogleBooksKey`) and Named Credential
   `GoogleBooks` (`https://www.googleapis.com/books/v1`) exist in the org; `LibraryManager` has
   the principal access. The service adds `/volumes?q=isbn:<ISBN>`; its class access in
-  `LibraryManager` is task 02's.
+  `LibraryManager` is task 02's (done).
+- `GoogleBooksService.searchByIsbn(String isbn)` exists and is deployed; `LibraryManager` has
+  its class access. Empty values in `Result` are `null`. Coverage of the class is not printed
+  by `run-deploy.sh`; the pre-push measures it (≥ 90 %).
 
 ## Next steps
 
-- 02 isbn-lookup-service → 03 documentation.
+- 03 documentation.

@@ -9,5 +9,5 @@ Status: In progress
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
 - [x] 01 — google-books-credentials → tasks/01-google-books-credentials.md <!-- termina On review: el dueño pone la clave -->
-- [ ] 02 — isbn-lookup-service → tasks/02-isbn-lookup-service.md <!-- depends on: 01 -->
+- [x] 02 — isbn-lookup-service → tasks/02-isbn-lookup-service.md <!-- depends on: 01 -->
 - [ ] 03 — documentation → tasks/03-documentation.md <!-- always last; always present -->

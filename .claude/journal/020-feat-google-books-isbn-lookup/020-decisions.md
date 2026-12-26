@@ -24,3 +24,28 @@ Branch: feat/google-books-isbn-lookup
   `UserExternalCredential` (solo `allowRead`). `LibraryReader` no se toca.
 - **Cierre de la tarea 01:** el dueño confirmó el 2026-12-26 que puso `ApiKey` a mano en el
   principal `GoogleBooksKey`. La tarea 01 se marca `[x]` y el puntero pasa a la tarea 02.
+
+### 2026-12-26 — Tarea 02: servicio de búsqueda por ISBN
+
+- **Servicio:** `GoogleBooksService.searchByIsbn(String isbn)` (`public with sharing`,
+  `@AuraEnabled`), con `GoogleBooksService.Result` (`status`, `body`, `httpStatusCode`,
+  `errorMessage`). Sin SOQL, sin DML y sin clave: la cabecera `x-goog-api-key` la añade
+  Salesforce desde la External Credential.
+- **Limpieza del ISBN:** `replaceAll('[\\s-]', '')`, es decir, cualquier espacio en blanco y el
+  guion. Después `EncodingUtil.urlEncode(<limpio>, 'UTF-8')`. Un ISBN nulo o que queda vacío
+  devuelve `KO` / `ISBN vacío` sin llamar a Google.
+- **200 inválido:** se parsea con `JSON.deserializeUntyped`. Cuenta como no válido (`KO`,
+  `Respuesta de Google no válida`) un cuerpo que no es JSON, que no es un objeto, que no tiene
+  `totalItems` o cuyo `totalItems` no es entero. Un cuerpo vacío o en blanco se trata igual,
+  con una guarda previa para que el servicio no lance nunca. Ningún test cubre esa guarda de
+  forma directa.
+- **Tests:** `test-writer` escribió `GoogleBooksServiceTest` (G1–G9). Red: 0 pasan y 9 fallan,
+  todas en aserciones. En G7 la comprobación de «sin llamadas» no llega a ejecutarse en el red
+  porque el test falla antes en `status`; no cambia el red.
+- **Comprobaciones:** `run-lint.sh` sin violaciones Critical ni High (en los ficheros nuevos,
+  1 Moderate `ExcessiveParameterList` en el helper de los tests y varias Low de estilo).
+  `run-deploy.sh` correcto, deploy `0Affj00000exo9pCAA`, 9/9 tests. La salida del deploy no
+  imprime el porcentaje de cobertura de `GoogleBooksService`; el pre-push exige ≥ 90 % por
+  clase y es donde se medirá.
+- **`LibraryManager`:** solo gana el `classAccesses` de `GoogleBooksService`. `LibraryReader`
+  no se toca.
