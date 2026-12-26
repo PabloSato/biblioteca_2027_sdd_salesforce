@@ -93,6 +93,11 @@ estaba.
   y «Corregir la edición».
 - `Author__c.Normalized_Name__c` y `Author__c.Normalized_Alias__c`, calculados con
   `TextNormalizer.normalize` (`RecordNameUniqueness`, `AuthorHandler`).
+- **Aviso de la tarea 01:** el `<textarea>` de «Sinopsis» no tiene enlace `value={synopsis}`,
+  porque LWC lo avisa como atributo no válido (LWC1057). El campo `synopsis` de `newBook.js`
+  se actualiza con lo que escribe el usuario, pero cambiarlo desde código no cambia lo que
+  se ve. Para rellenar la Sinopsis con la descripción de Google hay que fijar el valor del
+  `textarea` de otra forma (por ejemplo, asignar `value` por JS tras rellenar).
 
 ## Files to read
 

@@ -121,6 +121,11 @@ Copiado del spec (`021-spec.md`). El ejecutor no necesita abrir el spec.
   `getFormData`, `saveBook` (ya acepta `edition` y `shelfId` y devuelve
   `editionErrors`; probado en C7–C8).
 - `newBook` con «Libro» (con saga), «Autores», barra, comprobaciones y resultado.
+- **Aviso de la tarea 01:** el selector doble está escrito solo para Etiquetas, dentro de
+  `newBook` (`availableTags`, `chosenTags`, `handleTagToggle`, `handleTagsAdd`,
+  `handleTagsRemove`, `tagItem`, `selectedTags`, `markedTags`). «Mismo selector» obliga a
+  generalizarlo antes de usarlo para Idiomas: parametrizarlo por lista o extraerlo a un
+  componente. Los tests de Etiquetas (J4) tienen que seguir en verde.
 
 ## Files to read
 
