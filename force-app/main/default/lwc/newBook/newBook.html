@@ -169,17 +169,33 @@
               <div class="row">
                 <div class="field field_saga">
                   <label for="book-saga">Saga</label>
-                  <select
-                    id="book-saga"
-                    class="control"
-                    onchange={handleSagaChange}
-                  >
-                    <template for:each={sagaItems} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="book-saga"
+                      class="control"
+                      onchange={handleSagaChange}
+                    >
+                      <template for:each={sagaItems} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nueva saga"
+                      data-kind="saga"
+                      disabled={saving}
+                      onclick={handleNew}
+                    >
+                      Nueva
+                    </button>
+                  </div>
                 </div>
                 <div class="field field_number">
                   <label for="book-saga-number">{sagaNumberLabel}</label>
@@ -201,17 +217,33 @@
               <template lwc:if={noSaga}>
                 <div class="field">
                   <label for="book-universe">Universo propio</label>
-                  <select
-                    id="book-universe"
-                    class="control"
-                    onchange={handleUniverseChange}
-                  >
-                    <template for:each={universeItems} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="book-universe"
+                      class="control"
+                      onchange={handleUniverseChange}
+                    >
+                      <template for:each={universeItems} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nuevo universo"
+                      data-kind="universe"
+                      disabled={saving}
+                      onclick={handleNew}
+                    >
+                      Nuevo
+                    </button>
+                  </div>
                 </div>
               </template>
               <template lwc:else>
@@ -270,6 +302,17 @@
                         </option>
                       </template>
                     </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nuevo autor"
+                      data-kind="author"
+                      data-key={row.key}
+                      disabled={saving}
+                      onclick={handleNew}
+                    >
+                      Nuevo
+                    </button>
                     <button
                       type="button"
                       class="button button_quiet"
@@ -482,17 +525,29 @@
             <div class="row">
               <div class="field field_collection">
                 <label for="edition-collection">Colección</label>
-                <select
-                  id="edition-collection"
-                  class="control"
-                  onchange={handleCollectionChange}
-                >
-                  <template for:each={collectionItems} for:item="o">
-                    <option key={o.key} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
+                <div class="inline">
+                  <select
+                    id="edition-collection"
+                    class="control"
+                    onchange={handleCollectionChange}
+                  >
+                    <template for:each={collectionItems} for:item="o">
+                      <option key={o.key} value={o.value} selected={o.selected}>
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                  <button
+                    type="button"
+                    class="button"
+                    aria-label="Nueva colección"
+                    data-kind="collection"
+                    disabled={saving}
+                    onclick={handleNew}
+                  >
+                    Nueva
+                  </button>
+                </div>
               </div>
               <div class="field field_number">
                 <label for="collection-number">Nº en la colección</label>
@@ -520,80 +575,144 @@
               <div class="row">
                 <div class="field field_location">
                   <label for="location-house">Casa *</label>
-                  <select
-                    id="location-house"
-                    class={houseField.className}
-                    aria-invalid={houseField.invalid}
-                    disabled={houseField.disabled}
-                    data-level="house"
-                    onchange={handleLocationChange}
-                  >
-                    <template for:each={houseField.items} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="location-house"
+                      class={houseField.className}
+                      aria-invalid={houseField.invalid}
+                      disabled={houseField.disabled}
+                      data-level="house"
+                      onchange={handleLocationChange}
+                    >
+                      <template for:each={houseField.items} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nueva casa"
+                      data-kind="house"
+                      disabled={houseField.newDisabled}
+                      onclick={handleNew}
+                    >
+                      Nueva
+                    </button>
+                  </div>
                   <template lwc:if={houseField.hasError}>
                     <p class="field-error">Falta la ubicación de la copia.</p>
                   </template>
                 </div>
                 <div class="field field_location">
                   <label for="location-room">Habitación *</label>
-                  <select
-                    id="location-room"
-                    class={roomField.className}
-                    aria-invalid={roomField.invalid}
-                    disabled={roomField.disabled}
-                    data-level="room"
-                    onchange={handleLocationChange}
-                  >
-                    <template for:each={roomField.items} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="location-room"
+                      class={roomField.className}
+                      aria-invalid={roomField.invalid}
+                      disabled={roomField.disabled}
+                      data-level="room"
+                      onchange={handleLocationChange}
+                    >
+                      <template for:each={roomField.items} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nueva habitación"
+                      data-kind="room"
+                      disabled={roomField.newDisabled}
+                      onclick={handleNew}
+                    >
+                      Nueva
+                    </button>
+                  </div>
                   <template lwc:if={roomField.hasError}>
                     <p class="field-error">Falta la ubicación de la copia.</p>
                   </template>
                 </div>
                 <div class="field field_location">
                   <label for="location-bookcase">Estantería *</label>
-                  <select
-                    id="location-bookcase"
-                    class={bookcaseField.className}
-                    aria-invalid={bookcaseField.invalid}
-                    disabled={bookcaseField.disabled}
-                    data-level="bookcase"
-                    onchange={handleLocationChange}
-                  >
-                    <template for:each={bookcaseField.items} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="location-bookcase"
+                      class={bookcaseField.className}
+                      aria-invalid={bookcaseField.invalid}
+                      disabled={bookcaseField.disabled}
+                      data-level="bookcase"
+                      onchange={handleLocationChange}
+                    >
+                      <template for:each={bookcaseField.items} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nueva estantería"
+                      data-kind="bookcase"
+                      disabled={bookcaseField.newDisabled}
+                      onclick={handleNew}
+                    >
+                      Nueva
+                    </button>
+                  </div>
                   <template lwc:if={bookcaseField.hasError}>
                     <p class="field-error">Falta la ubicación de la copia.</p>
                   </template>
                 </div>
                 <div class="field field_location">
                   <label for="location-shelf">Balda *</label>
-                  <select
-                    id="location-shelf"
-                    class={shelfField.className}
-                    aria-invalid={shelfField.invalid}
-                    disabled={shelfField.disabled}
-                    data-level="shelf"
-                    onchange={handleLocationChange}
-                  >
-                    <template for:each={shelfField.items} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
+                  <div class="inline">
+                    <select
+                      id="location-shelf"
+                      class={shelfField.className}
+                      aria-invalid={shelfField.invalid}
+                      disabled={shelfField.disabled}
+                      data-level="shelf"
+                      onchange={handleLocationChange}
+                    >
+                      <template for:each={shelfField.items} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label="Nueva balda"
+                      data-kind="shelf"
+                      disabled={shelfField.newDisabled}
+                      onclick={handleNew}
+                    >
+                      Nueva
+                    </button>
+                  </div>
                   <template lwc:if={shelfField.hasError}>
                     <p class="field-error">Falta la ubicación de la copia.</p>
                   </template>
@@ -623,6 +742,74 @@
           {saveLabel}
         </button>
       </div>
+
+      <template lwc:if={dialog}>
+        <div class="overlay">
+          <div
+            class="card dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={dialog.title}
+            onkeydown={handleDialogKeydown}
+          >
+            <h2 class="dialog-title">{dialog.title}</h2>
+            <template lwc:if={dialog.where}>
+              <p class="dialog-line">En: {dialog.where}</p>
+            </template>
+            <div class="field">
+              <label for="dialog-name">Nombre *</label>
+              <input
+                id="dialog-name"
+                data-id="dialog-name"
+                class={dialogNameClass}
+                aria-invalid={dialogNameInvalid}
+                value={dialog.name}
+                oninput={handleDialogNameInput}
+              />
+              <template lwc:if={dialog.error}>
+                <p class="field-error">{dialog.error}</p>
+              </template>
+            </div>
+            <template lwc:if={dialog.isSaga}>
+              <div class="field">
+                <label for="dialog-universe">Universo</label>
+                <select
+                  id="dialog-universe"
+                  class="control"
+                  onchange={handleDialogUniverseChange}
+                >
+                  <template for:each={dialogUniverseItems} for:item="o">
+                    <option key={o.key} value={o.value} selected={o.selected}>
+                      {o.label}
+                    </option>
+                  </template>
+                </select>
+              </div>
+            </template>
+            <p class="dialog-note">
+              Se crea ahora y se queda aunque canceles el libro.
+            </p>
+            <div class="dialog-actions">
+              <button
+                type="button"
+                class="button"
+                disabled={dialog.creating}
+                onclick={handleDialogCancel}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="button button_primary"
+                disabled={dialog.creating}
+                onclick={handleDialogCreate}
+              >
+                Crear
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
     </template>
 
     <template lwc:elseif={showResult}>

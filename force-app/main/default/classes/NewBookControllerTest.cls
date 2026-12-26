@@ -691,4 +691,200 @@ private class NewBookControllerTest {
     );
     Assert.areEqual(0, [SELECT COUNT() FROM Copy__c], 'No copy must remain.');
   }
+
+  @IsTest
+  static void createOptionCreatesAuthorAndReturnsAuthorsWithDefaultFirst() {
+    Author__c vvaa = TestDataFactory.insertDefaultAuthor();
+    insertAuthors(new List<String>{ 'Zeta Writer', 'Alfa Writer' });
+
+    Test.startTest();
+    NewBookController.CreateResult result = NewBookController.createOption(
+      'Author__c',
+      'julio verne',
+      null
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.error, 'No error expected: ' + result.error);
+    Assert.isNotNull(result.id, 'The author must be created.');
+    List<Author__c> saved = [
+      SELECT Name
+      FROM Author__c
+      WHERE Id = :result.id
+    ];
+    Assert.areEqual(1, saved.size(), 'The author must exist in the org.');
+    Assert.areEqual(
+      'Julio Verne',
+      result.name,
+      'name must be the title-formatted Name.'
+    );
+    Assert.isTrue(
+      saved[0].Name.equals(result.name),
+      'name must be the Name as saved.'
+    );
+    Assert.areEqual(
+      vvaa.Id,
+      result.options[0].value,
+      'VV.AA. must come first in options.'
+    );
+    List<Author__c> expected = [
+      SELECT Id, Name
+      FROM Author__c
+      WHERE Id != :vvaa.Id
+      ORDER BY Normalized_Name__c
+    ];
+    Assert.areEqual(
+      expected.size() + 1,
+      result.options.size(),
+      'options must hold VV.AA. plus every other author.'
+    );
+    Boolean found = false;
+    for (Integer i = 0; i < expected.size(); i++) {
+      Assert.areEqual(
+        expected[i].Id,
+        result.options[i + 1].value,
+        'Author at position ' + (i + 1) + ' must follow Normalized_Name__c.'
+      );
+      if (expected[i].Id == result.id) {
+        found = true;
+      }
+    }
+    Assert.isTrue(found, 'options must contain the new author.');
+  }
+
+  @IsTest
+  static void createOptionCreatesSagaInUniverseAndReturnsUniverseName() {
+    Universe__c universe = new Universe__c(Name = 'Middle Earth');
+    insert universe;
+    insert new List<Saga__c>{
+      new Saga__c(Name = 'Zeta Saga'),
+      new Saga__c(Name = 'Alfa Saga')
+    };
+
+    Test.startTest();
+    NewBookController.CreateResult result = NewBookController.createOption(
+      'Saga__c',
+      'the ring',
+      universe.Id
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.error, 'No error expected: ' + result.error);
+    Assert.isNotNull(result.id, 'The saga must be created.');
+    Saga__c saved = [
+      SELECT Name, Universe__c
+      FROM Saga__c
+      WHERE Id = :result.id
+    ];
+    Assert.areEqual(
+      universe.Id,
+      saved.Universe__c,
+      'The saga must belong to the universe.'
+    );
+    Assert.areEqual(saved.Name, result.name, 'name must be the saved Name.');
+    Assert.areEqual(3, result.options.size(), 'options must list every saga.');
+    Boolean found = false;
+    for (NewBookController.Option option : result.options) {
+      if (option.value == result.id) {
+        found = true;
+        Assert.areEqual(
+          'Middle Earth',
+          option.universeName,
+          'The new option must carry the universe name.'
+        );
+      }
+    }
+    Assert.isTrue(found, 'options must contain the new saga.');
+  }
+
+  @IsTest
+  static void createOptionCreatesRoomInItsHouseAndListsOnlyThatHouseRooms() {
+    List<House__c> houses = new List<House__c>{
+      new House__c(Name = 'House A'),
+      new House__c(Name = 'House B')
+    };
+    insert houses;
+    insert new List<Room__c>{
+      new Room__c(Name = 'Zeta Room', House__c = houses[0].Id),
+      new Room__c(Name = 'Alfa Room', House__c = houses[0].Id),
+      new Room__c(Name = 'Other Room', House__c = houses[1].Id)
+    };
+
+    Test.startTest();
+    NewBookController.CreateResult result = NewBookController.createOption(
+      'Room__c',
+      'living room',
+      houses[0].Id
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.error, 'No error expected: ' + result.error);
+    Assert.isNotNull(result.id, 'The room must be created.');
+    Room__c saved = [SELECT Name, House__c FROM Room__c WHERE Id = :result.id];
+    Assert.areEqual(
+      houses[0].Id,
+      saved.House__c,
+      'The room must be in house A.'
+    );
+    Assert.areEqual(saved.Name, result.name, 'name must be the saved Name.');
+    assertOrdered(
+      result.options,
+      [
+        SELECT Id, Name, House__c
+        FROM Room__c
+        WHERE House__c = :houses[0].Id
+        ORDER BY Normalized_Name__c
+      ],
+      'House__c',
+      'options'
+    );
+    Assert.areEqual(3, result.options.size(), 'Only the rooms of house A.');
+  }
+
+  @IsTest
+  static void createOptionWithUsedNameReturnsOrgMessageAndCreatesNothing() {
+    insert new Collection__c(Name = 'Fantasy');
+
+    Test.startTest();
+    NewBookController.CreateResult result = NewBookController.createOption(
+      'Collection__c',
+      'fantasy',
+      null
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.id, 'No id must be returned.');
+    Assert.isNull(result.name, 'No name must be returned.');
+    Assert.isNull(result.options, 'No options must be returned.');
+    Assert.areEqual(
+      'Ya existe una colección con ese nombre.',
+      result.error,
+      'error must be the org message.'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Collection__c],
+      'Only the earlier collection must exist.'
+    );
+  }
+
+  @IsTest
+  static void createOptionWithUnsupportedObjectThrowsAndCreatesNothing() {
+    Boolean thrown = false;
+
+    Test.startTest();
+    try {
+      NewBookController.createOption('Book__c', 'X', null);
+    } catch (Exception e) {
+      thrown = true;
+    }
+    Test.stopTest();
+
+    Assert.isTrue(thrown, 'An unsupported object must throw an exception.');
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book__c],
+      'No book must be created.'
+    );
+  }
 }

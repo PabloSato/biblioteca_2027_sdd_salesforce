@@ -3,6 +3,7 @@ import { NavigationMixin } from "lightning/navigation";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
+import createOption from "@salesforce/apex/NewBookController.createOption";
 
 const INITIAL_STATUS = "Pending";
 const INITIAL_ROLE = "Author";
@@ -18,6 +19,24 @@ const COLLECTION_NUMBER_FORMAT =
 const EDITION_NOT_CREATED =
   "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva.";
 const DEFAULT_LANGUAGE = "Spanish";
+const CREATE_ERROR = "No se ha podido crear. Inténtalo de nuevo.";
+
+// What each «Nuevo» / «Nueva» button creates. `parent` is the location level above.
+const CREATABLE = {
+  author: { object: "Author__c", title: "Nuevo autor" },
+  saga: { object: "Saga__c", title: "Nueva saga" },
+  universe: { object: "Universe__c", title: "Nuevo universo" },
+  collection: { object: "Collection__c", title: "Nueva colección" },
+  house: { object: "House__c", title: "Nueva casa" },
+  room: { object: "Room__c", title: "Nueva habitación", parent: "house" },
+  bookcase: {
+    object: "Bookcase__c",
+    title: "Nueva estantería",
+    parent: "room"
+  },
+  shelf: { object: "Shelf__c", title: "Nueva balda", parent: "bookcase" }
+};
+const LOCATION_LEVELS = ["house", "room", "bookcase", "shelf"];
 
 function isPositiveInteger(text) {
   const number = Number(text);
@@ -93,6 +112,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   result = null;
   correcting = false;
 
+  // Dialog to create a record on the fly (null when closed)
+  dialog = null;
+  focusDialog = false;
+
   connectedCallback() {
     // Fresh state every time the component is mounted: nothing is kept between visits.
     this.loaded = false;
@@ -150,6 +173,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.saving = false;
     this.result = null;
     this.correcting = false;
+    this.dialog = null;
+    this.focusDialog = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -191,6 +216,13 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         select.value = value;
       }
     });
+    if (this.focusDialog) {
+      const name = this.template.querySelector("[data-id='dialog-name']");
+      if (name) {
+        name.focus();
+        this.focusDialog = false;
+      }
+    }
   }
 
   disconnectedCallback() {
@@ -384,6 +416,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         : options.filter((o) => o.parentId === parentId);
     return {
       disabled,
+      newDisabled: disabled || this.saving,
       hasError: marked,
       invalid: marked ? "true" : "false",
       className: marked ? "control control_error" : "control",
@@ -590,7 +623,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   handleSagaChange(event) {
-    this.sagaId = event.target.value;
+    this.applySaga(event.target.value);
+  }
+
+  applySaga(sagaId) {
+    this.sagaId = sagaId;
     // Choosing a saga drops the own universe; going back drops the number and the
     // own universe does not come back.
     this.universeId = NONE;
@@ -682,7 +719,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   handleCollectionChange(event) {
-    this.collectionId = event.target.value;
+    this.applyCollection(event.target.value);
+  }
+
+  applyCollection(collectionId) {
+    this.collectionId = collectionId;
     if (this.collectionId === NONE) {
       this.collectionNumber = "";
     }
@@ -696,8 +737,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // Changing a level empties the ones below it.
   handleLocationChange(event) {
-    const value = event.target.value;
-    switch (event.target.dataset.level) {
+    this.applyLocation(event.target.dataset.level, event.target.value);
+  }
+
+  applyLocation(level, value) {
+    switch (level) {
       case "house":
         this.houseId = value;
         this.roomId = NONE;
@@ -735,11 +779,14 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   handleAuthorChange(event) {
-    const key = event.target.dataset.key;
+    this.applyAuthor(event.target.dataset.key, event.target.value);
+  }
+
+  applyAuthor(key, authorId) {
     const row = this.rows.find((r) => r.key === key);
     const previous = row.authorId;
     this.rows = this.rows.map((r) => {
-      return r.key === key ? { ...r, authorId: event.target.value } : r;
+      return r.key === key ? { ...r, authorId } : r;
     });
     this.clearDuplicateMark(previous);
   }
@@ -775,6 +822,164 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         counts.set(r.authorId, (counts.get(r.authorId) || 0) + 1)
       );
     return [...counts.keys()].filter((id) => counts.get(id) > 1);
+  }
+
+  // ---- Create on the fly ----
+
+  get dialogNameClass() {
+    return this.dialog.error ? "control control_error" : "control";
+  }
+
+  get dialogNameInvalid() {
+    return this.dialog.error ? "true" : "false";
+  }
+
+  get dialogUniverseItems() {
+    return [
+      {
+        key: "none",
+        value: NONE,
+        label: "Sin universo",
+        selected: this.dialog.universeId === NONE
+      },
+      ...this.universeOptions.map((o) => ({
+        key: o.value,
+        value: o.value,
+        label: o.label,
+        selected: o.value === this.dialog.universeId
+      }))
+    ];
+  }
+
+  // The label chosen in a location level.
+  locationLabel(level) {
+    const options = this[`${level}Options`];
+    const option = options.find((o) => o.value === this[`${level}Id`]);
+    return option ? option.label : "";
+  }
+
+  handleNew(event) {
+    const kind = event.currentTarget.dataset.kind;
+    const creatable = CREATABLE[kind];
+    let parentId = null;
+    let where = "";
+    if (creatable.parent) {
+      parentId = this[`${creatable.parent}Id`];
+      where = LOCATION_LEVELS.slice(
+        0,
+        LOCATION_LEVELS.indexOf(creatable.parent) + 1
+      )
+        .map((level) => this.locationLabel(level))
+        .join(" › ");
+    }
+    this.dialog = {
+      kind,
+      title: creatable.title,
+      where,
+      parentId,
+      rowKey: event.currentTarget.dataset.key,
+      isSaga: kind === "saga",
+      name: "",
+      universeId: NONE,
+      error: "",
+      creating: false
+    };
+    this.focusDialog = true;
+  }
+
+  handleDialogNameInput(event) {
+    this.dialog = { ...this.dialog, name: event.target.value };
+  }
+
+  handleDialogUniverseChange(event) {
+    this.dialog = { ...this.dialog, universeId: event.target.value };
+  }
+
+  handleDialogCancel() {
+    if (!this.dialog.creating) {
+      this.dialog = null;
+    }
+  }
+
+  handleDialogKeydown(event) {
+    if (event.key === "Escape") {
+      this.handleDialogCancel();
+    }
+  }
+
+  handleDialogCreate() {
+    const dialog = this.dialog;
+    if (dialog.creating) {
+      return;
+    }
+    this.dialog = { ...dialog, creating: true, error: "" };
+    const parentId = dialog.isSaga
+      ? dialog.universeId || null
+      : dialog.parentId;
+    createOption({
+      objectApiName: CREATABLE[dialog.kind].object,
+      name: dialog.name,
+      parentId
+    }).then(
+      (created) => {
+        if (created.error || !created.id) {
+          this.dialogFailed(created.error || CREATE_ERROR);
+          return;
+        }
+        this.applyCreated(dialog, created);
+        this.dialog = null;
+      },
+      () => {
+        // The error detail is never shown nor logged.
+        this.dialogFailed(CREATE_ERROR);
+      }
+    );
+  }
+
+  dialogFailed(message) {
+    this.dialog = { ...this.dialog, creating: false, error: message };
+  }
+
+  // The level takes the list the org returned and the new record is chosen as if it
+  // had been picked from the dropdown.
+  applyCreated(dialog, created) {
+    const children = (current) => [
+      ...current.filter((o) => o.parentId !== dialog.parentId),
+      ...created.options
+    ];
+    switch (dialog.kind) {
+      case "author":
+        this.authorOptions = created.options;
+        this.applyAuthor(dialog.rowKey, created.id);
+        break;
+      case "saga":
+        this.sagaOptions = created.options;
+        this.applySaga(created.id);
+        break;
+      case "universe":
+        this.universeOptions = created.options;
+        this.universeId = created.id;
+        break;
+      case "collection":
+        this.collectionOptions = created.options;
+        this.applyCollection(created.id);
+        break;
+      case "house":
+        this.houseOptions = created.options;
+        this.applyLocation("house", created.id);
+        break;
+      case "room":
+        this.roomOptions = children(this.roomOptions);
+        this.applyLocation("room", created.id);
+        break;
+      case "bookcase":
+        this.bookcaseOptions = children(this.bookcaseOptions);
+        this.applyLocation("bookcase", created.id);
+        break;
+      default:
+        this.shelfOptions = children(this.shelfOptions);
+        this.applyLocation("shelf", created.id);
+    }
   }
 
   // ---- Save ----

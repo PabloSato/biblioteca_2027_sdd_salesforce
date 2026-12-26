@@ -77,6 +77,18 @@ public with sharing class NewBookController {
     public List<String> errors = new List<String>();
   }
 
+  /** What createOption created: the record and the whole list of its level, or the error. */
+  public class CreateResult {
+    @AuraEnabled
+    public Id id;
+    @AuraEnabled
+    public String name;
+    @AuraEnabled
+    public String error;
+    @AuraEnabled
+    public List<Option> options;
+  }
+
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
   private static final Integer MAX_OPTIONS = 5000;
 
@@ -186,6 +198,108 @@ public with sharing class NewBookController {
     return result;
   }
 
+  /**
+   * @description Creates one record of a level that the screen lets the owner create on
+   * the fly, in user mode, and returns the whole list of that level.
+   * @param objectApiName Author__c, Saga__c, Universe__c, Collection__c, House__c,
+   * Room__c, Bookcase__c or Shelf__c; any other throws and creates nothing.
+   * @param name Name of the new record.
+   * @param parentId House, room, bookcase or universe of the new record; ignored by the rest.
+   * @return The new record and its level's options, or the error.
+   */
+  @AuraEnabled
+  public static CreateResult createOption(
+    String objectApiName,
+    String name,
+    Id parentId
+  ) {
+    SObject record;
+    switch on objectApiName {
+      when 'Author__c' {
+        record = new Author__c(Name = name);
+      }
+      when 'Saga__c' {
+        record = new Saga__c(Name = name, Universe__c = parentId);
+      }
+      when 'Universe__c' {
+        record = new Universe__c(Name = name);
+      }
+      when 'Collection__c' {
+        record = new Collection__c(Name = name);
+      }
+      when 'House__c' {
+        record = new House__c(Name = name);
+      }
+      when 'Room__c' {
+        record = new Room__c(Name = name, House__c = parentId);
+      }
+      when 'Bookcase__c' {
+        record = new Bookcase__c(Name = name, Room__c = parentId);
+      }
+      when 'Shelf__c' {
+        record = new Shelf__c(Name = name, Bookcase__c = parentId);
+      }
+      when else {
+        throw new AuraHandledException('Objeto no admitido.');
+      }
+    }
+
+    CreateResult result = new CreateResult();
+    Database.SaveResult saved = Database.insert(
+      record,
+      false,
+      AccessLevel.USER_MODE
+    );
+    if (!saved.isSuccess()) {
+      List<String> messages = new List<String>();
+      for (Database.Error error : saved.getErrors()) {
+        messages.add(error.getMessage());
+      }
+      result.error = String.join(messages, ' ');
+      return result;
+    }
+
+    result.id = record.Id;
+    result.options = levelOptions(objectApiName, parentId);
+    for (Option created : result.options) {
+      if (created.value == String.valueOf(record.Id)) {
+        result.name = created.label;
+      }
+    }
+    return result;
+  }
+
+  // The whole list of the level of `objectApiName`, as getFormData builds it; for room,
+  // bookcase and shelf only the children of `parentId`.
+  private static List<Option> levelOptions(String objectApiName, Id parentId) {
+    switch on objectApiName {
+      when 'Author__c' {
+        return authorOptions();
+      }
+      when 'Saga__c' {
+        return sagaOptions();
+      }
+      when 'Universe__c' {
+        return universeOptions();
+      }
+      when 'Collection__c' {
+        return collectionOptions();
+      }
+      when 'House__c' {
+        return houseOptions();
+      }
+      when 'Room__c' {
+        return roomOptions(parentId);
+      }
+      when 'Bookcase__c' {
+        return bookcaseOptions(parentId);
+      }
+      when else {
+        return shelfOptions(parentId);
+      }
+    }
+  }
+
   private static List<Option> activeOptions(
     List<Schema.PicklistEntry> entries
   ) {
@@ -281,14 +395,33 @@ public with sharing class NewBookController {
   }
 
   private static List<Option> roomOptions() {
+    return roomOptions(
+      [
+        SELECT Name, House__c
+        FROM Room__c
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> roomOptions(Id houseId) {
+    return roomOptions(
+      [
+        SELECT Name, House__c
+        FROM Room__c
+        WHERE House__c = :houseId
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> roomOptions(List<Room__c> rooms) {
     List<Option> options = new List<Option>();
-    for (Room__c room : [
-      SELECT Name, House__c
-      FROM Room__c
-      WITH USER_MODE
-      ORDER BY Normalized_Name__c ASC, Name ASC
-      LIMIT :MAX_OPTIONS
-    ]) {
+    for (Room__c room : rooms) {
       Option roomOption = option(room.Name, room.Id);
       roomOption.parentId = room.House__c;
       options.add(roomOption);
@@ -297,14 +430,33 @@ public with sharing class NewBookController {
   }
 
   private static List<Option> bookcaseOptions() {
+    return bookcaseOptions(
+      [
+        SELECT Name, Room__c
+        FROM Bookcase__c
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> bookcaseOptions(Id roomId) {
+    return bookcaseOptions(
+      [
+        SELECT Name, Room__c
+        FROM Bookcase__c
+        WHERE Room__c = :roomId
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> bookcaseOptions(List<Bookcase__c> bookcases) {
     List<Option> options = new List<Option>();
-    for (Bookcase__c bookcase : [
-      SELECT Name, Room__c
-      FROM Bookcase__c
-      WITH USER_MODE
-      ORDER BY Normalized_Name__c ASC, Name ASC
-      LIMIT :MAX_OPTIONS
-    ]) {
+    for (Bookcase__c bookcase : bookcases) {
       Option bookcaseOption = option(bookcase.Name, bookcase.Id);
       bookcaseOption.parentId = bookcase.Room__c;
       options.add(bookcaseOption);
@@ -313,14 +465,33 @@ public with sharing class NewBookController {
   }
 
   private static List<Option> shelfOptions() {
+    return shelfOptions(
+      [
+        SELECT Name, Bookcase__c
+        FROM Shelf__c
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> shelfOptions(Id bookcaseId) {
+    return shelfOptions(
+      [
+        SELECT Name, Bookcase__c
+        FROM Shelf__c
+        WHERE Bookcase__c = :bookcaseId
+        WITH USER_MODE
+        ORDER BY Normalized_Name__c ASC, Name ASC
+        LIMIT :MAX_OPTIONS
+      ]
+    );
+  }
+
+  private static List<Option> shelfOptions(List<Shelf__c> shelves) {
     List<Option> options = new List<Option>();
-    for (Shelf__c shelf : [
-      SELECT Name, Bookcase__c
-      FROM Shelf__c
-      WITH USER_MODE
-      ORDER BY Normalized_Name__c ASC, Name ASC
-      LIMIT :MAX_OPTIONS
-    ]) {
+    for (Shelf__c shelf : shelves) {
       Option shelfOption = option(shelf.Name, shelf.Id);
       shelfOption.parentId = shelf.Bookcase__c;
       options.add(shelfOption);
