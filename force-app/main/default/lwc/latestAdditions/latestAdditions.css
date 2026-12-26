@@ -1,6 +1,108 @@
+@import "c/libraryTheme";
+
+:host {
+  display: block;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--library-color-text);
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-border);
+  border-radius: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--library-color-border);
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  color: var(--library-color-text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tab_active {
+  font-weight: 600;
+  color: var(--library-color-brand);
+  border-bottom-color: var(--library-color-brand);
+}
+
+.tab:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--library-color-focus);
+  outline-offset: 2px;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.text {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 24px 20px;
+}
+
+.item {
+  display: block;
+  color: var(--library-color-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
 .cover {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
+  border-radius: 4px;
+}
+
+.name {
+  margin: 8px 0 0;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
 }

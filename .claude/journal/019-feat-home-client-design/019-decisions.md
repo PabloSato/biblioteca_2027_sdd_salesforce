@@ -80,3 +80,47 @@ High. `libraryTheme.css` no genera ninguno.
 Why: decisión del spec; no es un defecto.
 Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
 Files touched: ninguno.
+
+### 2026-12-26 — `latestAdditions` con pestañas nativas y teclado propio
+
+Decision: `latestAdditions` deja `lightning-card`, `lightning-tabset` y `lightning-layout` y
+usa una `<section class="card">` con `<h2>`, un `role="tablist"` (`aria-label="Últimos añadidos"`)
+de `<button role="tab">` y un `role="tabpanel"` por pestaña, ligados con `aria-controls` y
+`aria-labelledby`. La pestaña activa es el campo `activeValue`, que vale `books` en cada
+`connectedCallback` (no se recuerda la última). Solo la activa tiene `tabindex="0"`; las demás
+`-1`. Los paneles inactivos llevan el atributo `hidden` y siguen en el DOM, así que las tres
+llamadas a Apex se hacen al montar, como antes. `keydown` en el `tablist`: flecha derecha o
+abajo avanza, izquierda o arriba retrocede, con vuelta circular; cualquier otra tecla se
+ignora y no se llama a `preventDefault`. El foco pasa a la pestaña nueva en
+`renderedCallback`, con la marca `focusPending`. La fila de pestañas tiene `overflow-x: auto`,
+`flex: 0 0 auto` por pestaña y la barra de desplazamiento oculta; las inactivas llevan un
+borde inferior transparente de 3px para que la activa no mueva nada. Cuadrícula con
+`repeat(auto-fill, minmax(132px, 1fr))` y `gap: 24px 20px`, sin `@media`. Colores solo con
+`var(--library-color-*)`; `latestAdditions.css` importa `c/libraryTheme`.
+Why: los styling hooks `--slds-c-*` y sobrescribir el interior de componentes base no están
+soportados en SLDS 2 (decisión del propietario).
+Alternatives rejected: `lightning-tabset` con estilos encima; ocultar los paneles inactivos
+sin renderizarlos.
+Files touched: `force-app/main/default/lwc/latestAdditions/latestAdditions.html`, `.js`,
+`.css`, `__tests__/latestAdditions.test.js`.
+
+### 2026-12-26 — Rojo de la tarea 03 endurecido para que falle en aserciones
+
+Decision: en el primer rojo, J1–J11 fallaban con `TypeError` (elemento `null` o `undefined`)
+y no en una aserción. Se añadieron comprobaciones de existencia en los helpers `tabButton` y
+`tabElement` y en J1 y J11, y el rojo se repitió: 23 de 23 fallaron en `expect`. Cada helper
+asierta que el elemento existe antes de usarlo.
+Why: la tarea pide «rojo por aserción»; un `TypeError` no distingue un test mal escrito de un
+componente que no cumple el spec. Decisión del propietario.
+Alternatives rejected: aceptar el rojo con `TypeError` porque el motivo era el esperado.
+Files touched: `force-app/main/default/lwc/latestAdditions/__tests__/latestAdditions.test.js`.
+
+### 2026-12-26 — Avisos Low de hardcoded values aceptados en `latestAdditions.css`
+
+Decision: `run-lint.sh` da avisos Low `no-hardcoded-values-slds2` en `latestAdditions.css`
+(medidas, pesos, interlineados, radios y bordes). Se aceptan por el mismo motivo que en
+`addRecords.css`: el spec exige las medidas del cliente tal cual. Sin Critical ni High. No se
+leyó el tramo de avisos Moderate de la salida, que es de otros archivos que ya existían.
+Why: decisión del spec; no es un defecto.
+Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
+Files touched: ninguno.
