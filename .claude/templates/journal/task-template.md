@@ -13,8 +13,16 @@ Next: <NN | none>
 ## Context (spec slice)
 
 <!-- The slice of the spec this task needs, embedded IN FULL. The executor reads ONLY this
-     file — it must never need to open spec.md. Copy the relevant observable behaviour
-     verbatim; do not summarise it into a title. -->
+     file and the ones in "Files to read" — it must never need to open spec.md. Copy the
+     relevant observable behaviour verbatim; do not summarise it into a title. -->
+
+## Files to read
+
+<!-- The only project files the executor opens. List every existing file it changes or
+     calls and, for each new piece, ONE similar file as a model. Paths only, with the
+     reason in a few words. Write "none" if there are none. -->
+
+- `<path>` — <changes it | calls it | model for X>
 
 ## Work order
 
@@ -26,8 +34,8 @@ Next: <NN | none>
      different code, leave it out: the executor decides it and proposes it at Gate A.
 
      No code, no file contents, and no line-by-line description of the code in prose.
-     Only exception: a technical detail the executor cannot work out from the repo. Give
-     the reason, and say how it was verified or mark it `UNVERIFIED`. -->
+     Only exception: a technical detail the executor cannot work out from "Files to read".
+     Give the reason, and say how it was verified or mark it `UNVERIFIED`. -->
 
 ## Definition of done
 
