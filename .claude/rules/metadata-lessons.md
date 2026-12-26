@@ -40,6 +40,11 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - App Page template: `flexipage:appHomeTemplateHeaderTwoColumnsRightSidebar` does NOT
   exist. The closest is `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` (narrow
   column on the left) — owner decision, branch 016.
+- Aura App Page template `.design`: a region carries only `name` and `defaultWidth`
+  (required). Do not add `<flexipage:formfactor>` to regions: its `type` only accepts
+  Medium and Large, and `SMALL` fails the deploy («The formfactor type 'SMALL' isn't
+  valid»). `design:supportedFormFactors` stays (required in an App Page) — owner decision,
+  branch 018.
 
 ## Permission sets
 

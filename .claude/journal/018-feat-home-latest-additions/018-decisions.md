@@ -55,3 +55,15 @@ Alternatives rejected: ninguna (la tarea no dejaba opciones).
 Files touched: `force-app/main/default/lwc/addRecords/` (`.html`, `.js`, `.js-meta.xml`, `__tests__/addRecords.test.js`), `force-app/main/default/flexipages/Library_Home.flexipage-meta.xml`
 
 Resultado: Jest de `addRecords` 3 de 3; deploy real `0Affj00000ew6afCAA` (2 de 2 componentes, sin tests de Apex); lint sin Critical ni High (586 violaciones Moderate, Low o Info, casi todas de código anterior; la propia es un Info de `cpd` por el mock de `lightning/navigation`, copiado de `bookSearch.test.js` como pedía la tarea). Análisis parcial.
+
+### 2026-12-26 — Tarea 05: documentación de comportamiento y cierre de la rama
+
+Decision: `docs/behaviour/Book_Edition__c.md` gana «Una edición siempre tiene al menos un libro» y `docs/behaviour/Edition__c.md` gana su resumen «Siempre tiene al menos un libro (resumen)». Antes de escribir se comprobó contra `BookEditionTrigger`, `BookEditionHandler.preventRemovingLastBook` (mensaje exacto) y `LatestAdditionsController` (sin DML), y `git diff develop...HEAD --stat -- force-app` confirmó que no hay otros triggers, handlers, validaciones, campos ni fórmulas nuevos o cambiados. Se compara contra `develop`, que es la rama de referencia según `git.md`; en el Gate A se había anunciado `main` por error. Sin otras desviaciones; no se tocó `force-app/`, así que no hubo lint ni deploy.
+Why: la regla nueva de la tarea 01 es lo único de la rama que cambia qué pasa al guardar o borrar un registro.
+Alternatives rejected: ninguna.
+Files touched: `docs/behaviour/Book_Edition__c.md`, `docs/behaviour/Edition__c.md`
+
+Cierre de rama: el propietario aprueba mover tres lecciones: la del `.design` de plantilla Aura (solo `name` y `defaultWidth` en las regiones) a `.claude/rules/metadata-lessons.md`, y las de «sin `insert` en bucle en los tests» y «`Name` normalizado al guardar» a `.claude/agents/test-writer.md`. El resto de `Key decisions` (prefijo `c:` y regiones `region1`/`region2`/`region3`, huecos del plan, `classAccesses` solo en `LibraryManager`) se queda aquí, en las entradas de las tareas 02 y 03 y en la de los huecos del plan.
+Why: son las únicas entradas que valen para cualquier rama.
+Alternatives rejected: ninguna.
+Files touched: `.claude/rules/metadata-lessons.md`, `.claude/agents/test-writer.md`, `.claude/status.md`

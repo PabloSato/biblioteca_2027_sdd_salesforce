@@ -58,6 +58,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition; ampliado en 006-feat-copy
 
+## Siempre tiene al menos un libro (resumen)
+
+- **Tipo:** restricción de borrado (en `Book_Edition__c`)
+- **Se dispara:** al borrar un Libro-Edición de la edición.
+- **Hace:** no se puede borrar el último Libro-Edición de una edición, ni uno a uno ni en bloque. El borrado de la edición con sus Libro-Edición en cascada sigue funcionando. Una edición creada con `Skip_Copy_Guard__c` puede quedar sin libros hasta que se le añadan (excepción aceptada). Detalle en [Book_Edition__c — Una edición siempre tiene al menos un libro](Book_Edition__c.md#una-edición-siempre-tiene-al-menos-un-libro).
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`)
+- **Desde:** 018-feat-home-latest-additions
+
 ## Al borrarla, sus libros conservan una edición por defecto (resumen)
 
 - **Tipo:** trigger (before delete, after delete)
