@@ -1,6 +1,6 @@
 # Status
 
-Status: In progress
+Status: On review
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-26
@@ -12,7 +12,7 @@ Current task: .claude/journal/020-feat-google-books-isbn-lookup/tasks/01-google-
 
 ## Current focus
 
-Plan approved; task 01 (External and Named Credential, LibraryManager access) next.
+Task 01 deployed and committed; waiting for the owner to set `ApiKey` by hand in the org.
 
 ## Key decisions (durable)
 
@@ -21,7 +21,10 @@ Plan approved; task 01 (External and Named Credential, LibraryManager access) ne
 
 - The API key is never in the repo, nor asked for, nor written as an example — owner rule.
 - Task 01 ends On review until the owner sets `ApiKey` by hand; task 02 waits for it.
+- Manual setup pending: Setup → Named Credentials → External Credentials → `API de Google
+Books` → Principals → `GoogleBooksKey` → Edit → Authentication Parameters → Add `ApiKey`.
+  When the owner confirms it, tick task 01 `[x]` in the plan and point to task 02.
 
 ## Next steps
 
-- 01 google-books-credentials → 02 isbn-lookup-service → 03 documentation.
+- Owner confirms `ApiKey` is set → close 01 → 02 isbn-lookup-service → 03 documentation.
