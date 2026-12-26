@@ -6,19 +6,23 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/new-book-screen
 Journal: .claude/journal/021-feat-new-book-screen/
-Current task:
+Current task: .claude/journal/021-feat-new-book-screen/tasks/01-book-and-authors.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-spec approved, Phase 2 (plan) next
+plan approved, Phase 3: task 01 (book-and-authors) next
 
 ## Key decisions (durable)
 
 <!-- Short, durable decisions the NEXT executor must know without reading the log.
      Full detail lives in NNN-decisions.md. -->
 
+- LWC `newBook` (target `lightning__UrlAddressable`, opened with `standard__component` `c__newBook`); controller `NewBookController`, test `NewBookControllerTest`.
+- Alphabetical order of every record list = `Normalized_Name__c` (authors: VV.AA. first).
+- New colors go to `libraryTheme` with the names approved in `021-decisions.md`; disabled controls use the existing `disabled` variables.
+
 ## Next steps
 
-- Phase 2: escribir `021-plan.md` y `tasks/` a partir de `021-spec.md` (diseño de referencia en `example/`).
+- Phase 3: execute task 01, then 02–07 in order.
