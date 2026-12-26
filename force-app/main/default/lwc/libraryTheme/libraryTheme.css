@@ -10,4 +10,6 @@
   --library-color-disabled-background: #f3f3f3;
   --library-color-disabled-border: #c9c9c9;
   --library-color-disabled-text: #747474;
+  --library-color-error: #a3211b;
+  --library-color-selected-background: #cfe2f6;
 }

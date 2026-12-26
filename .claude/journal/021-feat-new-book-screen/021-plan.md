@@ -8,7 +8,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — book-and-authors → tasks/01-book-and-authors.md
+- [x] 01 — book-and-authors → tasks/01-book-and-authors.md
 - [ ] 02 — saga-and-universe → tasks/02-saga-and-universe.md <!-- depends on: 01 -->
 - [ ] 03 — edition-and-copy → tasks/03-edition-and-copy.md <!-- depends on: 02 -->
 - [ ] 04 — fix-edition → tasks/04-fix-edition.md <!-- depends on: 03 -->

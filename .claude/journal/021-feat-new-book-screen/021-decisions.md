@@ -84,3 +84,52 @@ Decision:
   `createRecord` de `lightning/uiRecordApi` para crear al vuelo (el orden y el nombre
   guardado tendrían que rehacerse en JS).
   Files touched: ninguno (fase 2).
+
+### 2026-12-26 — Tarea 01: tests de C2 y C8 corregidos
+
+Decision: tras la primera pasada de `test-writer`, se corrigieron dos tests de
+`NewBookControllerTest` con autorización del propietario. C2 usaba «El Zeta», «Beta» y
+«Alfa», cuyo orden por `Name` y por `Normalized_Name__c` coincide, así que no distinguía
+ambos órdenes; ahora usa «El Alfa», «Beta» y «Gamma» con las etiquetas esperadas literales.
+C8 pasaba `shelfId` null, y `BookService.createBlock` devuelve el error de la balda antes de
+insertar la edición, así que el mensaje de `ISBN_Format` nunca llegaba; ahora pasa una balda
+válida.
+Why: los dos tests no cumplían el criterio del task; el defecto se vio al leer el test antes
+de aceptar el red, que era 8/8 en rojo pero fallaba antes de llegar a esas aserciones.
+Alternatives rejected: aceptar el red tal cual (C8 habría fallado también en verde).
+Files touched: `NewBookControllerTest.cls`.
+
+### 2026-12-26 — Tarea 01: detalles de implementación
+
+Decision:
+
+- `saveBook` lee `bookName` con una consulta `WITH USER_MODE` tras crear, para devolver el
+  nombre tal como lo guardó la org.
+- Las opciones de autor van en dos consultas (VV.AA. por `Code__c`, y el resto por
+  `Normalized_Name__c`, `LIMIT 5000`), para que VV.AA. nunca quede fuera por el límite.
+- Los desplegables de cada fila de autor se llaman «Autor» y «Participación» (nombre
+  accesible), como en la maqueta.
+- Al «Quitar» una fila se borra la marca de autor repetido de ese autor (el spec no lo decía;
+  evita una marca obsoleta).
+- Se quita `value={synopsis}` del `textarea`: LWC avisa (LWC1057) de que `value` no es un
+  atributo válido en `<textarea>`. Hoy nada escribe la sinopsis desde código; la tarea 06
+  (Google Books), que sí la rellena, deberá fijar el valor de otra forma.
+- El selector doble está escrito solo para Etiquetas dentro de `newBook` (`availableTags`,
+  `chosenTags`, `handleTagToggle`, `handleTagsAdd`, `handleTagsRemove`). La tarea 03 lo
+  necesita también para Idiomas y tendrá que generalizarlo (parametrizarlo por lista o
+  extraerlo a un componente) antes de reutilizarlo.
+- `sf apex generate class` funciona pero está deprecado; la alternativa es
+  `sf template generate apex class`.
+  Why: decisiones de cómo, tomadas al implementar; el qué no cambia.
+  Alternatives rejected: ninguna.
+  Files touched: `NewBookController.cls`, `newBook.js`, `newBook.html`.
+
+### 2026-12-26 — Tarea 01: sin verificar en la org
+
+Decision: queda `UNVERIFIED` que `standard__component` con `c__newBook` abra la pantalla en
+la app Biblioteca sin pestaña en la barra, y que Lightning vuelva a conectar el componente en
+cada visita. El deploy solo comprueba que el target y la metadata son válidos. Se revisa en
+la revisión final del propietario.
+Why: lo dice la propia tarea; no hay navegador en este entorno.
+Alternatives rejected: ninguna.
+Files touched: ninguno.

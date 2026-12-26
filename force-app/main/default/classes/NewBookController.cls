@@ -1,0 +1,167 @@
+/**
+ * @description Controller of the newBook LWC («Nuevo libro» screen). Runs with the user's
+ * sharing and in user mode. It creates books only through BookService.createBook.
+ */
+public with sharing class NewBookController {
+  /** One value of a dropdown or list. parentId and universeName are used by later tasks. */
+  public class Option {
+    @AuraEnabled
+    public String label;
+    @AuraEnabled
+    public String value;
+    @AuraEnabled
+    public Id parentId;
+    @AuraEnabled
+    public String universeName;
+  }
+
+  /** Everything the screen needs to draw itself. */
+  public class FormData {
+    @AuraEnabled
+    public List<Option> readingStatuses = new List<Option>();
+    @AuraEnabled
+    public List<Option> tags = new List<Option>();
+    @AuraEnabled
+    public List<Option> roles = new List<Option>();
+    @AuraEnabled
+    public List<Option> authors = new List<Option>();
+  }
+
+  /** An author link that was not saved, and why. */
+  public class AuthorFailure {
+    @AuraEnabled
+    public Id authorId;
+    @AuraEnabled
+    public String message;
+  }
+
+  /** What saveBook created and, for what was not, why. */
+  public class SaveResult {
+    @AuraEnabled
+    public Id bookId;
+    @AuraEnabled
+    public String bookName;
+    @AuraEnabled
+    public List<String> errors = new List<String>();
+    @AuraEnabled
+    public List<AuthorFailure> authorFailures = new List<AuthorFailure>();
+    @AuraEnabled
+    public Boolean defaultAuthorLinked = false;
+    @AuraEnabled
+    public List<String> editionErrors = new List<String>();
+  }
+
+  private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
+  private static final Integer MAX_AUTHORS = 5000;
+
+  /**
+   * @description Active values of Book__c.Reading_Status__c, Book__c.Tags__c and
+   * Book_Author__c.Role__c (field describe, org order) and the authors: VV.AA. first, the
+   * rest by Normalized_Name__c. Read-only, in user mode.
+   */
+  @AuraEnabled
+  public static FormData getFormData() {
+    FormData data = new FormData();
+    data.readingStatuses = activeOptions(
+      Book__c.Reading_Status__c.getDescribe().getPicklistValues()
+    );
+    data.tags = activeOptions(
+      Book__c.Tags__c.getDescribe().getPicklistValues()
+    );
+    data.roles = activeOptions(
+      Book_Author__c.Role__c.getDescribe().getPicklistValues()
+    );
+    data.authors = authorOptions();
+    return data;
+  }
+
+  /**
+   * @description Creates the book through BookService.createBook and translates its
+   * result. A book that is created is kept even if some author or the edition fails.
+   * @param book Book fields.
+   * @param authors Author links (Author__c, Role__c); may be null or empty.
+   * @param edition Optional edition of the block.
+   * @param shelfId Shelf of the copy of the block.
+   * @return What was created and, for what was not, why.
+   */
+  @AuraEnabled
+  public static SaveResult saveBook(
+    Book__c book,
+    List<Book_Author__c> authors,
+    Edition__c edition,
+    Id shelfId
+  ) {
+    BookService.BookResult created = BookService.createBook(
+      book,
+      authors,
+      edition,
+      shelfId
+    );
+    SaveResult result = new SaveResult();
+    result.bookId = created.bookId;
+    result.errors = created.errors;
+    result.defaultAuthorLinked = created.defaultAuthorLinked;
+    for (BookService.AuthorFailure source : created.authorFailures) {
+      AuthorFailure failure = new AuthorFailure();
+      failure.authorId = source.authorId;
+      failure.message = source.message;
+      result.authorFailures.add(failure);
+    }
+    if (created.edition != null) {
+      result.editionErrors = created.edition.errors;
+    }
+    if (created.bookId != null) {
+      result.bookName = [
+        SELECT Name
+        FROM Book__c
+        WHERE Id = :created.bookId
+        WITH USER_MODE
+      ][0]
+      .Name;
+    }
+    return result;
+  }
+
+  private static List<Option> activeOptions(
+    List<Schema.PicklistEntry> entries
+  ) {
+    List<Option> options = new List<Option>();
+    for (Schema.PicklistEntry entry : entries) {
+      if (entry.isActive()) {
+        options.add(option(entry.getLabel(), entry.getValue()));
+      }
+    }
+    return options;
+  }
+
+  private static List<Option> authorOptions() {
+    List<Option> options = new List<Option>();
+    for (Author__c author : [
+      SELECT Name
+      FROM Author__c
+      WHERE Code__c = :DEFAULT_AUTHOR_CODE
+      WITH USER_MODE
+      LIMIT 1
+    ]) {
+      options.add(option(author.Name, author.Id));
+    }
+    for (Author__c author : [
+      SELECT Name
+      FROM Author__c
+      WHERE Code__c != :DEFAULT_AUTHOR_CODE
+      WITH USER_MODE
+      ORDER BY Normalized_Name__c ASC, Name ASC
+      LIMIT :MAX_AUTHORS
+    ]) {
+      options.add(option(author.Name, author.Id));
+    }
+    return options;
+  }
+
+  private static Option option(String label, String value) {
+    Option result = new Option();
+    result.label = label;
+    result.value = value;
+    return result;
+  }
+}

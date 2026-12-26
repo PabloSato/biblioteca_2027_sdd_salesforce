@@ -62,17 +62,30 @@ describe("c-add-records", () => {
   });
 
   // A2
-  it("keeps «Nuevo libro» and «Nueva edición» disabled and they do not navigate", () => {
+  it("enables «Nuevo libro» and keeps «Nueva edición» disabled without navigating", () => {
     const element = mount();
     const [newBook, newEdition] = buttons(element);
 
-    expect(newBook.disabled).toBe(true);
+    expect(newBook.disabled).toBeFalsy();
     expect(newEdition.disabled).toBe(true);
 
-    newBook.click();
     newEdition.click();
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // A2
+  it("opens the «Nuevo libro» screen from «Nuevo libro»", () => {
+    const element = mount();
+    const newBook = buttons(element)[0];
+
+    newBook.click();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__component",
+      attributes: { componentName: "c__newBook" }
+    });
   });
 
   // A3
