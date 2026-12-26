@@ -176,3 +176,14 @@ cliente tal cual. Sin Critical ni High. El único Moderate de `bookSearch` es el
 Why: decisión del spec; no es un defecto.
 Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
 Files touched: ninguno.
+
+### 2026-12-26 — Sin cambios en `docs/behaviour/`
+
+Decision: la rama no cambia nada de lo que pasa al guardar o borrar un registro, así que
+`docs/behaviour/` no cambia. `git diff develop...HEAD --stat -- force-app` lista 15 ficheros:
+la plantilla `appHomeHeaderTwoColumnsRightSidebar`, los LWC `addRecords`, `bookSearch` y
+`latestAdditions` con sus tests, y `libraryTheme`. No hay `.cls`, `.trigger`, objetos, campos,
+validaciones ni flows. `git diff develop...HEAD --stat -- docs/behaviour` sale vacío.
+Why: la feature es solo de aspecto (spec).
+Alternatives rejected: ninguna.
+Files touched: ninguno.
