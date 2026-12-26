@@ -123,6 +123,95 @@ private class NewBookControllerTest {
   }
 
   @IsTest
+  static void getFormDataListsSagasByNormalizedNameWithUniverseName() {
+    Universe__c universe = new Universe__c(Name = 'Middle Earth');
+    insert universe;
+    List<Saga__c> toInsert = new List<Saga__c>{
+      new Saga__c(Name = 'Gamma'),
+      new Saga__c(Name = 'Beta', Universe__c = universe.Id),
+      new Saga__c(Name = 'El Alfa')
+    };
+    insert toInsert;
+
+    Test.startTest();
+    NewBookController.FormData data = NewBookController.getFormData();
+    Test.stopTest();
+
+    List<Saga__c> expected = [
+      SELECT Id, Name
+      FROM Saga__c
+      WHERE Id IN :toInsert
+      ORDER BY Normalized_Name__c
+    ];
+    Assert.areEqual(3, data.sagas.size(), 'The three sagas must be listed.');
+    List<String> literalOrder = new List<String>{ 'El Alfa', 'Beta', 'Gamma' };
+    for (Integer i = 0; i < literalOrder.size(); i++) {
+      Assert.areEqual(
+        literalOrder[i],
+        data.sagas[i].label,
+        'Normalized order must be El Alfa, Beta, Gamma at position ' + i
+      );
+      Assert.areEqual(
+        expected[i].Id,
+        data.sagas[i].value,
+        'Saga at position ' + i + ' must follow Normalized_Name__c.'
+      );
+    }
+    Assert.areEqual(
+      'Middle Earth',
+      data.sagas[1].universeName,
+      'The saga with a universe must carry its name.'
+    );
+    Assert.isNull(
+      data.sagas[0].universeName,
+      'A saga without universe has no universeName.'
+    );
+    Assert.isNull(
+      data.sagas[2].universeName,
+      'A saga without universe has no universeName.'
+    );
+  }
+
+  @IsTest
+  static void getFormDataListsUniversesByNormalizedName() {
+    List<Universe__c> toInsert = new List<Universe__c>{
+      new Universe__c(Name = 'Gamma'),
+      new Universe__c(Name = 'Beta'),
+      new Universe__c(Name = 'El Alfa')
+    };
+    insert toInsert;
+
+    Test.startTest();
+    NewBookController.FormData data = NewBookController.getFormData();
+    Test.stopTest();
+
+    List<Universe__c> expected = [
+      SELECT Id, Name
+      FROM Universe__c
+      WHERE Id IN :toInsert
+      ORDER BY Normalized_Name__c
+    ];
+    Assert.areEqual(
+      3,
+      data.universes.size(),
+      'The three universes must be listed.'
+    );
+    List<String> literalOrder = new List<String>{ 'El Alfa', 'Beta', 'Gamma' };
+    for (Integer i = 0; i < literalOrder.size(); i++) {
+      Assert.areEqual(
+        literalOrder[i],
+        data.universes[i].label,
+        'Normalized order must be El Alfa, Beta, Gamma at position ' + i
+      );
+      Assert.areEqual(
+        expected[i].Id,
+        data.universes[i].value,
+        'Value must be the Id at position ' + i
+      );
+    }
+  }
+
+  @IsTest
   static void saveBookCreatesBookWithItsAuthors() {
     TestDataFactory.insertDefaultAuthor();
     List<Author__c> authors = insertAuthors(

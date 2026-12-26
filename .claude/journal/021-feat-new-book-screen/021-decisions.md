@@ -133,3 +133,30 @@ la revisión final del propietario.
 Why: lo dice la propia tarea; no hay navegador en este entorno.
 Alternatives rejected: ninguna.
 Files touched: ninguno.
+
+### 2026-12-26 — Tarea 02: saga, nº en la saga y universo
+
+Decision: decisiones de cómo, tomadas al implementar; el qué no cambia.
+
+- `getFormData` devuelve `sagas` y `universes` con una consulta cada una
+  (`Normalized_Name__c`, `Name`, `LIMIT 5000`, `WITH USER_MODE`). La saga lleva
+  `universeName` leído de `Universe__r.Name` (null si no tiene universo). La constante
+  `MAX_AUTHORS` pasa a llamarse `MAX_OPTIONS`, porque ya la usan las tres listas.
+- «Nº en la saga» es `input type="number"` con `step="0.01"`. Lo que el navegador no puede
+  leer como número cuenta como vacío; el 0 es un valor válido y se envía como número.
+- Al pasar de una saga a otra el número escrito se conserva (el spec solo lo vacía al volver
+  a «Sin saga»). Al elegir cualquier saga, o volver a «Sin saga», el universo propio se vacía.
+- Orden de las frases de la barra: «Falta: título, nº en la saga.», después «El número en la
+  saga no puede ser negativo.» y después las de autor repetido. La marca bajo el campo
+  («Falta el nº en la saga.» o la frase de negativo) se quita al cambiar el campo.
+- `saveBook` envía `Saga__c`, `Saga_Number__c` y `Universe__c` siempre, con `null` cuando no
+  aplican (con saga, `Universe__c` va null; sin saga, `Saga_Number__c` va null). Por eso el
+  J8 de la tarea 01 se amplió con esos tres `null`: lo pide J19 y el owner lo aprobó en el
+  Gate A.
+- `test-writer` asumió que `Normalized_Name__c` de saga y de universo descarta el artículo
+  inicial («El Alfa» antes que «Beta»); el deploy lo confirmó (10/10 tests Apex).
+- Sin botones «Nueva» ni «Nuevo» (tarea 05) y sin cambios de metadata ni permisos.
+  Why: la tarea fija el qué; esto es el cómo.
+  Alternatives rejected: omitir las claves en vez de enviar `null` (J19 exige `null`).
+  Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
+  `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.

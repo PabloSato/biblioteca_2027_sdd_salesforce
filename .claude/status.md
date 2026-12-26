@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/new-book-screen
 Journal: .claude/journal/021-feat-new-book-screen/
-Current task: .claude/journal/021-feat-new-book-screen/tasks/02-saga-and-universe.md
+Current task: .claude/journal/021-feat-new-book-screen/tasks/03-edition-and-copy.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Phase 3: task 01 (book-and-authors) done and committed; task 02 (saga-and-universe) next
+Phase 3: tasks 01 (book-and-authors) and 02 (saga-and-universe) done and committed; task 03 (edition-and-copy) next
 
 ## Key decisions (durable)
 
@@ -27,4 +27,4 @@ Phase 3: task 01 (book-and-authors) done and committed; task 02 (saga-and-univer
 
 ## Next steps
 
-- Phase 3: execute task 02, then 03–07 in order.
+- Phase 3: execute task 03, then 04–07 in order.

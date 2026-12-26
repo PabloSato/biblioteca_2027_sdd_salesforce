@@ -40,6 +40,10 @@ const AUTHOR_VVAA = "a02000000000001AAA";
 const AUTHOR_A = "a02000000000002AAA";
 const AUTHOR_B = "a02000000000003AAA";
 const BOOK_ID = "a01000000000001AAA";
+const SAGA_NEMO = "a03000000000001AAA";
+const SAGA_HOLMES = "a03000000000002AAA";
+const UNIVERSE_VERNE = "a04000000000001AAA";
+const UNIVERSE_WELLS = "a04000000000002AAA";
 
 const FORM_DATA = {
   readingStatuses: [
@@ -62,6 +66,18 @@ const FORM_DATA = {
     { label: "VV.AA.", value: AUTHOR_VVAA },
     { label: "Ana", value: AUTHOR_A },
     { label: "Beto", value: AUTHOR_B }
+  ],
+  sagas: [
+    {
+      label: "Capitán Nemo",
+      value: SAGA_NEMO,
+      universeName: "Universo Verne"
+    },
+    { label: "Sherlock Holmes", value: SAGA_HOLMES, universeName: null }
+  ],
+  universes: [
+    { label: "Universo Verne", value: UNIVERSE_VERNE },
+    { label: "Universo Wells", value: UNIVERSE_WELLS }
   ]
 };
 
@@ -501,7 +517,10 @@ describe("c-new-book", () => {
         Synopsis__c: "Syn",
         Reading_Status__c: "Read",
         Is_Comic__c: true,
-        Tags__c: "Adventure;Fantasy"
+        Tags__c: "Adventure;Fantasy",
+        Saga__c: null,
+        Saga_Number__c: null,
+        Universe__c: null
       },
       authors: [
         { Author__c: AUTHOR_A, Role__c: "Illustrator" },
@@ -684,6 +703,193 @@ describe("c-new-book", () => {
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }
     });
+  });
+
+  // J15
+  it("shows «Sin saga», the received sagas and the universes when it opens", async () => {
+    const element = await mount();
+
+    const saga = labelControl(element, "Saga");
+    expect(optionTexts(saga)).toEqual([
+      "Sin saga",
+      "Capitán Nemo",
+      "Sherlock Holmes"
+    ]);
+    expect(selectedText(saga)).toBe("Sin saga");
+
+    const number = labelControl(element, "Nº en la saga");
+    expect(number.disabled).toBe(true);
+    expect(number.value).toBe("");
+
+    const universe = labelControl(element, "Universo propio");
+    expect(optionTexts(universe)).toEqual([
+      "Sin universo",
+      "Universo Verne",
+      "Universo Wells"
+    ]);
+    expect(selectedText(universe)).toBe("Sin universo");
+  });
+
+  // J16
+  it("enables the number and shows the universe of the chosen saga", async () => {
+    const element = await mount();
+
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+
+    expect(labelControl(element, "Nº en la saga *").disabled).toBe(false);
+    const labels = Array.from(element.shadowRoot.querySelectorAll("label")).map(
+      (l) => normalize(l.textContent)
+    );
+    expect(labels).not.toContain("Universo propio");
+    const sagaUniverse = labelControl(element, "Universo (el de la saga)");
+    expect(sagaUniverse.value).toBe("Universo Verne");
+    expect(sagaUniverse.disabled || sagaUniverse.readOnly).toBe(true);
+
+    await choose(labelControl(element, "Saga"), SAGA_HOLMES);
+
+    expect(labelControl(element, "Universo (el de la saga)").value).toBe(
+      "La saga no tiene universo"
+    );
+  });
+
+  // J17
+  it("empties the own universe when a saga is chosen and the number when it is removed", async () => {
+    const element = await mount();
+    await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
+
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await type(labelControl(element, "Nº en la saga *"), "3");
+    await choose(labelControl(element, "Saga"), "");
+
+    expect(selectedText(labelControl(element, "Universo propio"))).toBe(
+      "Sin universo"
+    );
+    const number = labelControl(element, "Nº en la saga");
+    expect(number.value).toBe("");
+    expect(number.disabled).toBe(true);
+  });
+
+  // J18
+  it("does not save a saga without number and marks the field until it changes", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe("Falta: nº en la saga.");
+    const number = labelControl(element, "Nº en la saga *");
+    expect(number.getAttribute("aria-invalid")).toBe("true");
+    expect(normalize(element.shadowRoot.textContent)).toContain(
+      "Falta el nº en la saga."
+    );
+
+    await type(number, "1");
+
+    expect(number.getAttribute("aria-invalid")).not.toBe("true");
+    expect(normalize(element.shadowRoot.textContent)).not.toContain(
+      "Falta el nº en la saga."
+    );
+  });
+
+  // J18
+  it("does not save a negative number in the saga", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    const number = labelControl(element, "Nº en la saga *");
+    await type(number, "-1");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe(
+      "El número en la saga no puede ser negativo."
+    );
+    expect(number.getAttribute("aria-invalid")).toBe("true");
+    expect(normalize(element.shadowRoot.textContent)).toContain(
+      "El número en la saga no puede ser negativo."
+    );
+  });
+
+  // J18
+  it("lists the missing title and saga number together, before the other sentences", async () => {
+    const element = await mount();
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe("Falta: título, nº en la saga.");
+  });
+
+  // J18
+  it("puts the negative sentence after «Falta» and before the repeated authors", async () => {
+    const element = await mount();
+    await click(buttonByText(element, "Añadir autor"));
+    const selects = authorSelects(element);
+    await choose(selects[0], AUTHOR_A);
+    await choose(selects[1], AUTHOR_A);
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await type(labelControl(element, "Nº en la saga *"), "-1");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(barText(element)).toBe(
+      "Falta: título. El número en la saga no puede ser negativo. Ana está en más de una fila de Autores."
+    );
+  });
+
+  // J18
+  it("accepts 0 and 2.5 as number in the saga", async () => {
+    // The org rejects the book, so the form stays and can be saved again.
+    saveBook.mockResolvedValue(savedResult({ bookId: null, errors: ["x"] }));
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+
+    await type(labelControl(element, "Nº en la saga *"), "0");
+    await click(buttonByText(element, "Guardar"));
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(saveBook.mock.calls[0][0].book.Saga_Number__c).toBe(0);
+
+    saveBook.mockClear();
+    saveBook.mockResolvedValue(savedResult({ bookId: null, errors: ["x"] }));
+    await type(labelControl(element, "Nº en la saga *"), "2.5");
+    await click(buttonByText(element, "Guardar"));
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(saveBook.mock.calls[0][0].book.Saga_Number__c).toBe(2.5);
+  });
+
+  // J19
+  it("sends the saga and its number, with no own universe", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await type(labelControl(element, "Nº en la saga *"), "2.5");
+
+    await click(buttonByText(element, "Guardar"));
+
+    const book = saveBook.mock.calls[0][0].book;
+    expect(book.Saga__c).toBe(SAGA_NEMO);
+    expect(book.Saga_Number__c).toBe(2.5);
+    expect(book.Universe__c).toBeNull();
+  });
+
+  // J19
+  it("sends the own universe and no saga", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
+
+    await click(buttonByText(element, "Guardar"));
+
+    const book = saveBook.mock.calls[0][0].book;
+    expect(book.Saga__c).toBeNull();
+    expect(book.Saga_Number__c).toBeNull();
+    expect(book.Universe__c).toBe(UNIVERSE_WELLS);
   });
 
   // J14

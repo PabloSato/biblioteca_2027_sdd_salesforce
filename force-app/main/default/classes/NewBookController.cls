@@ -25,6 +25,10 @@ public with sharing class NewBookController {
     public List<Option> roles = new List<Option>();
     @AuraEnabled
     public List<Option> authors = new List<Option>();
+    @AuraEnabled
+    public List<Option> sagas = new List<Option>();
+    @AuraEnabled
+    public List<Option> universes = new List<Option>();
   }
 
   /** An author link that was not saved, and why. */
@@ -52,7 +56,7 @@ public with sharing class NewBookController {
   }
 
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
-  private static final Integer MAX_AUTHORS = 5000;
+  private static final Integer MAX_OPTIONS = 5000;
 
   /**
    * @description Active values of Book__c.Reading_Status__c, Book__c.Tags__c and
@@ -72,6 +76,8 @@ public with sharing class NewBookController {
       Book_Author__c.Role__c.getDescribe().getPicklistValues()
     );
     data.authors = authorOptions();
+    data.sagas = sagaOptions();
+    data.universes = universeOptions();
     return data;
   }
 
@@ -151,9 +157,39 @@ public with sharing class NewBookController {
       WHERE Code__c != :DEFAULT_AUTHOR_CODE
       WITH USER_MODE
       ORDER BY Normalized_Name__c ASC, Name ASC
-      LIMIT :MAX_AUTHORS
+      LIMIT :MAX_OPTIONS
     ]) {
       options.add(option(author.Name, author.Id));
+    }
+    return options;
+  }
+
+  private static List<Option> sagaOptions() {
+    List<Option> options = new List<Option>();
+    for (Saga__c saga : [
+      SELECT Name, Universe__r.Name
+      FROM Saga__c
+      WITH USER_MODE
+      ORDER BY Normalized_Name__c ASC, Name ASC
+      LIMIT :MAX_OPTIONS
+    ]) {
+      Option sagaOption = option(saga.Name, saga.Id);
+      sagaOption.universeName = saga.Universe__r?.Name;
+      options.add(sagaOption);
+    }
+    return options;
+  }
+
+  private static List<Option> universeOptions() {
+    List<Option> options = new List<Option>();
+    for (Universe__c universe : [
+      SELECT Name
+      FROM Universe__c
+      WITH USER_MODE
+      ORDER BY Normalized_Name__c ASC, Name ASC
+      LIMIT :MAX_OPTIONS
+    ]) {
+      options.add(option(universe.Name, universe.Id));
     }
     return options;
   }

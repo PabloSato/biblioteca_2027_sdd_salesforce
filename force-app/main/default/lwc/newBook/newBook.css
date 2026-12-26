@@ -91,6 +91,20 @@ label,
   font-weight: 600;
 }
 
+.field_saga {
+  flex: 1 1 320px;
+}
+
+.field_number {
+  flex: 0 1 140px;
+}
+
+.control:disabled {
+  color: var(--library-color-disabled-text);
+  background: var(--library-color-disabled-background);
+  border-color: var(--library-color-disabled-border);
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

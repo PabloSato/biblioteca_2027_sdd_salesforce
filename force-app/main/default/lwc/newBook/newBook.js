@@ -7,6 +7,9 @@ const INITIAL_STATUS = "Pending";
 const INITIAL_ROLE = "Author";
 const DEFAULT_AUTHOR_LABEL = "VV.AA.";
 const NO_AUTHOR = "";
+const NONE = "";
+const NEGATIVE_NUMBER = "El número en la saga no puede ser negativo.";
+const MISSING_NUMBER_FIELD = "Falta el nº en la saga.";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
 
 export default class NewBook extends NavigationMixin(LightningElement) {
@@ -20,6 +23,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   tagOptions = [];
   roleOptions = [];
   authorOptions = [];
+  sagaOptions = [];
+  universeOptions = [];
 
   // Book
   bookTitle = "";
@@ -29,6 +34,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   isComic = false;
   selectedTags = [];
   markedTags = [];
+  sagaId = NONE;
+  sagaNumber = "";
+  universeId = NONE;
+  sagaNumberError = "";
 
   // Authors
   rows = [];
@@ -50,6 +59,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.tagOptions = [];
     this.roleOptions = [];
     this.authorOptions = [];
+    this.sagaOptions = [];
+    this.universeOptions = [];
     this.bookTitle = "";
     this.subtitle = "";
     this.synopsis = "";
@@ -57,6 +68,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.isComic = false;
     this.selectedTags = [];
     this.markedTags = [];
+    this.sagaId = NONE;
+    this.sagaNumber = "";
+    this.universeId = NONE;
+    this.sagaNumberError = "";
     this.nextRowNumber = 1;
     this.rows = [this.newRow()];
     this.titleInvalid = false;
@@ -76,6 +91,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.tagOptions = data.tags;
         this.roleOptions = data.roles;
         this.authorOptions = data.authors;
+        this.sagaOptions = data.sagas || [];
+        this.universeOptions = data.universes || [];
         this.loaded = true;
       },
       () => {
@@ -185,6 +202,58 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     return this.rows.length === 0;
   }
 
+  get noSaga() {
+    return this.sagaId === NONE;
+  }
+
+  get sagaItems() {
+    return [
+      { key: "none", value: NONE, label: "Sin saga", selected: this.noSaga },
+      ...this.sagaOptions.map((o) => ({
+        key: o.value,
+        value: o.value,
+        label: o.label,
+        selected: o.value === this.sagaId
+      }))
+    ];
+  }
+
+  get universeItems() {
+    return [
+      {
+        key: "none",
+        value: NONE,
+        label: "Sin universo",
+        selected: this.universeId === NONE
+      },
+      ...this.universeOptions.map((o) => ({
+        key: o.value,
+        value: o.value,
+        label: o.label,
+        selected: o.value === this.universeId
+      }))
+    ];
+  }
+
+  get sagaNumberLabel() {
+    return this.noSaga ? "Nº en la saga" : "Nº en la saga *";
+  }
+
+  get sagaUniverseName() {
+    const saga = this.sagaOptions.find((o) => o.value === this.sagaId);
+    return saga && saga.universeName
+      ? saga.universeName
+      : "La saga no tiene universo";
+  }
+
+  get sagaNumberClass() {
+    return this.sagaNumberError ? "control control_error" : "control";
+  }
+
+  get sagaNumberInvalidAttribute() {
+    return this.sagaNumberError ? "true" : "false";
+  }
+
   get titleClass() {
     return this.titleInvalid ? "control control_error" : "control";
   }
@@ -222,6 +291,26 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   handleComicChange(event) {
     this.isComic = event.target.checked;
+  }
+
+  handleSagaChange(event) {
+    this.sagaId = event.target.value;
+    // Choosing a saga drops the own universe; going back drops the number and the
+    // own universe does not come back.
+    this.universeId = NONE;
+    if (this.sagaId === NONE) {
+      this.sagaNumber = "";
+    }
+    this.sagaNumberError = "";
+  }
+
+  handleSagaNumberInput(event) {
+    this.sagaNumber = event.target.value;
+    this.sagaNumberError = "";
+  }
+
+  handleUniverseChange(event) {
+    this.universeId = event.target.value;
   }
 
   // ---- Dual list of tags ----
@@ -324,13 +413,34 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       return;
     }
     const titleMissing = this.bookTitle.trim() === "";
+    // What the browser cannot read as a number counts as empty.
+    const number = this.sagaNumber === "" ? NaN : Number(this.sagaNumber);
+    const numberMissing = !this.noSaga && Number.isNaN(number);
+    const numberNegative = !this.noSaga && number < 0;
     const repeated = this.repeatedAuthorIds();
-    const messages = [];
+    const missing = [];
     if (titleMissing) {
-      messages.push("Falta: título.");
+      missing.push("título");
+    }
+    if (numberMissing) {
+      missing.push("nº en la saga");
+    }
+    const messages = [];
+    if (missing.length > 0) {
+      messages.push(`Falta: ${missing.join(", ")}.`);
+    }
+    if (numberNegative) {
+      messages.push(NEGATIVE_NUMBER);
     }
     repeated.forEach((id) => messages.push(this.duplicateMessage(id)));
     this.titleInvalid = titleMissing;
+    if (numberMissing) {
+      this.sagaNumberError = MISSING_NUMBER_FIELD;
+    } else if (numberNegative) {
+      this.sagaNumberError = NEGATIVE_NUMBER;
+    } else {
+      this.sagaNumberError = "";
+    }
     this.duplicateAuthorIds = repeated;
     if (messages.length > 0) {
       this.showBar(messages.join(" "), true);
@@ -350,7 +460,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         Synopsis__c: this.synopsis,
         Reading_Status__c: this.readingStatus,
         Is_Comic__c: this.isComic,
-        Tags__c: tags.length > 0 ? tags.join(";") : null
+        Tags__c: tags.length > 0 ? tags.join(";") : null,
+        Saga__c: this.noSaga ? null : this.sagaId,
+        Saga_Number__c: this.noSaga ? null : number,
+        Universe__c:
+          !this.noSaga || this.universeId === NONE ? null : this.universeId
       },
       authors: sentRows.map((r) => ({
         Author__c: r.authorId,
