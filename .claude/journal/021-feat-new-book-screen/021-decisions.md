@@ -160,3 +160,42 @@ Decision: decisiones de cómo, tomadas al implementar; el qué no cambia.
   Alternatives rejected: omitir las claves en vez de enviar `null` (J19 exige `null`).
   Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
   `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.
+
+### 2026-12-26 — Tarea 03: edición y copia
+
+Decision: decisiones de cómo, tomadas al implementar; el qué no cambia.
+
+- `getFormData` devuelve `editionTypes` y `languages` (valores activos del describe, en su
+  orden) y `collections`, `houses`, `rooms`, `bookcases` y `shelves` (`Normalized_Name__c`,
+  `Name`, `LIMIT 5000`, `WITH USER_MODE`; `parentId` = casa, habitación o estantería). La
+  cascada se filtra en `newBook` con esa lista entera, sin más llamadas.
+- El selector doble se generaliza dentro de `newBook` (sin componente hijo, para no mover el
+  DOM de Etiquetas y no romper J4). Los handlers son genéricos y leen `data-list`
+  (`tags` o `languages`). Las flechas de Idiomas tienen `aria-label` propio («Pasar idiomas a
+  seleccionados» y «Quitar idiomas de seleccionados») porque las de Etiquetas ya usan los
+  otros.
+- Idiomas arranca con «Español» (`Spanish`) en Seleccionados. `Languages__c` se envía con los
+  valores en el orden de la metadata, o `null` si no hay ninguno.
+- Se envían `null` en lugar de vacío para `Cover_URL__c` (sin URL), `ISBN__c` (tras quitar
+  guiones y espacios), `Collection__c` y `Collection_Number__c` (sin colección o sin número).
+  La URL, si existe, va tal cual, sin recortar.
+- Lección de plataforma (a valorar en el cierre de la rama, destino `lwc-lessons.md`): en una
+  cascada de `<select>` donde el estado vacía un nivel, dejar solo `selected` en las
+  `<option>` no basta. Si la opción vieja sigue con `selected` cuando se marca la nueva, el
+  navegador se queda con la última marcada. Se arregla con `renderedCallback`, que fija
+  `select.value` desde el estado en los cuatro desplegables de ubicación (`data-level`).
+- Con la casilla de edición marcada por defecto, los tests Jest de las tareas 01–02 que
+  guardan o comprueban la barra «Falta: …» usan `mountBookOnly()` (monta y desmarca la
+  casilla). Lo que comprueban no cambia. J1–J5, J14–J17 y el de «Cancelar» siguen con
+  `mount()`.
+- `test-writer`: la primera versión del test de C12 repetía nombres de habitación,
+  estantería y balda entre padres distintos, con empates en `Normalized_Name__c` que hacían
+  el test potencialmente intermitente. El owner aprobó que lo reescribiera con nombres
+  únicos por lista.
+- Sin cambios de metadata de objetos ni de permisos. `libraryTheme` solo gana las dos
+  variables `--library-color-placeholder-*`.
+  Why: la tarea fija el qué; esto es el cómo.
+  Alternatives rejected: extraer el selector doble a un componente (rompía J4 y obligaba a
+  tests propios); dejar solo `selected` en la cascada (falla, ver arriba).
+  Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
+  `libraryTheme.css`, `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.

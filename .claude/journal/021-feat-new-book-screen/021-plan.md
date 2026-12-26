@@ -10,7 +10,7 @@ Status: In progress
 
 - [x] 01 — book-and-authors → tasks/01-book-and-authors.md
 - [x] 02 — saga-and-universe → tasks/02-saga-and-universe.md <!-- depends on: 01 -->
-- [ ] 03 — edition-and-copy → tasks/03-edition-and-copy.md <!-- depends on: 02 -->
+- [x] 03 — edition-and-copy → tasks/03-edition-and-copy.md <!-- depends on: 02 -->
 - [ ] 04 — fix-edition → tasks/04-fix-edition.md <!-- depends on: 03 -->
 - [ ] 05 — create-on-the-fly → tasks/05-create-on-the-fly.md <!-- depends on: 04 -->
 - [ ] 06 — google-books → tasks/06-google-books.md <!-- depends on: 05 -->

@@ -11,6 +11,17 @@ const NONE = "";
 const NEGATIVE_NUMBER = "El número en la saga no puede ser negativo.";
 const MISSING_NUMBER_FIELD = "Falta el nº en la saga.";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
+const PAGES_FORMAT = "Las páginas deben ser un número entero mayor que 0.";
+const COLLECTION_NUMBER_FORMAT =
+  "El nº en la colección debe ser un número entero mayor que 0.";
+const EDITION_NOT_CREATED =
+  "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva.";
+const DEFAULT_LANGUAGE = "Spanish";
+
+function isPositiveInteger(text) {
+  const number = Number(text);
+  return Number.isInteger(number) && number > 0;
+}
 
 export default class NewBook extends NavigationMixin(LightningElement) {
   // Loading
@@ -25,6 +36,13 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   authorOptions = [];
   sagaOptions = [];
   universeOptions = [];
+  editionTypeOptions = [];
+  languageOptions = [];
+  collectionOptions = [];
+  houseOptions = [];
+  roomOptions = [];
+  bookcaseOptions = [];
+  shelfOptions = [];
 
   // Book
   bookTitle = "";
@@ -42,6 +60,28 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // Authors
   rows = [];
   nextRowNumber = 1;
+
+  // Edition and copy
+  addEdition = true;
+  editionName = "";
+  coverUrl = "";
+  coverFailed = false;
+  isbn = "";
+  pages = "";
+  editionType = NONE;
+  selectedLanguages = [DEFAULT_LANGUAGE];
+  markedLanguages = [];
+  collectionId = NONE;
+  collectionNumber = "";
+  houseId = NONE;
+  roomId = NONE;
+  bookcaseId = NONE;
+  shelfId = NONE;
+  editionNameInvalid = false;
+  pagesError = "";
+  editionTypeInvalid = false;
+  collectionNumberError = "";
+  locationMark = "";
 
   // Checks, bar and saving
   titleInvalid = false;
@@ -61,6 +101,33 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.authorOptions = [];
     this.sagaOptions = [];
     this.universeOptions = [];
+    this.editionTypeOptions = [];
+    this.languageOptions = [];
+    this.collectionOptions = [];
+    this.houseOptions = [];
+    this.roomOptions = [];
+    this.bookcaseOptions = [];
+    this.shelfOptions = [];
+    this.addEdition = true;
+    this.editionName = "";
+    this.coverUrl = "";
+    this.coverFailed = false;
+    this.isbn = "";
+    this.pages = "";
+    this.editionType = NONE;
+    this.selectedLanguages = [DEFAULT_LANGUAGE];
+    this.markedLanguages = [];
+    this.collectionId = NONE;
+    this.collectionNumber = "";
+    this.houseId = NONE;
+    this.roomId = NONE;
+    this.bookcaseId = NONE;
+    this.shelfId = NONE;
+    this.editionNameInvalid = false;
+    this.pagesError = "";
+    this.editionTypeInvalid = false;
+    this.collectionNumberError = "";
+    this.locationMark = "";
     this.bookTitle = "";
     this.subtitle = "";
     this.synopsis = "";
@@ -93,6 +160,13 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.authorOptions = data.authors;
         this.sagaOptions = data.sagas || [];
         this.universeOptions = data.universes || [];
+        this.editionTypeOptions = data.editionTypes || [];
+        this.languageOptions = data.languages || [];
+        this.collectionOptions = data.collections || [];
+        this.houseOptions = data.houses || [];
+        this.roomOptions = data.rooms || [];
+        this.bookcaseOptions = data.bookcases || [];
+        this.shelfOptions = data.shelves || [];
         this.loaded = true;
       },
       () => {
@@ -102,6 +176,18 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         }
       }
     );
+  }
+
+  renderedCallback() {
+    // When a level of the location is emptied by the level above, the options that
+    // change and the old `selected` can both stay marked: the browser keeps the last
+    // one. The value of each select is set again from the state.
+    this.template.querySelectorAll("select[data-level]").forEach((select) => {
+      const value = this[`${select.dataset.level}Id`];
+      if (select.value !== value) {
+        select.value = value;
+      }
+    });
   }
 
   disconnectedCallback() {
@@ -145,25 +231,220 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   get availableTags() {
-    return this.tagOptions
-      .filter((o) => !this.selectedTags.includes(o.value))
-      .map((o) => this.tagItem(o));
+    return this.dualItems("tags", false);
   }
 
   get chosenTags() {
-    return this.tagOptions
-      .filter((o) => this.selectedTags.includes(o.value))
-      .map((o) => this.tagItem(o));
+    return this.dualItems("tags", true);
   }
 
-  tagItem(option) {
-    const marked = this.markedTags.includes(option.value);
+  get availableLanguages() {
+    return this.dualItems("languages", false);
+  }
+
+  get chosenLanguages() {
+    return this.dualItems("languages", true);
+  }
+
+  // The two dual lists (tags and languages) share the same code: this says which
+  // properties each one uses.
+  listKeys(list) {
+    return list === "languages"
+      ? {
+          options: this.languageOptions,
+          selected: "selectedLanguages",
+          marked: "markedLanguages"
+        }
+      : {
+          options: this.tagOptions,
+          selected: "selectedTags",
+          marked: "markedTags"
+        };
+  }
+
+  dualItems(list, chosen) {
+    const keys = this.listKeys(list);
+    const selected = this[keys.selected];
+    const marked = this[keys.marked];
+    return keys.options
+      .filter((o) => selected.includes(o.value) === chosen)
+      .map((o) => {
+        const isMarked = marked.includes(o.value);
+        return {
+          value: o.value,
+          label: o.label,
+          pressed: isMarked ? "true" : "false",
+          className: isMarked ? "item item_marked" : "item"
+        };
+      });
+  }
+
+  // ---- Edition and copy ----
+
+  get noEdition() {
+    return !this.addEdition;
+  }
+
+  get showCover() {
+    return this.coverUrl.trim() !== "" && !this.coverFailed;
+  }
+
+  get editionNameClass() {
+    return this.editionNameInvalid ? "control control_error" : "control";
+  }
+
+  get editionNameInvalidAttribute() {
+    return this.editionNameInvalid ? "true" : "false";
+  }
+
+  get pagesClass() {
+    return this.pagesError ? "control control_error" : "control";
+  }
+
+  get pagesInvalidAttribute() {
+    return this.pagesError ? "true" : "false";
+  }
+
+  get editionTypeClass() {
+    return this.editionTypeInvalid ? "control control_error" : "control";
+  }
+
+  get editionTypeInvalidAttribute() {
+    return this.editionTypeInvalid ? "true" : "false";
+  }
+
+  get editionTypeItems() {
+    return [
+      {
+        key: "none",
+        value: NONE,
+        label: "Elige un tipo",
+        selected: this.editionType === NONE
+      },
+      ...this.editionTypeOptions.map((o) => ({
+        key: o.value,
+        value: o.value,
+        label: o.label,
+        selected: o.value === this.editionType
+      }))
+    ];
+  }
+
+  get noCollection() {
+    return this.collectionId === NONE;
+  }
+
+  get collectionItems() {
+    return [
+      {
+        key: "none",
+        value: NONE,
+        label: "Sin colección",
+        selected: this.noCollection
+      },
+      ...this.collectionOptions.map((o) => ({
+        key: o.value,
+        value: o.value,
+        label: o.label,
+        selected: o.value === this.collectionId
+      }))
+    ];
+  }
+
+  get collectionNumberClass() {
+    return this.collectionNumberError ? "control control_error" : "control";
+  }
+
+  get collectionNumberInvalidAttribute() {
+    return this.collectionNumberError ? "true" : "false";
+  }
+
+  // One level of the location: its options are the children of the level above.
+  locationField(level, options, parentId, selectedId, noParentHint, hint) {
+    const disabled = level !== "house" && parentId === NONE;
+    const marked = this.locationMark === level;
+    const children =
+      level === "house"
+        ? options
+        : options.filter((o) => o.parentId === parentId);
     return {
-      value: option.value,
-      label: option.label,
-      pressed: marked ? "true" : "false",
-      className: marked ? "item item_marked" : "item"
+      disabled,
+      hasError: marked,
+      invalid: marked ? "true" : "false",
+      className: marked ? "control control_error" : "control",
+      items: [
+        {
+          key: "none",
+          value: NONE,
+          label: disabled ? noParentHint : hint,
+          selected: selectedId === NONE
+        },
+        ...children.map((o) => ({
+          key: o.value,
+          value: o.value,
+          label: o.label,
+          selected: o.value === selectedId
+        }))
+      ]
     };
+  }
+
+  get houseField() {
+    return this.locationField(
+      "house",
+      this.houseOptions,
+      NONE,
+      this.houseId,
+      "",
+      "Elige una casa"
+    );
+  }
+
+  get roomField() {
+    return this.locationField(
+      "room",
+      this.roomOptions,
+      this.houseId,
+      this.roomId,
+      "Elige antes la casa",
+      "Elige una habitación"
+    );
+  }
+
+  get bookcaseField() {
+    return this.locationField(
+      "bookcase",
+      this.bookcaseOptions,
+      this.roomId,
+      this.bookcaseId,
+      "Elige antes la habitación",
+      "Elige una estantería"
+    );
+  }
+
+  get shelfField() {
+    return this.locationField(
+      "shelf",
+      this.shelfOptions,
+      this.bookcaseId,
+      this.shelfId,
+      "Elige antes la estantería",
+      "Elige una balda"
+    );
+  }
+
+  // The first level of the location without a choice.
+  firstUnchosenLevel() {
+    if (this.houseId === NONE) {
+      return "house";
+    }
+    if (this.roomId === NONE) {
+      return "room";
+    }
+    if (this.bookcaseId === NONE) {
+      return "bookcase";
+    }
+    return "shelf";
   }
 
   get authorRows() {
@@ -313,39 +594,114 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.universeId = event.target.value;
   }
 
-  // ---- Dual list of tags ----
+  // ---- Dual lists (tags and languages, chosen with data-list) ----
 
-  handleTagToggle(event) {
+  handleListToggle(event) {
+    const keys = this.listKeys(event.currentTarget.dataset.list);
     const value = event.currentTarget.dataset.value;
-    this.markedTags = this.markedTags.includes(value)
-      ? this.markedTags.filter((v) => v !== value)
-      : [...this.markedTags, value];
+    this[keys.marked] = this[keys.marked].includes(value)
+      ? this[keys.marked].filter((v) => v !== value)
+      : [...this[keys.marked], value];
   }
 
   // ▶ passes to «Seleccionadas» every marked value of «Disponibles».
-  handleTagsAdd() {
-    const moving = this.tagOptions
+  handleListAdd(event) {
+    const keys = this.listKeys(event.currentTarget.dataset.list);
+    const moving = keys.options
       .map((o) => o.value)
       .filter(
-        (v) => !this.selectedTags.includes(v) && this.markedTags.includes(v)
+        (v) => !this[keys.selected].includes(v) && this[keys.marked].includes(v)
       );
     if (moving.length === 0) {
       return;
     }
-    this.selectedTags = [...this.selectedTags, ...moving];
-    this.markedTags = [];
+    this[keys.selected] = [...this[keys.selected], ...moving];
+    this[keys.marked] = [];
   }
 
   // ◀ gives back to «Disponibles» every marked value of «Seleccionadas».
-  handleTagsRemove() {
-    const staying = this.selectedTags.filter(
-      (v) => !this.markedTags.includes(v)
+  handleListRemove(event) {
+    const keys = this.listKeys(event.currentTarget.dataset.list);
+    const staying = this[keys.selected].filter(
+      (v) => !this[keys.marked].includes(v)
     );
-    if (staying.length === this.selectedTags.length) {
+    if (staying.length === this[keys.selected].length) {
       return;
     }
-    this.selectedTags = staying;
-    this.markedTags = [];
+    this[keys.selected] = staying;
+    this[keys.marked] = [];
+  }
+
+  // ---- Edition and copy ----
+
+  handleAddEditionChange(event) {
+    this.addEdition = event.target.checked;
+  }
+
+  handleEditionNameInput(event) {
+    this.editionName = event.target.value;
+    this.editionNameInvalid = false;
+  }
+
+  handleCoverInput(event) {
+    this.coverUrl = event.target.value;
+    this.coverFailed = false;
+  }
+
+  handleCoverError() {
+    this.coverFailed = true;
+  }
+
+  handleIsbnInput(event) {
+    this.isbn = event.target.value;
+  }
+
+  handlePagesInput(event) {
+    this.pages = event.target.value;
+    this.pagesError = "";
+  }
+
+  handleEditionTypeChange(event) {
+    this.editionType = event.target.value;
+    this.editionTypeInvalid = false;
+  }
+
+  handleCollectionChange(event) {
+    this.collectionId = event.target.value;
+    if (this.collectionId === NONE) {
+      this.collectionNumber = "";
+    }
+    this.collectionNumberError = "";
+  }
+
+  handleCollectionNumberInput(event) {
+    this.collectionNumber = event.target.value;
+    this.collectionNumberError = "";
+  }
+
+  // Changing a level empties the ones below it.
+  handleLocationChange(event) {
+    const value = event.target.value;
+    switch (event.target.dataset.level) {
+      case "house":
+        this.houseId = value;
+        this.roomId = NONE;
+        this.bookcaseId = NONE;
+        this.shelfId = NONE;
+        break;
+      case "room":
+        this.roomId = value;
+        this.bookcaseId = NONE;
+        this.shelfId = NONE;
+        break;
+      case "bookcase":
+        this.bookcaseId = value;
+        this.shelfId = NONE;
+        break;
+      default:
+        this.shelfId = value;
+    }
+    this.locationMark = "";
   }
 
   // ---- Authors ----
@@ -418,12 +774,36 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     const numberMissing = !this.noSaga && Number.isNaN(number);
     const numberNegative = !this.noSaga && number < 0;
     const repeated = this.repeatedAuthorIds();
+    // The edition fields are only checked with the checkbox marked.
+    const edition = this.addEdition;
+    const nameMissing = edition && this.editionName.trim() === "";
+    const pagesMissing = edition && this.pages === "";
+    const pagesBad = edition && !pagesMissing && !isPositiveInteger(this.pages);
+    const typeMissing = edition && this.editionType === NONE;
+    const collectionBad =
+      edition &&
+      !this.noCollection &&
+      this.collectionNumber !== "" &&
+      !isPositiveInteger(this.collectionNumber);
+    const locationMissing = edition && this.shelfId === NONE;
     const missing = [];
     if (titleMissing) {
       missing.push("título");
     }
     if (numberMissing) {
       missing.push("nº en la saga");
+    }
+    if (nameMissing) {
+      missing.push("nombre de la edición");
+    }
+    if (pagesMissing) {
+      missing.push("páginas");
+    }
+    if (typeMissing) {
+      missing.push("tipo de edición");
+    }
+    if (locationMissing) {
+      missing.push("ubicación de la copia");
     }
     const messages = [];
     if (missing.length > 0) {
@@ -432,7 +812,22 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (numberNegative) {
       messages.push(NEGATIVE_NUMBER);
     }
+    if (pagesBad) {
+      messages.push(PAGES_FORMAT);
+    }
+    if (collectionBad) {
+      messages.push(COLLECTION_NUMBER_FORMAT);
+    }
     repeated.forEach((id) => messages.push(this.duplicateMessage(id)));
+    this.editionNameInvalid = nameMissing;
+    if (pagesMissing) {
+      this.pagesError = "Faltan las páginas.";
+    } else {
+      this.pagesError = pagesBad ? PAGES_FORMAT : "";
+    }
+    this.editionTypeInvalid = typeMissing;
+    this.collectionNumberError = collectionBad ? COLLECTION_NUMBER_FORMAT : "";
+    this.locationMark = locationMissing ? this.firstUnchosenLevel() : "";
     this.titleInvalid = titleMissing;
     if (numberMissing) {
       this.sagaNumberError = MISSING_NUMBER_FIELD;
@@ -470,8 +865,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         Author__c: r.authorId,
         Role__c: r.role
       })),
-      edition: null,
-      shelfId: null
+      edition: edition ? this.editionToSend() : null,
+      shelfId: edition ? this.shelfId : null
     }).then(
       (saved) => this.handleSaved(saved, sentRows),
       () => {
@@ -480,6 +875,25 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.showBar(SAVE_ERROR, true);
       }
     );
+  }
+
+  editionToSend() {
+    const languages = this.languageOptions
+      .map((o) => o.value)
+      .filter((v) => this.selectedLanguages.includes(v));
+    return {
+      Name: this.editionName,
+      Cover_URL__c: this.coverUrl === "" ? null : this.coverUrl,
+      ISBN__c: this.isbn.replace(/[-\s]/g, "") || null,
+      Pages__c: Number(this.pages),
+      Edition_Type__c: this.editionType,
+      Languages__c: languages.length > 0 ? languages.join(";") : null,
+      Collection__c: this.noCollection ? null : this.collectionId,
+      Collection_Number__c:
+        this.noCollection || this.collectionNumber === ""
+          ? null
+          : Number(this.collectionNumber)
+    };
   }
 
   handleSaved(saved, sentRows) {
@@ -492,7 +906,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     const failures = new Map(
       (saved.authorFailures || []).map((f) => [f.authorId, f.message])
     );
-    if (failures.size === 0) {
+    const editionErrors = saved.editionErrors || [];
+    if (failures.size === 0 && editionErrors.length === 0) {
       this.openBook(saved.bookId);
       return;
     }
@@ -517,7 +932,13 @@ export default class NewBook extends NavigationMixin(LightningElement) {
           key: r.key,
           text: `Autor: ${this.authorLabel(r.authorId)}`,
           message: failures.get(r.authorId)
-        }))
+        })),
+      hasEditionFailure: editionErrors.length > 0,
+      editionMessages: editionErrors.map((text, index) => ({
+        key: `edition-error-${index}`,
+        text
+      })),
+      editionNotCreated: EDITION_NOT_CREATED
     };
   }
 

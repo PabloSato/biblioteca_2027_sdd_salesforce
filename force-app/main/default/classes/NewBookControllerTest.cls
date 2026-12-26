@@ -441,4 +441,144 @@ private class NewBookControllerTest {
       'No edition must remain.'
     );
   }
+
+  private static void assertOrdered(
+    List<NewBookController.Option> actual,
+    List<SObject> expected,
+    String parentField,
+    String what
+  ) {
+    Assert.areEqual(expected.size(), actual.size(), what + ': size.');
+    for (Integer i = 0; i < expected.size(); i++) {
+      Assert.areEqual(
+        expected[i].Id,
+        actual[i].value,
+        what + ': value at position ' + i + ' must follow Normalized_Name__c.'
+      );
+      Assert.areEqual(
+        (String) expected[i].get('Name'),
+        actual[i].label,
+        what + ': label at position ' + i
+      );
+      if (parentField != null) {
+        Assert.areEqual(
+          (Id) expected[i].get(parentField),
+          actual[i].parentId,
+          what + ': parentId at position ' + i
+        );
+      }
+    }
+  }
+
+  @IsTest
+  static void getFormDataListsEditionTypesAndLanguagesInOrder() {
+    Test.startTest();
+    NewBookController.FormData data = NewBookController.getFormData();
+    Test.stopTest();
+
+    assertOptions(
+      data.editionTypes,
+      Edition__c.Edition_Type__c.getDescribe(),
+      'editionTypes'
+    );
+    assertOptions(
+      data.languages,
+      Edition__c.Languages__c.getDescribe(),
+      'languages'
+    );
+    Assert.isFalse(data.editionTypes.isEmpty(), 'Edition types not empty.');
+    Assert.isFalse(data.languages.isEmpty(), 'Languages not empty.');
+  }
+
+  @IsTest
+  static void getFormDataListsCollectionsAndLocationTreeByNormalizedName() {
+    insert new List<Collection__c>{
+      new Collection__c(Name = 'Gamma'),
+      new Collection__c(Name = 'Beta'),
+      new Collection__c(Name = 'El Alfa')
+    };
+    List<House__c> houses = new List<House__c>{
+      new House__c(Name = 'Gamma'),
+      new House__c(Name = 'El Alfa')
+    };
+    insert houses;
+    // Every name is unique within its list, so Normalized_Name__c has no ties.
+    List<Room__c> rooms = new List<Room__c>();
+    Integer n = 0;
+    for (House__c h : houses) {
+      n++;
+      rooms.add(new Room__c(Name = 'Gamma ' + n, House__c = h.Id));
+      rooms.add(new Room__c(Name = 'El Alfa ' + n, House__c = h.Id));
+      rooms.add(new Room__c(Name = 'Beta ' + n, House__c = h.Id));
+    }
+    insert rooms;
+    List<Bookcase__c> bookcases = new List<Bookcase__c>();
+    n = 0;
+    for (Room__c r : rooms) {
+      n++;
+      bookcases.add(new Bookcase__c(Name = 'Gamma ' + n, Room__c = r.Id));
+      bookcases.add(new Bookcase__c(Name = 'El Alfa ' + n, Room__c = r.Id));
+    }
+    insert bookcases;
+    List<Shelf__c> shelves = new List<Shelf__c>();
+    n = 0;
+    for (Bookcase__c b : bookcases) {
+      n++;
+      shelves.add(new Shelf__c(Name = 'Gamma ' + n, Bookcase__c = b.Id));
+      shelves.add(new Shelf__c(Name = 'El Alfa ' + n, Bookcase__c = b.Id));
+    }
+    insert shelves;
+
+    Test.startTest();
+    NewBookController.FormData data = NewBookController.getFormData();
+    Test.stopTest();
+
+    Assert.areEqual(3, data.collections.size(), 'Three collections.');
+    Assert.areEqual('El Alfa', data.collections[0].label, 'First collection.');
+    Assert.areEqual('Beta', data.collections[1].label, 'Second collection.');
+    Assert.areEqual('Gamma', data.collections[2].label, 'Third collection.');
+    assertOrdered(
+      data.collections,
+      [SELECT Id, Name FROM Collection__c ORDER BY Normalized_Name__c],
+      null,
+      'collections'
+    );
+    assertOrdered(
+      data.houses,
+      [SELECT Id, Name FROM House__c ORDER BY Normalized_Name__c],
+      null,
+      'houses'
+    );
+    assertOrdered(
+      data.rooms,
+      [SELECT Id, Name, House__c FROM Room__c ORDER BY Normalized_Name__c],
+      'House__c',
+      'rooms'
+    );
+    assertOrdered(
+      data.bookcases,
+      [
+        SELECT Id, Name, Room__c
+        FROM Bookcase__c
+        ORDER BY Normalized_Name__c
+      ],
+      'Room__c',
+      'bookcases'
+    );
+    assertOrdered(
+      data.shelves,
+      [SELECT Id, Name, Bookcase__c FROM Shelf__c ORDER BY Normalized_Name__c],
+      'Bookcase__c',
+      'shelves'
+    );
+    Assert.areEqual('El Alfa', data.houses[0].label, 'Houses by normalized.');
+    Assert.areEqual('Gamma', data.houses[1].label, 'Houses by normalized.');
+    Assert.areEqual(6, data.rooms.size(), 'Six rooms.');
+    Assert.areEqual('El Alfa 1', data.rooms[0].label, 'Rooms literal order 0.');
+    Assert.areEqual('El Alfa 2', data.rooms[1].label, 'Rooms literal order 1.');
+    Assert.areEqual('Beta 1', data.rooms[2].label, 'Rooms literal order 2.');
+    Assert.areEqual('Beta 2', data.rooms[3].label, 'Rooms literal order 3.');
+    Assert.areEqual('Gamma 1', data.rooms[4].label, 'Rooms literal order 4.');
+    Assert.areEqual('Gamma 2', data.rooms[5].label, 'Rooms literal order 5.');
+  }
 }

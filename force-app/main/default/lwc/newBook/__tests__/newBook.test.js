@@ -44,6 +44,19 @@ const SAGA_NEMO = "a03000000000001AAA";
 const SAGA_HOLMES = "a03000000000002AAA";
 const UNIVERSE_VERNE = "a04000000000001AAA";
 const UNIVERSE_WELLS = "a04000000000002AAA";
+const COLLECTION_A = "a05000000000001AAA";
+const COLLECTION_B = "a05000000000002AAA";
+const HOUSE_1 = "a06000000000001AAA";
+const HOUSE_2 = "a06000000000002AAA";
+const ROOM_1 = "a07000000000001AAA";
+const ROOM_2 = "a07000000000002AAA";
+const ROOM_3 = "a07000000000003AAA";
+const BOOKCASE_1 = "a08000000000001AAA";
+const BOOKCASE_2 = "a08000000000002AAA";
+const BOOKCASE_3 = "a08000000000003AAA";
+const SHELF_1 = "a09000000000001AAA";
+const SHELF_2 = "a09000000000002AAA";
+const SHELF_3 = "a09000000000003AAA";
 
 const FORM_DATA = {
   readingStatuses: [
@@ -78,6 +91,38 @@ const FORM_DATA = {
   universes: [
     { label: "Universo Verne", value: UNIVERSE_VERNE },
     { label: "Universo Wells", value: UNIVERSE_WELLS }
+  ],
+  editionTypes: [
+    { label: "Bolsillo", value: "Pocket" },
+    { label: "Tapa dura", value: "Hardcover" }
+  ],
+  languages: [
+    { label: "Español", value: "Spanish" },
+    { label: "Inglés", value: "English" },
+    { label: "Francés", value: "French" }
+  ],
+  collections: [
+    { label: "Austral", value: COLLECTION_A },
+    { label: "Biblioteca Básica", value: COLLECTION_B }
+  ],
+  houses: [
+    { label: "Casa Norte", value: HOUSE_1 },
+    { label: "Casa Sur", value: HOUSE_2 }
+  ],
+  rooms: [
+    { label: "Salón", value: ROOM_1, parentId: HOUSE_1 },
+    { label: "Despacho", value: ROOM_2, parentId: HOUSE_1 },
+    { label: "Estudio", value: ROOM_3, parentId: HOUSE_2 }
+  ],
+  bookcases: [
+    { label: "Estantería roja", value: BOOKCASE_1, parentId: ROOM_1 },
+    { label: "Estantería azul", value: BOOKCASE_2, parentId: ROOM_1 },
+    { label: "Estantería verde", value: BOOKCASE_3, parentId: ROOM_3 }
+  ],
+  shelves: [
+    { label: "Balda alta", value: SHELF_1, parentId: BOOKCASE_1 },
+    { label: "Balda baja", value: SHELF_2, parentId: BOOKCASE_1 },
+    { label: "Balda única", value: SHELF_3, parentId: BOOKCASE_3 }
   ]
 };
 
@@ -123,6 +168,37 @@ async function mount() {
   document.body.appendChild(element);
   await flushPromises();
   return element;
+}
+
+const EDITION_CHECK = "Añadir una edición con su copia";
+
+// Mounts with the edition checkbox cleared: only the book and its authors are saved.
+async function mountBookOnly() {
+  const element = await mount();
+  await click(labelControl(element, EDITION_CHECK));
+  return element;
+}
+
+// Fills the edition and the whole location; `skip` leaves out the named fields.
+async function fillEdition(element, skip = []) {
+  const steps = {
+    name: () =>
+      type(labelControl(element, "Nombre de la edición *"), "Bolsillo"),
+    pages: () => type(labelControl(element, "Páginas *"), "320"),
+    type: () => choose(labelControl(element, "Tipo de edición *"), "Pocket"),
+    location: async () => {
+      await choose(labelControl(element, "Casa *"), HOUSE_1);
+      await choose(labelControl(element, "Habitación *"), ROOM_1);
+      await choose(labelControl(element, "Estantería *"), BOOKCASE_1);
+      await choose(labelControl(element, "Balda *"), SHELF_1);
+    }
+  };
+  for (const key of Object.keys(steps)) {
+    if (!skip.includes(key)) {
+      // eslint-disable-next-line no-await-in-loop
+      await steps[key]();
+    }
+  }
 }
 
 // Each helper asserts that the native element exists, so a missing one fails on an assertion.
@@ -419,7 +495,7 @@ describe("c-new-book", () => {
 
   // J6
   it("does not save without a title and marks the field until it changes", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     const title = labelControl(element, "Título *");
     await type(title, "   ");
 
@@ -443,7 +519,7 @@ describe("c-new-book", () => {
 
   // J7
   it("does not save a repeated author and marks all its rows until one changes", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await click(buttonByText(element, "Añadir autor"));
     await click(buttonByText(element, "Añadir autor"));
@@ -472,7 +548,7 @@ describe("c-new-book", () => {
 
   // J7
   it("reports the missing title before the repeated authors in the bar", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await click(buttonByText(element, "Añadir autor"));
     const selects = authorSelects(element);
     await choose(selects[0], AUTHOR_A);
@@ -488,7 +564,7 @@ describe("c-new-book", () => {
 
   // J8
   it("sends the book and the authors with a filled row only, in order", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "la isla");
     await type(labelControl(element, "Subtítulo"), "Sub");
     await type(labelControl(element, "Sinopsis"), "Syn");
@@ -533,7 +609,7 @@ describe("c-new-book", () => {
 
   // J8
   it("sends no tags as null", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
 
     await click(buttonByText(element, "Guardar"));
@@ -545,7 +621,7 @@ describe("c-new-book", () => {
   it("locks the buttons while saving and unlocks them when the book is not created", async () => {
     const pending = deferred();
     saveBook.mockReturnValue(pending.promise);
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
 
     await click(buttonByText(element, "Guardar"));
@@ -567,7 +643,7 @@ describe("c-new-book", () => {
 
   // J10
   it("opens the book when everything was created", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
 
     await click(buttonByText(element, "Guardar"));
@@ -592,7 +668,7 @@ describe("c-new-book", () => {
         errors: ["Primer mensaje.", "Segundo mensaje."]
       })
     );
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(authorSelects(element)[0], AUTHOR_A);
 
@@ -610,7 +686,7 @@ describe("c-new-book", () => {
   // J11
   it("shows a generic message and keeps what was written when saveBook fails", async () => {
     saveBook.mockRejectedValue(new Error("fallo"));
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
 
     await click(buttonByText(element, "Guardar"));
@@ -630,7 +706,7 @@ describe("c-new-book", () => {
         ]
       })
     );
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "la isla");
     await click(buttonByText(element, "Añadir autor"));
     const selects = authorSelects(element);
@@ -679,7 +755,7 @@ describe("c-new-book", () => {
         authorFailures: [{ authorId: AUTHOR_A, message: "No se pudo." }]
       })
     );
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "la isla");
     await choose(authorSelects(element)[0], AUTHOR_A);
 
@@ -771,7 +847,7 @@ describe("c-new-book", () => {
 
   // J18
   it("does not save a saga without number and marks the field until it changes", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
 
@@ -795,7 +871,7 @@ describe("c-new-book", () => {
 
   // J18
   it("does not save a negative number in the saga", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
     const number = labelControl(element, "Nº en la saga *");
@@ -815,7 +891,7 @@ describe("c-new-book", () => {
 
   // J18
   it("lists the missing title and saga number together, before the other sentences", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
 
     await click(buttonByText(element, "Guardar"));
@@ -826,7 +902,7 @@ describe("c-new-book", () => {
 
   // J18
   it("puts the negative sentence after «Falta» and before the repeated authors", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await click(buttonByText(element, "Añadir autor"));
     const selects = authorSelects(element);
     await choose(selects[0], AUTHOR_A);
@@ -845,7 +921,7 @@ describe("c-new-book", () => {
   it("accepts 0 and 2.5 as number in the saga", async () => {
     // The org rejects the book, so the form stays and can be saved again.
     saveBook.mockResolvedValue(savedResult({ bookId: null, errors: ["x"] }));
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
 
@@ -864,7 +940,7 @@ describe("c-new-book", () => {
 
   // J19
   it("sends the saga and its number, with no own universe", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
@@ -880,7 +956,7 @@ describe("c-new-book", () => {
 
   // J19
   it("sends the own universe and no saga", async () => {
-    const element = await mount();
+    const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
 
@@ -911,5 +987,427 @@ describe("c-new-book", () => {
     expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
     expect(groupTexts(element, SELECTED)).toEqual([]);
     expect(labelControl(element, "Estado de lectura").value).toBe("Pending");
+  });
+
+  // J20
+  it("shows the edition card with its initial values", async () => {
+    const element = await mount();
+
+    expect(labelControl(element, EDITION_CHECK).checked).toBe(true);
+    expect(labelControl(element, "Nombre de la edición *").value).toBe("");
+    expect(labelControl(element, "URL de portada").value).toBe("");
+    expect(labelControl(element, "ISBN").value).toBe("");
+    expect(labelControl(element, "Páginas *").value).toBe("");
+
+    const editionType = labelControl(element, "Tipo de edición *");
+    expect(optionTexts(editionType)).toEqual([
+      "Elige un tipo",
+      "Bolsillo",
+      "Tapa dura"
+    ]);
+    expect(selectedText(editionType)).toBe("Elige un tipo");
+
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual(["Español"]);
+    expect(groupTexts(element, "Idiomas: disponibles")).toEqual([
+      "Inglés",
+      "Francés"
+    ]);
+
+    const collection = labelControl(element, "Colección");
+    expect(optionTexts(collection)).toEqual([
+      "Sin colección",
+      "Austral",
+      "Biblioteca Básica"
+    ]);
+    expect(selectedText(collection)).toBe("Sin colección");
+    expect(labelControl(element, "Nº en la colección").disabled).toBe(true);
+
+    const house = labelControl(element, "Casa *");
+    expect(house.disabled).toBe(false);
+    expect(optionTexts(house)).toEqual([
+      "Elige una casa",
+      "Casa Norte",
+      "Casa Sur"
+    ]);
+    const room = labelControl(element, "Habitación *");
+    const bookcase = labelControl(element, "Estantería *");
+    const shelf = labelControl(element, "Balda *");
+    [room, bookcase, shelf].forEach((select) =>
+      expect(select.disabled).toBe(true)
+    );
+    expect(selectedText(room)).toBe("Elige antes la casa");
+    expect(selectedText(bookcase)).toBe("Elige antes la habitación");
+    expect(selectedText(shelf)).toBe("Elige antes la estantería");
+  });
+
+  // J21
+  it("hides the edition fields without emptying them when the checkbox is cleared", async () => {
+    const element = await mount();
+    await fillEdition(element);
+    await type(labelControl(element, "ISBN"), "978-84");
+    await click(groupItem(element, "Idiomas: disponibles", "Inglés"));
+    await click(buttonByAriaLabel(element, "Pasar idiomas a seleccionados"));
+
+    await click(labelControl(element, EDITION_CHECK));
+
+    const labels = Array.from(element.shadowRoot.querySelectorAll("label")).map(
+      (l) => normalize(l.textContent)
+    );
+    expect(labels).not.toContain("Nombre de la edición *");
+    expect(labels).not.toContain("Casa *");
+    expect(normalize(element.shadowRoot.textContent)).toContain(
+      "Se guardará solo el libro, sin ejemplar."
+    );
+
+    await click(labelControl(element, EDITION_CHECK));
+
+    expect(normalize(element.shadowRoot.textContent)).not.toContain(
+      "Se guardará solo el libro, sin ejemplar."
+    );
+    expect(labelControl(element, "Nombre de la edición *").value).toBe(
+      "Bolsillo"
+    );
+    expect(labelControl(element, "Páginas *").value).toBe("320");
+    expect(labelControl(element, "ISBN").value).toBe("978-84");
+    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
+      "Bolsillo"
+    );
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
+      "Español",
+      "Inglés"
+    ]);
+    expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
+    expect(selectedText(labelControl(element, "Habitación *"))).toBe("Salón");
+    expect(selectedText(labelControl(element, "Estantería *"))).toBe(
+      "Estantería roja"
+    );
+    expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
+  });
+
+  // J22
+  it("previews the cover and falls back to «Sin portada» when there is no image", async () => {
+    const element = await mount();
+
+    expect(element.shadowRoot.querySelector("img")).toBeNull();
+    expect(normalize(element.shadowRoot.textContent)).toContain("Sin portada");
+
+    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
+
+    const image = element.shadowRoot.querySelector("img");
+    expect(image).not.toBeNull();
+    expect(image.getAttribute("src")).toBe("https://x.test/c.jpg");
+    expect(normalize(element.shadowRoot.textContent)).not.toContain(
+      "Sin portada"
+    );
+
+    image.dispatchEvent(new CustomEvent("error"));
+    await flushPromises();
+
+    expect(element.shadowRoot.querySelector("img")).toBeNull();
+    expect(normalize(element.shadowRoot.textContent)).toContain("Sin portada");
+  });
+
+  // J23
+  it("filters the location by cascade, empties the levels below and never chooses alone", async () => {
+    const element = await mount();
+    const house = labelControl(element, "Casa *");
+    const room = labelControl(element, "Habitación *");
+    const bookcase = labelControl(element, "Estantería *");
+    const shelf = labelControl(element, "Balda *");
+
+    await choose(house, HOUSE_1);
+
+    expect(room.disabled).toBe(false);
+    expect(optionTexts(room)).toEqual([
+      "Elige una habitación",
+      "Salón",
+      "Despacho"
+    ]);
+    expect(selectedText(room)).toBe("Elige una habitación");
+    expect(bookcase.disabled).toBe(true);
+
+    // One single option is not chosen automatically either.
+    await choose(house, HOUSE_2);
+    expect(optionTexts(room)).toEqual(["Elige una habitación", "Estudio"]);
+    expect(selectedText(room)).toBe("Elige una habitación");
+
+    await choose(house, HOUSE_1);
+    await choose(room, ROOM_1);
+    expect(optionTexts(bookcase)).toEqual([
+      "Elige una estantería",
+      "Estantería roja",
+      "Estantería azul"
+    ]);
+    await choose(bookcase, BOOKCASE_1);
+    expect(optionTexts(shelf)).toEqual([
+      "Elige una balda",
+      "Balda alta",
+      "Balda baja"
+    ]);
+    await choose(shelf, SHELF_1);
+
+    await choose(house, HOUSE_2);
+    expect(selectedText(room)).toBe("Elige una habitación");
+    expect(selectedText(bookcase)).toBe("Elige antes la habitación");
+    expect(bookcase.disabled).toBe(true);
+    expect(selectedText(shelf)).toBe("Elige antes la estantería");
+    expect(shelf.disabled).toBe(true);
+
+    await choose(house, HOUSE_1);
+    await choose(room, ROOM_1);
+    await choose(bookcase, BOOKCASE_1);
+    await choose(house, "");
+    expect(selectedText(house)).toBe("Elige una casa");
+    expect(room.disabled).toBe(true);
+    expect(bookcase.disabled).toBe(true);
+    expect(shelf.disabled).toBe(true);
+    expect(selectedText(room)).toBe("Elige antes la casa");
+  });
+
+  // J24
+  it("enables the collection number with a collection and empties it without one", async () => {
+    const element = await mount();
+
+    await choose(labelControl(element, "Colección"), COLLECTION_A);
+
+    const number = labelControl(element, "Nº en la colección");
+    expect(number.disabled).toBe(false);
+    const labels = Array.from(element.shadowRoot.querySelectorAll("label")).map(
+      (l) => normalize(l.textContent)
+    );
+    expect(labels).toContain("Nº en la colección");
+    expect(labels).not.toContain("Nº en la colección *");
+
+    await type(number, "4");
+    await choose(labelControl(element, "Colección"), "");
+
+    expect(number.value).toBe("");
+    expect(number.disabled).toBe(true);
+  });
+
+  // J25
+  it("lists what is missing from the edition, marks each field and the first unchosen location level", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe(
+      "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
+    );
+    const text = normalize(element.shadowRoot.textContent);
+    expect(text).toContain("Falta el nombre de la edición.");
+    expect(text).toContain("Faltan las páginas.");
+    expect(text).toContain("Falta el tipo de edición.");
+    expect(text).toContain("Falta la ubicación de la copia.");
+    const marked = (label) =>
+      labelControl(element, label).getAttribute("aria-invalid") === "true";
+    expect(marked("Nombre de la edición *")).toBe(true);
+    expect(marked("Páginas *")).toBe(true);
+    expect(marked("Tipo de edición *")).toBe(true);
+    expect(marked("Casa *")).toBe(true);
+    expect(marked("Habitación *")).toBe(false);
+
+    await choose(labelControl(element, "Casa *"), HOUSE_1);
+    expect(marked("Casa *")).toBe(false);
+    await choose(labelControl(element, "Habitación *"), ROOM_1);
+    await type(labelControl(element, "Nombre de la edición *"), "   ");
+    await click(buttonByText(element, "Guardar"));
+
+    expect(marked("Casa *")).toBe(false);
+    expect(marked("Estantería *")).toBe(true);
+    expect(marked("Balda *")).toBe(false);
+    expect(barText(element)).toBe(
+      "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
+    );
+
+    await type(labelControl(element, "Páginas *"), "5");
+    expect(marked("Páginas *")).toBe(false);
+    await choose(labelControl(element, "Tipo de edición *"), "Pocket");
+    expect(marked("Tipo de edición *")).toBe(false);
+    expect(saveBook).not.toHaveBeenCalled();
+  });
+
+  // J26
+  it("rejects pages and collection number that are not a whole number above 0, in the order of the bar", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await fillEdition(element);
+    await choose(labelControl(element, "Colección"), COLLECTION_A);
+    await type(labelControl(element, "Páginas *"), "0");
+    await type(labelControl(element, "Nº en la colección"), "0");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe(
+      "Las páginas deben ser un número entero mayor que 0. El nº en la colección debe ser un número entero mayor que 0."
+    );
+    const text = normalize(element.shadowRoot.textContent);
+    expect(text).toContain(
+      "Las páginas deben ser un número entero mayor que 0."
+    );
+
+    await type(labelControl(element, "Páginas *"), "2.5");
+    await click(buttonByText(element, "Guardar"));
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toContain(
+      "Las páginas deben ser un número entero mayor que 0."
+    );
+
+    // Saga number, pages, collection number and author, in that order.
+    await click(buttonByText(element, "Añadir autor"));
+    const selects = authorSelects(element);
+    await choose(selects[0], AUTHOR_A);
+    await choose(selects[1], AUTHOR_A);
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await type(labelControl(element, "Nº en la saga *"), "-1");
+    await type(labelControl(element, "Páginas *"), "0");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).not.toHaveBeenCalled();
+    expect(barText(element)).toBe(
+      "El número en la saga no puede ser negativo. Las páginas deben ser un número entero mayor que 0. El nº en la colección debe ser un número entero mayor que 0. Ana está en más de una fila de Autores."
+    );
+  });
+
+  // J27
+  it("does not check the edition fields when the checkbox is cleared", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await type(labelControl(element, "Páginas *"), "0");
+    await click(labelControl(element, EDITION_CHECK));
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(saveBook.mock.calls[0][0].edition).toBeNull();
+    expect(saveBook.mock.calls[0][0].shelfId).toBeNull();
+  });
+
+  // J28
+  it("sends the edition with the clean ISBN, the languages in order and the shelf", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await fillEdition(element);
+    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
+    await type(labelControl(element, "ISBN"), " 978-84-376-0494-7 ");
+    await click(groupItem(element, "Idiomas: disponibles", "Francés"));
+    await click(groupItem(element, "Idiomas: disponibles", "Inglés"));
+    await click(buttonByAriaLabel(element, "Pasar idiomas a seleccionados"));
+    await choose(labelControl(element, "Colección"), COLLECTION_A);
+    await type(labelControl(element, "Nº en la colección"), "3");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(saveBook.mock.calls[0][0].edition).toEqual({
+      Name: "Bolsillo",
+      Cover_URL__c: "https://x.test/c.jpg",
+      ISBN__c: "9788437604947",
+      Pages__c: 320,
+      Edition_Type__c: "Pocket",
+      Languages__c: "Spanish;English;French",
+      Collection__c: COLLECTION_A,
+      Collection_Number__c: 3
+    });
+    expect(saveBook.mock.calls[0][0].shelfId).toBe(SHELF_1);
+  });
+
+  // J28
+  it("sends no languages as null", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await fillEdition(element);
+    await click(groupItem(element, "Idiomas: seleccionados", "Español"));
+    await click(buttonByAriaLabel(element, "Quitar idiomas de seleccionados"));
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([]);
+    expect(saveBook.mock.calls[0][0].edition.Languages__c).toBeNull();
+    expect(saveBook.mock.calls[0][0].edition.ISBN__c).toBeNull();
+    expect(saveBook.mock.calls[0][0].edition.Collection__c).toBeNull();
+    expect(saveBook.mock.calls[0][0].edition.Collection_Number__c).toBeNull();
+  });
+
+  // J29
+  it("opens the book when the book, the authors, the edition and the copy were created", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "La isla");
+    await fillEdition(element);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__recordPage",
+      attributes: {
+        recordId: BOOK_ID,
+        objectApiName: "Book__c",
+        actionName: "view"
+      }
+    });
+  });
+
+  // J30
+  it("shows the edition block in «Guardado a medias» after the author blocks", async () => {
+    saveBook.mockResolvedValue(
+      savedResult({
+        authorFailures: [
+          { authorId: AUTHOR_B, message: "Beto ya tiene otro libro." }
+        ],
+        editionErrors: ["Primer fallo.", "Segundo fallo."]
+      })
+    );
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "la isla");
+    await click(buttonByText(element, "Añadir autor"));
+    const selects = authorSelects(element);
+    await choose(selects[0], AUTHOR_A);
+    await choose(selects[1], AUTHOR_B);
+    await fillEdition(element);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(navigate).not.toHaveBeenCalled();
+    const failedSection = sectionByHeading(element, "No se ha guardado");
+    const blocks = Array.from(failedSection.querySelectorAll(".failure"));
+    expect(blocks).toHaveLength(2);
+    expect(normalize(blocks[0].textContent)).toContain("Autor: Beto");
+    const edition = blocks[1];
+    const lines = Array.from(edition.querySelectorAll("p")).map((p) =>
+      normalize(p.textContent)
+    );
+    expect(lines).toEqual([
+      "Edición y copia",
+      "Primer fallo.",
+      "Segundo fallo.",
+      "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva."
+    ]);
+    expect(edition.querySelector(".line_strong").textContent).toBe(
+      "Edición y copia"
+    );
+  });
+
+  // J30
+  it("shows «Guardado a medias» when only the edition fails", async () => {
+    saveBook.mockResolvedValue(savedResult({ editionErrors: ["Fallo."] }));
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "la isla");
+    await fillEdition(element);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(navigate).not.toHaveBeenCalled();
+    const failed = normalize(
+      sectionByHeading(element, "No se ha guardado").textContent
+    );
+    expect(failed).toContain("Edición y copia");
+    expect(failed).toContain("Fallo.");
+    expect(failed).not.toContain("Autor:");
+    expect(buttonTexts(element)).toEqual(["Ir al libro"]);
   });
 });
