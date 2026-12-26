@@ -3,9 +3,9 @@
 Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-25
-Branch: feat/home-book-search
-Journal: .claude/journal/016-feat-home-book-search/
+Date: 2026-12-26
+Branch: chore/book-search-jest-tests
+Journal: .claude/journal/017-chore-book-search-jest-tests/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
