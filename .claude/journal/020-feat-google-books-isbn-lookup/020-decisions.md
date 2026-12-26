@@ -22,3 +22,5 @@ Branch: feat/google-books-isbn-lookup
   `x-goog-api-key`. El org los aceptó; ningún nombre, etiqueta ni valor decidido cambió.
 - **`LibraryManager`:** acceso al principal `GoogleBooksApi-GoogleBooksKey` y lectura de
   `UserExternalCredential` (solo `allowRead`). `LibraryReader` no se toca.
+- **Cierre de la tarea 01:** el dueño confirmó el 2026-12-26 que puso `ApiKey` a mano en el
+  principal `GoogleBooksKey`. La tarea 01 se marca `[x]` y el puntero pasa a la tarea 02.

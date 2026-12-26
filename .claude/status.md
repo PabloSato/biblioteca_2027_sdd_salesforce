@@ -1,18 +1,18 @@
 # Status
 
-Status: On review
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 Date: 2026-12-26
 Branch: feat/google-books-isbn-lookup
 Journal: .claude/journal/020-feat-google-books-isbn-lookup/
-Current task: .claude/journal/020-feat-google-books-isbn-lookup/tasks/01-google-books-credentials.md
+Current task: .claude/journal/020-feat-google-books-isbn-lookup/tasks/02-isbn-lookup-service.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Task 01 deployed and committed; waiting for the owner to set `ApiKey` by hand in the org.
+Task 01 closed (credentials deployed, `ApiKey` set by the owner); task 02 (ISBN lookup service) next.
 
 ## Key decisions (durable)
 
@@ -20,11 +20,11 @@ Task 01 deployed and committed; waiting for the owner to set `ApiKey` by hand in
      Full detail lives in NNN-decisions.md. -->
 
 - The API key is never in the repo, nor asked for, nor written as an example — owner rule.
-- Task 01 ends On review until the owner sets `ApiKey` by hand; task 02 waits for it.
-- Manual setup pending: Setup → Named Credentials → External Credentials → `API de Google
-Books` → Principals → `GoogleBooksKey` → Edit → Authentication Parameters → Add `ApiKey`.
-  When the owner confirms it, tick task 01 `[x]` in the plan and point to task 02.
+- External Credential `GoogleBooksApi` (principal `GoogleBooksKey`) and Named Credential
+  `GoogleBooks` (`https://www.googleapis.com/books/v1`) exist in the org; `LibraryManager` has
+  the principal access. The service adds `/volumes?q=isbn:<ISBN>`; its class access in
+  `LibraryManager` is task 02's.
 
 ## Next steps
 
-- Owner confirms `ApiKey` is set → close 01 → 02 isbn-lookup-service → 03 documentation.
+- 02 isbn-lookup-service → 03 documentation.
