@@ -46,3 +46,12 @@ Alternatives rejected: tocar el controlador para que devuelva el literal esperad
 Files touched: `force-app/main/default/classes/LatestAdditionsController.cls`, `force-app/main/default/classes/LatestAdditionsControllerTest.cls` (escrito por `test-writer`), `force-app/main/default/lwc/latestAdditions/`, `force-app/main/default/permissionsets/LibraryManager.permissionset-meta.xml`, `force-app/main/default/flexipages/Library_Home.flexipage-meta.xml`
 
 Resultado: red de `test-writer` con 7 de 7 en rojo por aserción; Jest de `latestAdditions` 14 de 14; deploy real `0Affj00000ew5I1CAI` con 7 de 7 tests. El primer deploy, `0Affj00000ew4sDCAQ`, falló en C6 y no guardó nada. Lint sin Critical ni High (585 violaciones Moderate, Low o Info, casi todas de código anterior; las propias son de la misma pauta: ApexDoc `@return`, `RunAs` y el `100%` del `.cover`, idéntico a `bookSearch.css`). La salida del lint se trunca en el harness: la tabla final se leyó del fichero que guarda el harness, con Read. Análisis parcial.
+
+### 2026-12-26 — Tarea 04: «Añadir» desplegado en `region3` de `Library_Home`
+
+Decision: LWC `addRecords` con `lightning-card` «Añadir» y tres botones a todo el ancho: «Nuevo libro» (`brand`) y «Nueva edición» (`neutral`), desactivados y sin `onclick`, `title` ni texto de ayuda; y «Nueva copia», que navega con `NavigationMixin` a `standard__objectPage` (`Copy__c`, `new`) sin valores por defecto. `Library_Home` solo gana `addRecords` en `region3`. Sin desviaciones respecto a la tarea.
+Why: cumple A1–A3 de la spec; los botones de libro y edición se activarán en la feature que cree sus pantallas de alta.
+Alternatives rejected: ninguna (la tarea no dejaba opciones).
+Files touched: `force-app/main/default/lwc/addRecords/` (`.html`, `.js`, `.js-meta.xml`, `__tests__/addRecords.test.js`), `force-app/main/default/flexipages/Library_Home.flexipage-meta.xml`
+
+Resultado: Jest de `addRecords` 3 de 3; deploy real `0Affj00000ew6afCAA` (2 de 2 componentes, sin tests de Apex); lint sin Critical ni High (586 violaciones Moderate, Low o Info, casi todas de código anterior; la propia es un Info de `cpd` por el mock de `lightning/navigation`, copiado de `bookSearch.test.js` como pedía la tarea). Análisis parcial.

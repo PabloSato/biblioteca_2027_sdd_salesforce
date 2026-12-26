@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/home-latest-additions
 Journal: .claude/journal/018-feat-home-latest-additions/
-Current task: .claude/journal/018-feat-home-latest-additions/tasks/04-add-records.md
+Current task: .claude/journal/018-feat-home-latest-additions/tasks/05-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Tasks 01 (no edition left without books), 02 (own template + Library_Home switch) and 03 (latestAdditions LWC in region2) done; task 04 (add records) next.
+Tasks 01 (no edition left without books), 02 (own template + Library_Home switch), 03 (latestAdditions LWC in region2) and 04 (addRecords LWC in region3) done; task 05 (documentation) next.
 
 ## Key decisions (durable)
 
@@ -26,4 +26,4 @@ Tasks 01 (no edition left without books), 02 (own template + Library_Home switch
 
 ## Next steps
 
-- Phase 3: execute task 04, then 05.
+- Phase 3: execute task 05 (last: closes the branch with the cleanup).

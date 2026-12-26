@@ -1,0 +1,93 @@
+import { createElement } from "lwc";
+import { navigate } from "lightning/navigation";
+import AddRecords from "c/addRecords";
+
+// The stub of lightning/navigation that ships with sfdx-lwc-jest does not record the
+// calls to Navigate, so the module is replaced by the same contract plus a `navigate`
+// mock that records them.
+jest.mock("lightning/navigation", () => {
+  const Navigate = Symbol("Navigate");
+  const GenerateUrl = Symbol("GenerateUrl");
+  const navigateMock = jest.fn();
+  const NavigationMixin = (Base) =>
+    class extends Base {
+      [Navigate](pageReference) {
+        navigateMock(pageReference);
+      }
+      [GenerateUrl]() {
+        return Promise.resolve("https://www.example.com");
+      }
+    };
+  NavigationMixin.Navigate = Navigate;
+  NavigationMixin.GenerateUrl = GenerateUrl;
+  return { NavigationMixin, navigate: navigateMock };
+});
+
+function mount() {
+  const element = createElement("c-add-records", { is: AddRecords });
+  document.body.appendChild(element);
+  return element;
+}
+
+function buttons(element) {
+  return Array.from(element.shadowRoot.querySelectorAll("lightning-button"));
+}
+
+describe("c-add-records", () => {
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+    jest.clearAllMocks();
+  });
+
+  // A1
+  it("shows the title and the three buttons in order, none with a title", () => {
+    const element = mount();
+
+    const card = element.shadowRoot.querySelector("lightning-card");
+    expect(card.title).toBe("Añadir");
+
+    const list = buttons(element);
+    expect(list.map((b) => b.label)).toEqual([
+      "Nuevo libro",
+      "Nueva edición",
+      "Nueva copia"
+    ]);
+    expect(list[0].variant).toBe("brand");
+    list.forEach((b) => {
+      expect(b.title).toBeFalsy();
+      expect(b.alternativeText).toBeFalsy();
+    });
+  });
+
+  // A2
+  it("keeps «Nuevo libro» and «Nueva edición» disabled and they do not navigate", () => {
+    const element = mount();
+    const [newBook, newEdition] = buttons(element);
+
+    expect(newBook.disabled).toBe(true);
+    expect(newEdition.disabled).toBe(true);
+
+    newBook.click();
+    newEdition.click();
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // A3
+  it("opens the standard new Copy form from «Nueva copia»", () => {
+    const element = mount();
+    const newCopy = buttons(element)[2];
+
+    expect(newCopy.disabled).toBeFalsy();
+
+    newCopy.click();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__objectPage",
+      attributes: { objectApiName: "Copy__c", actionName: "new" }
+    });
+  });
+});
