@@ -1,0 +1,11 @@
+<design:component label="Cabecera y dos columnas, lateral derecho">
+    <flexipage:template>
+        <flexipage:region name="region1" defaultWidth="Xlarge" />
+        <flexipage:region name="region2" defaultWidth="Large" />
+        <flexipage:region name="region3" defaultWidth="Small" />
+    </flexipage:template>
+    <design:supportedFormFactors>
+        <design:supportedFormFactor type="Large" />
+        <design:supportedFormFactor type="Small" />
+    </design:supportedFormFactors>
+</design:component>

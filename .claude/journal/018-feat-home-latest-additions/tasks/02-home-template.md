@@ -112,6 +112,12 @@ Del bundle generado quedan solo tres ficheros; los demás (controller, helper, r
 </aura:component>
 ```
 
+Nota sobre el `.design` (corregido tras el primer deploy, que falló con «The formfactor type
+'SMALL' isn't valid»): no lleva `<flexipage:formfactor>` en las regiones, porque su `type`
+solo admite Medium y Large y el móvil se gestiona solo. Cada región lleva `name` y
+`defaultWidth` (obligatorio). El apilado en móvil lo resuelve el `.cmp`, no el `.design`.
+`design:supportedFormFactors` con Large y Small sí es obligatorio en una App Page.
+
 Con `size="12"` y `largeDeviceSize` 8/4: en pantallas de escritorio, ancha a la izquierda
 (dos tercios) y estrecha a la derecha (un tercio); en teléfono (y tableta en vertical), una
 sola columna en el orden region1, region2, region3.
@@ -121,15 +127,9 @@ sola columna en el orden region1, region2, region3.
 ```xml
 <design:component label="Cabecera y dos columnas, lateral derecho">
     <flexipage:template>
-        <flexipage:region name="region1" defaultWidth="LARGE">
-            <flexipage:formfactor type="SMALL" width="SMALL" />
-        </flexipage:region>
-        <flexipage:region name="region2" defaultWidth="MEDIUM">
-            <flexipage:formfactor type="SMALL" width="SMALL" />
-        </flexipage:region>
-        <flexipage:region name="region3" defaultWidth="SMALL">
-            <flexipage:formfactor type="SMALL" width="SMALL" />
-        </flexipage:region>
+        <flexipage:region name="region1" defaultWidth="Xlarge" />
+        <flexipage:region name="region2" defaultWidth="Large" />
+        <flexipage:region name="region3" defaultWidth="Small" />
     </flexipage:template>
     <design:supportedFormFactors>
         <design:supportedFormFactor type="Large" />

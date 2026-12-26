@@ -20,7 +20,7 @@
     </flexiPageRegions>
     <masterLabel>Inicio</masterLabel>
     <template>
-        <name>flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar</name>
+        <name>c:appHomeHeaderTwoColumnsRightSidebar</name>
     </template>
     <type>AppPage</type>
 </FlexiPage>

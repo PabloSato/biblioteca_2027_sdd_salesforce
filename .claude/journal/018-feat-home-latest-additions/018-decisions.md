@@ -28,3 +28,12 @@ Alternatives rejected: ninguna (la tarea no dejaba opciones).
 Files touched: `force-app/main/default/triggers/BookEditionTrigger.trigger`, `force-app/main/default/classes/BookEditionHandler.cls`, `force-app/main/default/classes/BookEditionTriggerTest.cls` (escrito por `test-writer`)
 
 Resultado: red de `test-writer` con 26 de 28 pasando (D1 y D3 rojos en la aserción, como se esperaba); deploy real `0Affj00000ew0yHCAQ` con 28 de 28 tests pasando; lint sin Critical ni High. Quedan sin probar en esta tarea la cascada, el cambio de libro y la excepción de `Skip_Copy_Guard__c` (los cubre la suite completa del pre-push). Análisis parcial.
+
+### 2026-12-26 — Tarea 02: plantilla propia y `Library_Home` desplegadas
+
+Decision: el primer deploy falló con «The formfactor type 'SMALL' isn't valid» en el `.design` copiado de la tarea. El propietario decide quitar todas las líneas `<flexipage:formfactor>` de las regiones (su `type` solo admite Medium y Large; el móvil se gestiona solo) y dar a cada región `name` y `defaultWidth` (obligatorio): `region1` Xlarge, `region2` Large, `region3` Small. Se mantiene `design:supportedFormFactors` con Large y Small, obligatorio en una App Page. El apilado en móvil lo resuelve el `.cmp` (`size="12"` y `largeDeviceSize` 8/4). Sin `label` en las regiones (no lo tenían y es opcional).
+Why: el fallo era de contenido del task file, no de prefijo ni de nombres de región; no hizo falta el plan B.
+Alternatives rejected: cambiar `SMALL` por `Small` (en `formfactor` no es válido con ninguna grafía); plan B (desplegar solo la plantilla y cambiar la página por clics).
+Files touched: `force-app/main/default/aura/appHomeHeaderTwoColumnsRightSidebar/` (`.cmp`, `.design`, `.cmp-meta.xml`), `force-app/main/default/flexipages/Library_Home.flexipage-meta.xml`, `.claude/journal/018-feat-home-latest-additions/tasks/02-home-template.md`
+
+Resultado: los dos supuestos sin documentar quedan confirmados por el deploy real `0Affj00000ew2iLCAQ` (2 de 2 componentes, sin tests de Apex): la plantilla propia se referencia con el prefijo `c:` y los nombres `region1`, `region2` y `region3` de la página coinciden con los de la plantilla. Lint sin Critical ni High (574 violaciones Moderate, Low o Info, todas de código anterior). El primer deploy fallido, `0Affj00000ew1zBCAQ`, no guardó nada. Análisis parcial.
