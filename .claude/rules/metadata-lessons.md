@@ -52,6 +52,12 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
   its license `SalesforceAPIIntegrationPsl` does not allow Apex class access. Permissions
   of new classes go only to `LibraryManager` — owner decision, branch 016.
 
+## Credentials
+
+- The API key of an external service is never in the repo, never asked for and never written
+  as an example, not even a fake one. The owner types it by hand in the org (recorded as a
+  manual exception in the branch's `NNN-decisions.md`) — owner rule, branch 020.
+
 ## Verifying in the org
 
 - A retrieved formula field omits `<formulaTreatBlanksAs>BlankAsBlank` (platform default):
