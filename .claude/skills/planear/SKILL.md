@@ -9,9 +9,21 @@ You are running Phase 2 (Plan). Read `NNN-spec.md` and break it into ordered wor
 ## What you produce
 
 - `NNN-plan.md`: the index, with the task list, order, `[ ]`/`[x]` state and the branch `Status`.
-- One file per task in `tasks/` (`tasks/01-<slug>.md`, ...), each embedding the slice of spec it needs. An executor with no conversation context must be able to deliver it with no choices left. If two developers who never saw the spec could each deliver something the owner would accept, the task is only a title: rewrite it.
+- One file per task in `tasks/` (`tasks/01-<slug>.md`, ...), each embedding the slice of spec it needs. An executor with no conversation context must know exactly what to deliver without opening the spec.
 
 Build both from the copies in `.claude/templates/`.
+
+## What, not how
+
+You decide what the task must achieve; the executor decides how to code it and proposes it at Gate A.
+
+- Fix: cases, rules, exact texts, API names, expected errors, and the public signatures that tests or other tasks use.
+- Leave out: code, file contents, markup, private methods, and descriptions of the code in prose.
+- If two developers could deliver different observable behaviour, the task is underspecified: add detail. If they would only write different code, it is fine as it is.
+- Only exception: a technical detail the executor cannot work out from the repo. Give the reason, and say how you verified it or mark it `UNVERIFIED`.
+- State each thing once. The work order refers to the spec slice instead of repeating it.
+
+Before presenting the plan, reread every task and remove whatever breaks these rules.
 
 ## How to slice
 
