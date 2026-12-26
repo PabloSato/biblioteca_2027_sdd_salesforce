@@ -19,3 +19,12 @@ Decision: `BookEditionTriggerTest.unlinkingOnlyEditionWithCopyClearsBookOwned` y
 Why: la regla nueva rechaza ese borrado; lo que comprueban los tests no cambia.
 Alternatives rejected: ninguna.
 Files touched: `.claude/journal/018-feat-home-latest-additions/tasks/01-edition-keeps-a-book.md`
+
+### 2026-12-26 — Tarea 01 cerrada: una edición nunca se queda sin libros
+
+Decision: `BookEditionTrigger` gana `before delete` y `BookEditionHandler.preventRemovingLastBook` rechaza, con `addError` sin campo, todos los Libro-Edición de una edición que quedaría sin libros en la operación. Usa una sola consulta agregada `WITH USER_MODE` por operación (`total` de la edición menos los que se borran, rechaza si es 0 o menos). Sin desviaciones respecto a la tarea.
+Why: cumple D1–D4 de la spec; el borrado en cascada no se ve afectado porque la plataforma no lanza el trigger del hijo.
+Alternatives rejected: ninguna (la tarea no dejaba opciones).
+Files touched: `force-app/main/default/triggers/BookEditionTrigger.trigger`, `force-app/main/default/classes/BookEditionHandler.cls`, `force-app/main/default/classes/BookEditionTriggerTest.cls` (escrito por `test-writer`)
+
+Resultado: red de `test-writer` con 26 de 28 pasando (D1 y D3 rojos en la aserción, como se esperaba); deploy real `0Affj00000ew0yHCAQ` con 28 de 28 tests pasando; lint sin Critical ni High. Quedan sin probar en esta tarea la cascada, el cambio de libro y la excepción de `Skip_Copy_Guard__c` (los cubre la suite completa del pre-push). Análisis parcial.

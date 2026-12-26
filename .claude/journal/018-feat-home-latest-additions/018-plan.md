@@ -8,7 +8,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — edition-keeps-a-book → tasks/01-edition-keeps-a-book.md
+- [x] 01 — edition-keeps-a-book → tasks/01-edition-keeps-a-book.md
 - [ ] 02 — home-template → tasks/02-home-template.md
 - [ ] 03 — latest-additions → tasks/03-latest-additions.md <!-- depends on: 02 -->
 - [ ] 04 — add-records → tasks/04-add-records.md <!-- depends on: 02 -->
