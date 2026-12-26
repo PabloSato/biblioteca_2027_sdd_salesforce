@@ -17,3 +17,14 @@ detail lives in each branch's `NNN-decisions.md`.
 - In Jest, `jest.config.js` already maps `c/libraryTheme` to its `.css`, because the
   `sfdx-lwc-jest` resolver only tries `ts`, `js` and `html` for `c/`. No extra mapping per
   component — branch 019.
+
+## Templates and state (branch 021)
+
+- `textarea` takes no `value` binding (LWC1057). Set `textarea.value` in `renderedCallback`
+  from the state, only when it differs, so what the user types is not overwritten.
+- Cascading `select`s (house → room → bookcase → shelf): `renderedCallback` must set each
+  `select.value` from the state. `selected` on the options alone fails when a lower level is
+  emptied.
+- LWC rewrites static `id`s. Inside the template, query by `data-id`, never by `#id`.
+- Alphabetical order of every record list on screen = `Normalized_Name__c` (authors: VV.AA.
+  first).

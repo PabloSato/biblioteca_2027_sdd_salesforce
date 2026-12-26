@@ -300,3 +300,11 @@ AccessLevel.USER_MODE)`; si falla, `error` son los mensajes de la org unidos por
   una bandera para sincronizar la sinopsis (la comparación con el estado basta).
   Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
   `libraryTheme.css`, `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.
+
+## Tarea 07 — Documentación
+
+- Actualizadas las entradas «Alta de libros (`BookService.createBook`)» de `docs/behaviour/Book__c.md` y «Alta de ediciones (`BookService.createEdition`)» de `docs/behaviour/Edition__c.md` con el texto de la tarea: «Se dispara» ya cita la pantalla «Nuevo libro» y «Corregir la edición», «Código» añade `NewBookController.cls` y «Desde» añade «cambia en 021-feat-new-book-screen». «Hace» no cambia.
+- Comprobado leyendo el código: `saveBook` llama a `BookService.createBook`, `saveEdition` a `BookService.createEdition`, y `newBook.js` los llama desde «Guardar» del alta y de «Corregir la edición».
+- Sin cambios en `force-app/`, así que no hubo deploy. Lint sin violaciones Critical ni High.
+  Why: la pantalla no añade comportamiento al guardar o borrar registros, solo cambian esas dos entradas.
+  Files touched: `docs/behaviour/Book__c.md`, `docs/behaviour/Edition__c.md`.
