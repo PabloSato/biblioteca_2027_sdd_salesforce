@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/home-client-design
 Journal: .claude/journal/019-feat-home-client-design/
-Current task: .claude/journal/019-feat-home-client-design/tasks/04-book-search.md
+Current task: .claude/journal/019-feat-home-client-design/tasks/05-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Fase 3, tarea 04 (`bookSearch` con el diseño del cliente). La 01 (distribución), la 02 (`libraryTheme` y `addRecords`) y la 03 (`latestAdditions`) están cerradas.
+Fase 3, tarea 05 (documentación). La 01 (distribución), la 02 (`libraryTheme` y `addRecords`), la 03 (`latestAdditions`) y la 04 (`bookSearch`) están cerradas.
 
 ## Key decisions (durable)
 
@@ -26,4 +26,4 @@ Fase 3, tarea 04 (`bookSearch` con el diseño del cliente). La 01 (distribución
 
 ## Next steps
 
-- Tareas 04 → 05 en orden, según `019-plan.md`.
+- Tarea 05 (la última), según `019-plan.md`.

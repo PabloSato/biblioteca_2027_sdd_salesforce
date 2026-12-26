@@ -124,3 +124,55 @@ leyó el tramo de avisos Moderate de la salida, que es de otros archivos que ya 
 Why: decisión del spec; no es un defecto.
 Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
 Files touched: ninguno.
+
+### 2026-12-26 — `bookSearch` con campos nativos, lupa y «x» con `lightning-icon`
+
+Decision: `bookSearch` deja `lightning-card`, `lightning-layout`, `lightning-input`,
+`lightning-combobox` y `lightning-button` y usa una `<section class="card">` con `<h2>`, un
+`<input type="search">`, dos `<select>` con `<label for>` y botones nativos. La lupa
+(`utility:search`) y la «x» (`utility:clear`) son `lightning-icon` de tamaño `x-small` y gris
+estándar de SLDS; la lupa es decorativa y la «x» es un `<button aria-label="Borrar texto">`
+que solo existe con texto. El campo escucha `input`, así que busca tecla a tecla con los
+300 ms de siempre. La «x» propia del navegador se oculta con
+`::-webkit-search-cancel-button`. La «x» llama a `applyText("")`, la misma lógica que borrar a
+mano, deja los filtros como están y devuelve el foco al campo. Cada `<option>` lleva `selected`
+según el valor actual, así «Todas» y «Todos» salen elegidos al cargar y tras «Borrar
+búsqueda». El contador pasa a la clase `count`. Cada libro mide 190px como máximo.
+Se quedan `lightning-spinner` y los avisos de error SLDS. `bookSearch.css` importa
+`c/libraryTheme`.
+Why: los styling hooks `--slds-c-*` y sobrescribir el interior de componentes base no están
+soportados en SLDS 2 (decisión del propietario).
+Alternatives rejected: `lightning-input` con estilos encima; `type="text"` en el campo.
+Files touched: `force-app/main/default/lwc/bookSearch/bookSearch.html`, `.js`, `.css` (nuevo),
+`__tests__/bookSearch.test.js`.
+
+### 2026-12-26 — Tamaño y gris de la lupa y de la «x» de `bookSearch`
+
+Decision: el spec dice «el tamaño y el gris que tienen ahora» sin números, y esos iconos los
+dibujaba `lightning-input` por dentro, así que el código no los daba. Se usa `x-small` (14px)
+y el gris estándar de SLDS, fuera de `libraryTheme`. Aprobado por el propietario. No se puede
+comprobar contra el aspecto de hoy hasta su revisión final.
+Why: es un valor que faltaba en el spec, no un detalle de cómo programarlo.
+Alternatives rejected: rellenar el valor sin preguntar.
+Files touched: ninguno.
+
+### 2026-12-26 — Eventos `CustomEvent` en los helpers de `bookSearch.test.js`
+
+Decision: los helpers `type` y `choose` disparan `new CustomEvent("input" | "change", { bubbles: true })`
+y no `new Event(...)`. Los helpers asertan que el elemento existe, para que el rojo sea en
+aserciones. Tras el primer lint salieron dos avisos Moderate `prefer-custom-event` míos; se
+arreglaron y se repitieron Jest y lint.
+Why: `new Event` daba Moderate nuevos en el lint, y un rojo con `TypeError` no distingue un
+test mal escrito de un componente que no cumple el spec.
+Alternatives rejected: dejar los avisos porque no bloquean el gate.
+Files touched: `force-app/main/default/lwc/bookSearch/__tests__/bookSearch.test.js`.
+
+### 2026-12-26 — Avisos Low aceptados en `bookSearch.css`
+
+Decision: `run-lint.sh` da avisos Low `no-hardcoded-values-slds2` en `bookSearch.css`, por el
+mismo motivo que en `addRecords.css` y `latestAdditions.css`: el spec exige las medidas del
+cliente tal cual. Sin Critical ni High. El único Moderate de `bookSearch` es el
+`no-inline-disable` de `bookSearch.js`, que ya existía (el `eslint-disable` del temporizador).
+Why: decisión del spec; no es un defecto.
+Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
+Files touched: ninguno.

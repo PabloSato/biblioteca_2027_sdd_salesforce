@@ -85,32 +85,62 @@ async function mount() {
   return element;
 }
 
+const TEXT_LABEL = "Título, autor, saga, universo o colección";
+
+// Each helper asserts that the native element exists, so a missing one fails on an assertion.
 function textBox(element) {
-  return element.shadowRoot.querySelector("lightning-input");
+  const input = element.shadowRoot.querySelector("input[type='search']");
+  expect(input).not.toBeNull();
+  return input;
 }
 
-function combobox(element, label) {
-  return Array.from(
-    element.shadowRoot.querySelectorAll("lightning-combobox")
-  ).find((c) => c.label === label);
+function labelControl(element, text) {
+  const label = Array.from(element.shadowRoot.querySelectorAll("label")).find(
+    (l) => normalize(l.textContent) === text
+  );
+  expect(label).toBeDefined();
+  return label.control;
+}
+
+function select(element, label) {
+  const control = labelControl(element, label);
+  expect(control).not.toBeNull();
+  expect(control.tagName).toBe("SELECT");
+  return control;
+}
+
+function optionTexts(selectElement) {
+  return Array.from(selectElement.options).map((o) => normalize(o.textContent));
+}
+
+function selectedText(selectElement) {
+  return normalize(
+    selectElement.options[selectElement.selectedIndex].textContent
+  );
 }
 
 function clearButton(element) {
-  return Array.from(
-    element.shadowRoot.querySelectorAll("lightning-button")
-  ).find((b) => b.label === "Borrar búsqueda");
+  const button = Array.from(element.shadowRoot.querySelectorAll("button")).find(
+    (b) => normalize(b.textContent) === "Borrar búsqueda"
+  );
+  expect(button).toBeDefined();
+  return button;
+}
+
+function clearTextButton(element) {
+  return element.shadowRoot.querySelector("button[aria-label='Borrar texto']");
 }
 
 function type(element, value) {
-  textBox(element).dispatchEvent(
-    new CustomEvent("change", { detail: { value } })
-  );
+  const input = textBox(element);
+  input.value = value;
+  input.dispatchEvent(new CustomEvent("input", { bubbles: true }));
 }
 
 function choose(element, label, value) {
-  combobox(element, label).dispatchEvent(
-    new CustomEvent("change", { detail: { value } })
-  );
+  const control = select(element, label);
+  control.value = value;
+  control.dispatchEvent(new CustomEvent("change", { bubbles: true }));
 }
 
 async function typeAndWait(element, value) {
@@ -120,7 +150,7 @@ async function typeAndWait(element, value) {
 }
 
 function counter(element) {
-  return element.shadowRoot.querySelector("p.slds-text-heading_small");
+  return element.shadowRoot.querySelector(".count");
 }
 
 function bookLinks(element) {
@@ -399,6 +429,111 @@ describe("c-book-search", () => {
     });
   });
 
+  describe("Campos nativos", () => {
+    // B-x1
+    it("los tres campos tienen su nombre accesible", async () => {
+      const element = await mount();
+
+      expect(labelControl(element, TEXT_LABEL)).toBe(textBox(element));
+      expect(select(element, "Etiqueta")).not.toBeNull();
+      expect(select(element, "Idioma")).not.toBeNull();
+    });
+
+    // B-x2
+    it("los desplegables muestran Todas / Todos y las opciones cargadas", async () => {
+      const element = await mount();
+
+      const tagBox = select(element, "Etiqueta");
+      const languageBox = select(element, "Idioma");
+      expect(optionTexts(tagBox)).toEqual(["Todas", "Fantasía"]);
+      expect(optionTexts(languageBox)).toEqual(["Todos", "Inglés"]);
+      expect(selectedText(tagBox)).toBe("Todas");
+      expect(selectedText(languageBox)).toBe("Todos");
+    });
+
+    // B-x2
+    it("si falla la carga, los desplegables solo tienen Todas / Todos", async () => {
+      getFilterOptions.mockRejectedValue(new Error("fallo"));
+
+      const element = await mount();
+
+      const tagBox = select(element, "Etiqueta");
+      const languageBox = select(element, "Idioma");
+      expect(optionTexts(tagBox)).toEqual(["Todas"]);
+      expect(optionTexts(languageBox)).toEqual(["Todos"]);
+      expect(selectedText(tagBox)).toBe("Todas");
+      expect(selectedText(languageBox)).toBe("Todos");
+    });
+  });
+
+  describe("Borrar texto", () => {
+    // B-x3
+    it("la «x» no está con el campo vacío y aparece al escribir", async () => {
+      const element = await mount();
+      expect(clearTextButton(element)).toBeNull();
+
+      type(element, "ha");
+      await flushPromises();
+
+      expect(clearTextButton(element)).not.toBeNull();
+      expect(clearTextButton(element).getAttribute("aria-label")).toBe(
+        "Borrar texto"
+      );
+
+      type(element, "");
+      await flushPromises();
+
+      expect(clearTextButton(element)).toBeNull();
+    });
+
+    // B-x4
+    it("con texto y sin filtros, la «x» vacía el campo, quita los resultados y deja el foco", async () => {
+      search.mockResolvedValue({ total: 1, books: makeBooks(1) });
+      const element = await mount();
+      await typeAndWait(element, "harry");
+      expect(bookLinks(element)).toHaveLength(1);
+      expect(search).toHaveBeenCalledTimes(1);
+
+      clearTextButton(element).click();
+      await flushPromises();
+      jest.advanceTimersByTime(300);
+      await flushPromises();
+
+      expect(textBox(element).value).toBe("");
+      expect(counter(element)).toBeNull();
+      expect(bookLinks(element)).toHaveLength(0);
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(element.shadowRoot.activeElement).toBe(textBox(element));
+    });
+
+    // B-x5
+    it("con texto y etiqueta, la «x» vacía el campo, conserva la etiqueta y busca a los 300 ms", async () => {
+      const element = await mount();
+      choose(element, "Etiqueta", "Fantasia");
+      await typeAndWait(element, "harry");
+      expect(search).toHaveBeenCalledTimes(2);
+
+      clearTextButton(element).click();
+      await flushPromises();
+
+      expect(textBox(element).value).toBe("");
+      expect(select(element, "Etiqueta").value).toBe("Fantasia");
+      expect(element.shadowRoot.activeElement).toBe(textBox(element));
+      expect(search).toHaveBeenCalledTimes(2);
+
+      jest.advanceTimersByTime(299);
+      expect(search).toHaveBeenCalledTimes(2);
+      jest.advanceTimersByTime(1);
+
+      expect(search).toHaveBeenCalledTimes(3);
+      expect(search).toHaveBeenNthCalledWith(3, {
+        text: "",
+        tag: "Fantasia",
+        language: null
+      });
+    });
+  });
+
   describe("Actuar", () => {
     it("Borrar búsqueda deja todo como al principio", async () => {
       search.mockResolvedValue({ total: 1, books: makeBooks(1) });
@@ -413,13 +548,9 @@ describe("c-book-search", () => {
       clearButton(element).click();
       await flushPromises();
 
-      const tagBox = combobox(element, "Etiqueta");
-      const languageBox = combobox(element, "Idioma");
-      const allTags = tagBox.options.find((o) => o.label === "Todas");
-      const allLanguages = languageBox.options.find((o) => o.label === "Todos");
       expect(textBox(element).value).toBe("");
-      expect(tagBox.value).toBe(allTags.value);
-      expect(languageBox.value).toBe(allLanguages.value);
+      expect(selectedText(select(element, "Etiqueta"))).toBe("Todas");
+      expect(selectedText(select(element, "Idioma"))).toBe("Todos");
       expect(counter(element)).toBeNull();
       expect(bookLinks(element)).toHaveLength(0);
     });

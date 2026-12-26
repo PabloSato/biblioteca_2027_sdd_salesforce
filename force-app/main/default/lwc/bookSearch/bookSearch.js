@@ -126,8 +126,43 @@ export default class BookSearch extends NavigationMixin(LightningElement) {
     }));
   }
 
-  handleTextChange(event) {
-    this.searchText = event.detail.value;
+  get hasText() {
+    return this.searchText !== "";
+  }
+
+  get inputClass() {
+    return this.hasText ? "input input_with-clear" : "input";
+  }
+
+  get tagItems() {
+    return this.tagOptions.map((o) => ({
+      ...o,
+      selected: o.value === this.tag
+    }));
+  }
+
+  get languageItems() {
+    return this.languageOptions.map((o) => ({
+      ...o,
+      selected: o.value === this.language
+    }));
+  }
+
+  handleTextInput(event) {
+    this.applyText(event.target.value);
+  }
+
+  // The «x» has the same effect as deleting the text by hand, and leaves the filters alone.
+  handleClearText() {
+    this.applyText("");
+    const input = this.template.querySelector("input");
+    if (input) {
+      input.focus();
+    }
+  }
+
+  applyText(value) {
+    this.searchText = value;
     this.cancelPending();
     if (!this.hasActiveCriteria) {
       this.requestId++;
@@ -142,12 +177,12 @@ export default class BookSearch extends NavigationMixin(LightningElement) {
   }
 
   handleTagChange(event) {
-    this.tag = event.detail.value;
+    this.tag = event.target.value;
     this.searchNow();
   }
 
   handleLanguageChange(event) {
-    this.language = event.detail.value;
+    this.language = event.target.value;
     this.searchNow();
   }
 
