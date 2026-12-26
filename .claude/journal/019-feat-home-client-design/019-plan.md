@@ -8,7 +8,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — home-layout → tasks/01-home-layout.md
+- [x] 01 — home-layout → tasks/01-home-layout.md
 - [ ] 02 — theme-and-add-records → tasks/02-theme-and-add-records.md
 - [ ] 03 — latest-additions → tasks/03-latest-additions.md <!-- depends on: 02 -->
 - [ ] 04 — book-search → tasks/04-book-search.md <!-- depends on: 02, 03 -->

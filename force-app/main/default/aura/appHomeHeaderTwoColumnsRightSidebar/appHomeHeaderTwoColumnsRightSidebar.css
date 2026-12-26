@@ -1,0 +1,30 @@
+.THIS .content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.THIS .header {
+  width: 100%;
+}
+
+.THIS .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.THIS .main {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.THIS .side {
+  flex: 1 1 260px;
+}

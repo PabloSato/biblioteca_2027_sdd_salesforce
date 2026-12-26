@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/home-client-design
 Journal: .claude/journal/019-feat-home-client-design/
-Current task: .claude/journal/019-feat-home-client-design/tasks/01-home-layout.md
+Current task: .claude/journal/019-feat-home-client-design/tasks/02-theme-and-add-records.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Plan aprobado; Fase 3, tarea 01 (distribución de la página en la plantilla).
+Fase 3, tarea 02 (módulo de colores y `addRecords`). La 01 (distribución) está cerrada.
 
 ## Key decisions (durable)
 
@@ -24,4 +24,4 @@ Plan aprobado; Fase 3, tarea 01 (distribución de la página en la plantilla).
 
 ## Next steps
 
-- Tareas 01 → 05 en orden, según `019-plan.md`.
+- Tareas 02 → 05 en orden, según `019-plan.md`.

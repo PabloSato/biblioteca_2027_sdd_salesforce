@@ -6,15 +6,11 @@
   <aura:attribute name="region1" type="Aura.Component[]" />
   <aura:attribute name="region2" type="Aura.Component[]" />
   <aura:attribute name="region3" type="Aura.Component[]" />
-  <lightning:layout multipleRows="true">
-    <lightning:layoutItem size="12" padding="around-small">
-      {!v.region1}
-    </lightning:layoutItem>
-    <lightning:layoutItem size="12" largeDeviceSize="8" padding="around-small">
-      {!v.region2}
-    </lightning:layoutItem>
-    <lightning:layoutItem size="12" largeDeviceSize="4" padding="around-small">
-      {!v.region3}
-    </lightning:layoutItem>
-  </lightning:layout>
+  <div class="content">
+    <div class="header">{!v.region1}</div>
+    <div class="row">
+      <div class="main">{!v.region2}</div>
+      <div class="side">{!v.region3}</div>
+    </div>
+  </div>
 </aura:component>
