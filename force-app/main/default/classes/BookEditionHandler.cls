@@ -1,5 +1,40 @@
 public with sharing class BookEditionHandler {
   private static final String DUPLICATE_MESSAGE = 'Este libro ya está en esta edición.';
+  private static final String LAST_BOOK_MESSAGE = 'Una edición siempre tiene al menos un libro: no se puede quitar el último.';
+
+  /**
+   * @description Rejects the delete of the links that would leave their edition without
+   * books: if every remaining link of an edition is deleted in this operation, each of them
+   * gets «Una edición siempre tiene al menos un libro: no se puede quitar el último.» as a
+   * record error. Links deleted in cascade with their edition do not fire this trigger.
+   * @param oldRecords Trigger.old of a before delete trigger.
+   */
+  public static void preventRemovingLastBook(List<Book_Edition__c> oldRecords) {
+    Map<Id, List<Book_Edition__c>> deletingByEdition = new Map<Id, List<Book_Edition__c>>();
+    for (Book_Edition__c record : oldRecords) {
+      if (!deletingByEdition.containsKey(record.Edition__c)) {
+        deletingByEdition.put(record.Edition__c, new List<Book_Edition__c>());
+      }
+      deletingByEdition.get(record.Edition__c).add(record);
+    }
+
+    for (AggregateResult row : [
+      SELECT Edition__c editionId, COUNT(Id) total
+      FROM Book_Edition__c
+      WHERE Edition__c IN :deletingByEdition.keySet()
+      WITH USER_MODE
+      GROUP BY Edition__c
+    ]) {
+      List<Book_Edition__c> deleting = deletingByEdition.get(
+        (Id) row.get('editionId')
+      );
+      if ((Integer) row.get('total') - deleting.size() <= 0) {
+        for (Book_Edition__c record : deleting) {
+          record.addError(LAST_BOOK_MESSAGE);
+        }
+      }
+    }
+  }
 
   /**
    * @description Fills Unique_Key__c (edition Id|book Id) on every record and

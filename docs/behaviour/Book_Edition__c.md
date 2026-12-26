@@ -10,6 +10,14 @@ Lo que pasa al guardar o borrar un registro de `Book_Edition__c` y no se ve en e
 - **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`); `force-app/main/default/objects/Book_Edition__c/fields/Unique_Key__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition
 
+## Una edición siempre tiene al menos un libro
+
+- **Tipo:** restricción de borrado (trigger before delete)
+- **Se dispara:** al borrar un Libro-Edición, desde la interfaz o por API/cargas de datos.
+- **Hace:** si con el borrado su edición se quedaría sin ningún Libro-Edición, lo impide con «Una edición siempre tiene al menos un libro: no se puede quitar el último.», como error del registro (no de un campo). Si en una misma operación se borran varios Libro-Edición de la misma edición y entre todos la dejarían sin libros, se rechazan todos los de esa edición, cada uno con ese mensaje; los de otras ediciones de la misma operación se borran con normalidad. Borrar uno de una edición que conserva otros se permite. Cambiar el libro de un Libro-Edición sigue permitido. No afecta al borrado en cascada con su edición, a mano o cuando se borra sola al quedarse sin copias (ver [Se borra al borrar su edición (resumen)](#se-borra-al-borrar-su-edición-resumen)). Excepción aceptada: una edición creada con `Skip_Copy_Guard__c` («Saltar control de copia») se guarda antes que sus Libro-Edición, así que al crearla no se exige que tenga libros; quien carga así crea después sus Libro-Edición, y si no lo hace la edición queda sin libros hasta que se le añadan.
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`)
+- **Desde:** 018-feat-home-latest-additions
+
 ## Recalcula «Lo tengo» de su libro (resumen)
 
 - **Tipo:** trigger (after insert, after update, after delete)

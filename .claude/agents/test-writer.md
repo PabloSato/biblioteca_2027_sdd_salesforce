@@ -46,6 +46,8 @@ These come from real failures in this project. They hold even if the task does n
 - Apex DML does not round Number fields to their scale: 3.5 reaches the trigger as 3.5.
 - Apex `==` / `!=` on Strings ignore case: use `equals()` when case matters.
 - Spelling exceptions: tests set their own with `TextNormalizer.spellings` (branch 012).
+- **No `insert` / DML inside a loop**, not even in test setup: build a list and insert once. The lint rule `OperationWithLimitsInLoop` is High and blocks the gate (branch 018).
+- The project normalises `Name` on save (e.g. `'Only book'` is stored as `'Only Book'`): compare with the stored value (re-query it), never with the literal you inserted (branch 018).
 
 ## Self-check before running the gate
 

@@ -129,7 +129,9 @@ private with sharing class BookEditionTriggerTest {
     Id shelfId = newShelfId();
     Book__c book = newBook('Libro A');
     Edition__c edition = newEdition('Edición E');
+    Book__c otherBook = newBook('Libro B');
     Book_Edition__c link = newLink(edition.Id, book.Id);
+    newLink(edition.Id, otherBook.Id);
     insert new Copy__c(Edition__c = edition.Id, Shelf__c = shelfId);
     update new Book__c(Id = book.Id, Is_Owned__c = true);
 
@@ -491,9 +493,11 @@ private with sharing class BookEditionTriggerTest {
     Edition__c edition1 = newEdition('Edición 1');
     Edition__c edition2 = newEdition('Edición 2');
     Edition__c edition3 = newEdition('Edición 3');
+    Book__c otherBook = newBook('Libro B');
     Book_Edition__c link1 = newMarkedLink(edition1.Id, book.Id, true);
     Book_Edition__c link2 = newMarkedLink(edition2.Id, book.Id, false);
     Book_Edition__c link3 = newMarkedLink(edition3.Id, book.Id, false);
+    newLink(edition1.Id, otherBook.Id);
     Datetime now = Datetime.now();
     Test.setCreatedDate(link1.Id, now.addDays(-3));
     Test.setCreatedDate(link3.Id, now.addDays(-2));
@@ -673,5 +677,184 @@ private with sharing class BookEditionTriggerTest {
 
     Assert.isTrue(isDefault(l1.Id), 'L1 (el más antiguo) debe marcarse');
     Assert.isFalse(isDefault(l2.Id), 'L2 no debe marcarse');
+  }
+
+  private static final String LAST_BOOK_MESSAGE = 'Una edición siempre tiene al menos un libro: no se puede quitar el último.';
+
+  private static void assertLastBookRejected(Database.DeleteResult result) {
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      1,
+      result.getErrors().size(),
+      'Se esperaba exactamente un error'
+    );
+    Database.Error error = result.getErrors()[0];
+    Assert.areEqual(
+      StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+      error.getStatusCode(),
+      'Código de error inesperado'
+    );
+    Assert.isTrue(
+      error.getFields().isEmpty(),
+      'Debe ser un error del registro, sin campo'
+    );
+    Assert.areEqual(
+      LAST_BOOK_MESSAGE,
+      error.getMessage(),
+      'Mensaje de error inesperado'
+    );
+  }
+
+  private static Integer countLinks(Id editionId) {
+    return [SELECT COUNT() FROM Book_Edition__c WHERE Edition__c = :editionId];
+  }
+
+  @IsTest
+  static void deletingTheOnlyLinkOfEditionIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c book = newBook('Libro A');
+    Edition__c edition = newEdition('Edición E');
+    Book_Edition__c link = newLink(edition.Id, book.Id);
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(
+      new List<Book_Edition__c>{ link },
+      false
+    );
+    Test.stopTest();
+
+    assertLastBookRejected(results[0]);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Id = :link.Id],
+      'El Libro-Edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deletingOneOfTwoLinksOfEditionIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Edition__c edition = newEdition('Edición E');
+    Book_Edition__c linkA = newLink(edition.Id, bookA.Id);
+    Book_Edition__c linkB = newLink(edition.Id, bookB.Id);
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(
+      new List<Book_Edition__c>{ linkA },
+      false
+    );
+    Test.stopTest();
+
+    Assert.isTrue(results[0].isSuccess(), 'El borrado debe tener éxito');
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Id = :linkA.Id],
+      'El Libro-Edición borrado no debe existir'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Id = :linkB.Id],
+      'El otro Libro-Edición debe seguir existiendo'
+    );
+  }
+
+  @IsTest
+  static void deletingAllLinksOfOneEditionAndOneOfAnotherInSameOperation() {
+    TestDataFactory.insertDefaultAuthor();
+    Book__c bookA = newBook('Libro A');
+    Book__c bookB = newBook('Libro B');
+    Edition__c edition1 = newEdition('Edición 1');
+    Edition__c edition2 = newEdition('Edición 2');
+    Book_Edition__c e1a = newLink(edition1.Id, bookA.Id);
+    Book_Edition__c e1b = newLink(edition1.Id, bookB.Id);
+    Book_Edition__c e2a = newLink(edition2.Id, bookA.Id);
+    Book_Edition__c e2b = newLink(edition2.Id, bookB.Id);
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(
+      new List<Book_Edition__c>{ e1a, e1b, e2a },
+      false
+    );
+    Test.stopTest();
+
+    assertLastBookRejected(results[0]);
+    assertLastBookRejected(results[1]);
+    Assert.isTrue(results[2].isSuccess(), 'El de la edición 2 debe borrarse');
+    Assert.areEqual(
+      2,
+      countLinks(edition1.Id),
+      'Los dos de la edición 1 deben seguir existiendo'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Id = :e2b.Id],
+      'La edición 2 debe conservar el otro'
+    );
+    Assert.areEqual(
+      1,
+      countLinks(edition2.Id),
+      'La edición 2 debe quedarse con un solo vínculo'
+    );
+  }
+
+  @IsTest
+  static void bulkDeletingOneLinkOfEach200EditionsSucceeds() {
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = newBooks(2);
+    List<Edition__c> editions = new List<Edition__c>();
+    for (Integer i = 0; i < 200; i++) {
+      editions.add(
+        new Edition__c(
+          Name = 'Edición ' + i,
+          Pages__c = 300,
+          Edition_Type__c = 'Pocket',
+          Skip_Copy_Guard__c = true
+        )
+      );
+    }
+    insert editions;
+    List<Book_Edition__c> links = new List<Book_Edition__c>();
+    for (Edition__c edition : editions) {
+      links.add(
+        new Book_Edition__c(Edition__c = edition.Id, Book__c = books[0].Id)
+      );
+      links.add(
+        new Book_Edition__c(Edition__c = edition.Id, Book__c = books[1].Id)
+      );
+    }
+    insert links;
+    List<Book_Edition__c> toDelete = new List<Book_Edition__c>();
+    for (Integer i = 0; i < links.size(); i += 2) {
+      toDelete.add(links[i]);
+    }
+
+    Test.startTest();
+    List<Database.DeleteResult> results = Database.delete(toDelete, false);
+    Test.stopTest();
+
+    Integer succeeded = 0;
+    for (Database.DeleteResult result : results) {
+      if (result.isSuccess()) {
+        succeeded++;
+      }
+    }
+    Assert.areEqual(200, succeeded, 'Los 200 borrados deben tener éxito');
+    Assert.areEqual(
+      200,
+      [SELECT COUNT() FROM Book_Edition__c WHERE Edition__c IN :editions],
+      'Deben quedar 200 Libro-Edición'
+    );
+    Assert.areEqual(
+      200,
+      [
+          SELECT COUNT_DISTINCT(Edition__c)
+          FROM Book_Edition__c
+          WHERE Edition__c IN :editions
+        ][0]
+        .get('expr0'),
+      'Debe quedar uno por edición'
+    );
   }
 }

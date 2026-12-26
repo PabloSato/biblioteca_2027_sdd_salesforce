@@ -1,0 +1,47 @@
+<template>
+  <lightning-card title="Últimos añadidos">
+    <div class="slds-var-p-horizontal_small">
+      <lightning-tabset>
+        <template for:each={tabs} for:item="tab">
+          <lightning-tab key={tab.value} label={tab.label} value={tab.value}>
+            <template lwc:if={tab.hasError}>
+              <div
+                class="slds-notify slds-notify_alert slds-alert_error"
+                role="alert"
+              >
+                No se han podido cargar los últimos añadidos. Inténtalo de
+                nuevo.
+              </div>
+            </template>
+            <template lwc:elseif={tab.isEmpty}>
+              <p>{tab.emptyText}</p>
+            </template>
+            <template lwc:elseif={tab.hasCards}>
+              <lightning-layout multiple-rows>
+                <template for:each={tab.cards} for:item="card">
+                  <lightning-layout-item
+                    key={card.id}
+                    size="6"
+                    medium-device-size="3"
+                    large-device-size="2"
+                    padding="around-small"
+                  >
+                    <a
+                      href={card.href}
+                      data-id={card.id}
+                      data-object={tab.objectApiName}
+                      onclick={handleOpenRecord}
+                    >
+                      <img class="cover" src={card.coverUrl} alt={card.name} />
+                      <p class="slds-var-m-top_x-small">{card.name}</p>
+                    </a>
+                  </lightning-layout-item>
+                </template>
+              </lightning-layout>
+            </template>
+          </lightning-tab>
+        </template>
+      </lightning-tabset>
+    </div>
+  </lightning-card>
+</template>

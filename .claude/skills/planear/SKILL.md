@@ -9,9 +9,29 @@ You are running Phase 2 (Plan). Read `NNN-spec.md` and break it into ordered wor
 ## What you produce
 
 - `NNN-plan.md`: the index, with the task list, order, `[ ]`/`[x]` state and the branch `Status`.
-- One file per task in `tasks/` (`tasks/01-<slug>.md`, ...), each embedding the slice of spec it needs. An executor with no conversation context must be able to deliver it with no choices left. If two developers who never saw the spec could each deliver something the owner would accept, the task is only a title: rewrite it.
+- One file per task in `tasks/` (`tasks/01-<slug>.md`, ...), each embedding the slice of spec it needs. An executor with no conversation context must know exactly what to deliver without opening the spec.
 
 Build both from the copies in `.claude/templates/`.
+
+## What, not how
+
+You decide what the task must achieve; the executor decides how to code it and proposes it at Gate A.
+
+- Fix: cases, rules, exact texts, API names, expected errors, and the public signatures that tests or other tasks use.
+- Leave out: code, file contents, markup, private methods, and descriptions of the code in prose.
+- If two developers could deliver different observable behaviour, the task is underspecified: add detail. If they would only write different code, it is fine as it is.
+- Only exception: a technical detail the executor cannot work out from the task's `Files to read`. Give the reason, and say how you verified it or mark it `UNVERIFIED`.
+- State each thing once. The work order refers to the spec slice instead of repeating it.
+
+Before presenting the plan, reread every task and remove whatever breaks these rules.
+
+## Files to read
+
+You explore the project so the executor doesn't have to. It opens only the files each task lists, so its context stays clean.
+
+- List every existing file the task changes or calls and, for each new piece, one similar file as a model. Nothing "just in case".
+- If a file will be created by an earlier task, list it too.
+- Before a task creates metadata, look in `force-app/` for something equivalent. If it exists, ask the owner whether to reuse, extend or create new, and write the answer in the task. The executor doesn't repeat this search.
 
 ## How to slice
 
@@ -34,6 +54,7 @@ Every task with tests has a table with the expected red per test: red on asserti
 The last task is always `NN-documentation`, even if there turns out to be nothing to document.
 
 - It lists, per object, which `docs/behaviour/<ObjectApiName>.md` files to create or update and the exact entries to write, following `.claude/templates/behaviour-template.md`. Entries are in Spanish; API names and paths stay as they are.
+- Its `Files to read` includes those documents and the code and metadata each entry cites.
 - Document what happens on save or delete that isn't visible in the record: automations, validations, delete constraints, uniqueness, cross-object formulas. An entry that touches another object is repeated, summarised, in that object's file.
 - The executor checks every entry against the code and metadata it cites, and stops if they differ.
 - If there is nothing to document, the task says so and closes at Gate B without touching files.
