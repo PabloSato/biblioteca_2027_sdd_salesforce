@@ -41,3 +41,42 @@ cual, sin sustituirlas por valores de SLDS, y el gate solo bloquea Critical y Hi
 Why: decisión del spec; no es un defecto.
 Alternatives rejected: usar `--slds-g-spacing-5` para los 24px.
 Files touched: ninguno.
+
+### 2026-12-26 — `addRecords` con HTML nativo y colores por variables de `libraryTheme`
+
+Decision: `addRecords` deja `lightning-card` y `lightning-button` y usa una `<section class="card">`
+con un `<h2 class="title">` y tres `<button type="button">` en un contenedor flex en columna
+con `gap: 12px`. «Nuevo libro» y «Nueva edición» llevan `disabled`; «Nueva copia» mantiene
+`onclick={handleNewCopy}`. Foco con `:focus-visible` (2px sólido, `outline-offset: 2px`);
+`cursor: pointer` en activos y `cursor: default` en desactivados; ningún `:hover` cambia
+colores. `libraryTheme` declara las 11 variables en `:host`, con `libraryTheme.js-meta.xml`
+(`apiVersion` 68.0, `isExposed` false) y sin `.js`. `addRecords.css` lo importa con
+`@import 'c/libraryTheme'`. `addRecords.js` no cambia.
+Why: los styling hooks `--slds-c-*` y sobrescribir el interior de componentes base no están
+soportados en SLDS 2 (decisión del propietario); un módulo de solo CSS no necesita `.js`.
+Alternatives rejected: `lightning-card` y `lightning-button` con estilos encima.
+Files touched: `force-app/main/default/lwc/libraryTheme/libraryTheme.css`,
+`libraryTheme.js-meta.xml` (nuevos); `lwc/addRecords/addRecords.html`, `addRecords.css`
+(nuevo), `__tests__/addRecords.test.js`.
+
+### 2026-12-26 — `moduleNameMapper` de Jest para `c/libraryTheme`
+
+Decision: `jest.config.js` añade `moduleNameMapper` con
+`'^c/libraryTheme$'` → `<rootDir>/force-app/main/default/lwc/libraryTheme/libraryTheme.css`,
+conservando el `moduleNameMapper` de `jestConfig`. Aprobado por el propietario.
+Why: el resolver de `sfdx-lwc-jest` solo prueba las extensiones `ts`, `js` y `html` para
+`c/`, así que el `@import 'c/libraryTheme'` fallaba con «Cannot find module». Se confirmó
+ejecutando el Jest. Las tareas 03 y 04 importan el mismo módulo y no necesitan otro cambio,
+porque el mapeo es global.
+Alternatives rejected: un `libraryTheme.js` vacío (el módulo se definió como solo CSS).
+Files touched: `jest.config.js`.
+
+### 2026-12-26 — Avisos Low de hardcoded values aceptados en `addRecords.css`
+
+Decision: `run-lint.sh` da 16 avisos Low `no-hardcoded-values-slds2` en `addRecords.css`
+(tamaños de letra, interlineados, márgenes, radios, bordes, pesos). Se aceptan por el mismo
+motivo que en la plantilla: el spec exige las medidas del cliente tal cual. Sin Critical ni
+High. `libraryTheme.css` no genera ninguno.
+Why: decisión del spec; no es un defecto.
+Alternatives rejected: sustituir las medidas por hooks de SLDS 2.
+Files touched: ninguno.

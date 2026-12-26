@@ -1,30 +1,14 @@
 <template>
-  <lightning-card title="Añadir">
-    <div class="slds-var-p-horizontal_small">
-      <div class="slds-var-m-bottom_x-small">
-        <lightning-button
-          label="Nuevo libro"
-          variant="brand"
-          stretch
-          disabled
-        ></lightning-button>
-      </div>
-      <div class="slds-var-m-bottom_x-small">
-        <lightning-button
-          label="Nueva edición"
-          variant="neutral"
-          stretch
-          disabled
-        ></lightning-button>
-      </div>
-      <div class="slds-var-m-bottom_x-small">
-        <lightning-button
-          label="Nueva copia"
-          variant="neutral"
-          stretch
-          onclick={handleNewCopy}
-        ></lightning-button>
-      </div>
+  <section class="card">
+    <h2 class="title">Añadir</h2>
+    <div class="actions">
+      <button type="button" class="button button_primary" disabled>
+        Nuevo libro
+      </button>
+      <button type="button" class="button" disabled>Nueva edición</button>
+      <button type="button" class="button" onclick={handleNewCopy}>
+        Nueva copia
+      </button>
     </div>
-  </lightning-card>
+  </section>
 </template>

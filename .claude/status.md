@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-26
 Branch: feat/home-client-design
 Journal: .claude/journal/019-feat-home-client-design/
-Current task: .claude/journal/019-feat-home-client-design/tasks/02-theme-and-add-records.md
+Current task: .claude/journal/019-feat-home-client-design/tasks/03-latest-additions.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Fase 3, tarea 02 (módulo de colores y `addRecords`). La 01 (distribución) está cerrada.
+Fase 3, tarea 03 (`latestAdditions` con el diseño del cliente). La 01 (distribución) y la 02 (`libraryTheme` y `addRecords`) están cerradas.
 
 ## Key decisions (durable)
 
@@ -21,7 +21,9 @@ Fase 3, tarea 02 (módulo de colores y `addRecords`). La 01 (distribución) est�
 
 - Controles en HTML nativo, sin `--slds-c-*` ni CSS sobre el interior de componentes base — no soportados en SLDS 2 (propietario).
 - Colores solo en el módulo `libraryTheme` (`--library-color-*`); nombres aprobados por el propietario.
+- Un componente usa los colores con `@import 'c/libraryTheme';` al inicio de su CSS. En Jest, `jest.config.js` ya mapea `c/libraryTheme` a su `.css`.
+- Los avisos Low `no-hardcoded-values-slds2` de `run-lint.sh` se aceptan: el spec exige las medidas del cliente tal cual.
 
 ## Next steps
 
-- Tareas 02 → 05 en orden, según `019-plan.md`.
+- Tareas 03 → 05 en orden, según `019-plan.md`.
