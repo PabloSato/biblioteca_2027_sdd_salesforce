@@ -8,5 +8,5 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — book-search-jest-tests → tasks/01-book-search-jest-tests.md
+- [x] 01 — book-search-jest-tests → tasks/01-book-search-jest-tests.md
 - [ ] 02 — documentation → tasks/02-documentation.md <!-- depends on: 01 -->
