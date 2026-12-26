@@ -581,4 +581,114 @@ private class NewBookControllerTest {
     Assert.areEqual('Gamma 1', data.rooms[4].label, 'Rooms literal order 4.');
     Assert.areEqual('Gamma 2', data.rooms[5].label, 'Rooms literal order 5.');
   }
+
+  private static Shelf__c insertShelf() {
+    House__c house = new House__c(Name = 'House');
+    insert house;
+    Room__c room = new Room__c(Name = 'Room', House__c = house.Id);
+    insert room;
+    Bookcase__c bookcase = new Bookcase__c(
+      Name = 'Bookcase',
+      Room__c = room.Id
+    );
+    insert bookcase;
+    Shelf__c shelf = new Shelf__c(Name = 'S1', Bookcase__c = bookcase.Id);
+    insert shelf;
+    return shelf;
+  }
+
+  private static Id saveExistingBook() {
+    TestDataFactory.insertDefaultAuthor();
+    NewBookController.SaveResult saved = NewBookController.saveBook(
+      newBook('Existing Book'),
+      new List<Book_Author__c>(),
+      null,
+      null
+    );
+    Assert.isNotNull(saved.bookId, 'Setup: the book must be created.');
+    return saved.bookId;
+  }
+
+  @IsTest
+  static void saveEditionCreatesEditionLinkAndCopyForExistingBook() {
+    Id bookId = saveExistingBook();
+    Shelf__c shelf = insertShelf();
+
+    Test.startTest();
+    NewBookController.EditionSaveResult result = NewBookController.saveEdition(
+      new Edition__c(
+        Name = 'Fixed Edition',
+        Pages__c = 300,
+        Edition_Type__c = 'Pocket'
+      ),
+      bookId,
+      shelf.Id
+    );
+    Test.stopTest();
+
+    Assert.isNotNull(result.editionId, 'The edition must be created.');
+    Assert.isTrue(result.errors.isEmpty(), 'No errors: ' + result.errors);
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :result.editionId],
+      'The edition must exist.'
+    );
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM Book_Edition__c
+        WHERE Edition__c = :result.editionId AND Book__c = :bookId
+      ],
+      'The edition must be linked to the book.'
+    );
+    List<Copy__c> copies = [
+      SELECT Shelf__c
+      FROM Copy__c
+      WHERE Edition__c = :result.editionId
+    ];
+    Assert.areEqual(1, copies.size(), 'The edition must have one copy.');
+    Assert.areEqual(
+      shelf.Id,
+      copies[0].Shelf__c,
+      'The copy must be on the shelf.'
+    );
+  }
+
+  @IsTest
+  static void saveEditionWithMalformedIsbnReturnsOrgMessageAndCreatesNothing() {
+    Id bookId = saveExistingBook();
+    Shelf__c shelf = insertShelf();
+
+    Test.startTest();
+    NewBookController.EditionSaveResult result = NewBookController.saveEdition(
+      new Edition__c(
+        Name = 'Bad Isbn Edition',
+        Pages__c = 300,
+        Edition_Type__c = 'Pocket',
+        ISBN__c = '123'
+      ),
+      bookId,
+      shelf.Id
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.editionId, 'No edition must be created.');
+    Boolean found = false;
+    for (String message : result.errors) {
+      if (message.contains('El ISBN debe tener 10 caracteres')) {
+        found = true;
+      }
+    }
+    Assert.isTrue(
+      found,
+      'errors must carry the ISBN_Format message: ' + result.errors
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Edition__c],
+      'No edition must remain.'
+    );
+    Assert.areEqual(0, [SELECT COUNT() FROM Copy__c], 'No copy must remain.');
+  }
 }

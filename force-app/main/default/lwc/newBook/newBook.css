@@ -60,6 +60,20 @@
   flex: 1 1 400px;
 }
 
+/* «Corregir la edición»: only the edition card, as wide as the page. */
+.columns_single .card_edition {
+  flex-basis: 100%;
+}
+
+/* The note and the «Corregir la edición» button of the failed edition block. */
+.failure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .row_nowrap {
   flex-wrap: nowrap;
 }

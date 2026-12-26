@@ -2,6 +2,7 @@ import { LightningElement } from "lwc";
 import { NavigationMixin } from "lightning/navigation";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
+import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
 
 const INITIAL_STATUS = "Pending";
 const INITIAL_ROLE = "Author";
@@ -90,6 +91,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   barIsError = false;
   saving = false;
   result = null;
+  correcting = false;
 
   connectedCallback() {
     // Fresh state every time the component is mounted: nothing is kept between visits.
@@ -147,6 +149,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.barIsError = false;
     this.saving = false;
     this.result = null;
+    this.correcting = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -209,14 +212,22 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   get showForm() {
-    return this.loaded && !this.result;
+    return this.loaded && (!this.result || this.correcting);
   }
 
   get showResult() {
-    return this.result !== null;
+    return this.result !== null && !this.correcting;
+  }
+
+  // Everything but the edition card is hidden while the edition is being corrected.
+  get showBookCards() {
+    return !this.correcting;
   }
 
   get heading() {
+    if (this.correcting) {
+      return `Edición de «${this.result.title}»`;
+    }
     return this.result
       ? `«${this.result.title}» se ha guardado, pero no entero`
       : "Nuevo libro";
@@ -282,7 +293,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // ---- Edition and copy ----
 
   get noEdition() {
-    return !this.addEdition;
+    return !this.addEdition && !this.correcting;
+  }
+
+  get columnsClass() {
+    return this.correcting ? "columns columns_single" : "columns";
   }
 
   get showCover() {
@@ -768,6 +783,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (this.saving) {
       return;
     }
+    if (this.correcting) {
+      this.saveEditionOnly();
+      return;
+    }
     const titleMissing = this.bookTitle.trim() === "";
     // What the browser cannot read as a number counts as empty.
     const number = this.sagaNumber === "" ? NaN : Number(this.sagaNumber);
@@ -776,16 +795,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     const repeated = this.repeatedAuthorIds();
     // The edition fields are only checked with the checkbox marked.
     const edition = this.addEdition;
-    const nameMissing = edition && this.editionName.trim() === "";
-    const pagesMissing = edition && this.pages === "";
-    const pagesBad = edition && !pagesMissing && !isPositiveInteger(this.pages);
-    const typeMissing = edition && this.editionType === NONE;
-    const collectionBad =
-      edition &&
-      !this.noCollection &&
-      this.collectionNumber !== "" &&
-      !isPositiveInteger(this.collectionNumber);
-    const locationMissing = edition && this.shelfId === NONE;
+    const editionCheck = this.checkEdition(edition);
     const missing = [];
     if (titleMissing) {
       missing.push("título");
@@ -793,18 +803,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (numberMissing) {
       missing.push("nº en la saga");
     }
-    if (nameMissing) {
-      missing.push("nombre de la edición");
-    }
-    if (pagesMissing) {
-      missing.push("páginas");
-    }
-    if (typeMissing) {
-      missing.push("tipo de edición");
-    }
-    if (locationMissing) {
-      missing.push("ubicación de la copia");
-    }
+    missing.push(...editionCheck.missing);
     const messages = [];
     if (missing.length > 0) {
       messages.push(`Falta: ${missing.join(", ")}.`);
@@ -812,22 +811,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (numberNegative) {
       messages.push(NEGATIVE_NUMBER);
     }
-    if (pagesBad) {
-      messages.push(PAGES_FORMAT);
-    }
-    if (collectionBad) {
-      messages.push(COLLECTION_NUMBER_FORMAT);
-    }
+    messages.push(...editionCheck.formats);
     repeated.forEach((id) => messages.push(this.duplicateMessage(id)));
-    this.editionNameInvalid = nameMissing;
-    if (pagesMissing) {
-      this.pagesError = "Faltan las páginas.";
-    } else {
-      this.pagesError = pagesBad ? PAGES_FORMAT : "";
-    }
-    this.editionTypeInvalid = typeMissing;
-    this.collectionNumberError = collectionBad ? COLLECTION_NUMBER_FORMAT : "";
-    this.locationMark = locationMissing ? this.firstUnchosenLevel() : "";
     this.titleInvalid = titleMissing;
     if (numberMissing) {
       this.sagaNumberError = MISSING_NUMBER_FIELD;
@@ -875,6 +860,93 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.showBar(SAVE_ERROR, true);
       }
     );
+  }
+
+  // Checks the edition fields (when `active`), marks the wrong ones and says what is
+  // missing and which formats are wrong. Shared by the new-book save and «Corregir la edición».
+  checkEdition(active) {
+    const nameMissing = active && this.editionName.trim() === "";
+    const pagesMissing = active && this.pages === "";
+    const pagesBad = active && !pagesMissing && !isPositiveInteger(this.pages);
+    const typeMissing = active && this.editionType === NONE;
+    const collectionBad =
+      active &&
+      !this.noCollection &&
+      this.collectionNumber !== "" &&
+      !isPositiveInteger(this.collectionNumber);
+    const locationMissing = active && this.shelfId === NONE;
+    const missing = [];
+    if (nameMissing) {
+      missing.push("nombre de la edición");
+    }
+    if (pagesMissing) {
+      missing.push("páginas");
+    }
+    if (typeMissing) {
+      missing.push("tipo de edición");
+    }
+    if (locationMissing) {
+      missing.push("ubicación de la copia");
+    }
+    const formats = [];
+    if (pagesBad) {
+      formats.push(PAGES_FORMAT);
+    }
+    if (collectionBad) {
+      formats.push(COLLECTION_NUMBER_FORMAT);
+    }
+    this.editionNameInvalid = nameMissing;
+    if (pagesMissing) {
+      this.pagesError = "Faltan las páginas.";
+    } else {
+      this.pagesError = pagesBad ? PAGES_FORMAT : "";
+    }
+    this.editionTypeInvalid = typeMissing;
+    this.collectionNumberError = collectionBad ? COLLECTION_NUMBER_FORMAT : "";
+    this.locationMark = locationMissing ? this.firstUnchosenLevel() : "";
+    return { missing, formats };
+  }
+
+  // «Corregir la edición»: the book is already saved, only the edition is created.
+  saveEditionOnly() {
+    const check = this.checkEdition(true);
+    const messages = [];
+    if (check.missing.length > 0) {
+      messages.push(`Falta: ${check.missing.join(", ")}.`);
+    }
+    messages.push(...check.formats);
+    if (messages.length > 0) {
+      this.showBar(messages.join(" "), true);
+      return;
+    }
+
+    this.showBar("", false);
+    this.saving = true;
+    saveEdition({
+      edition: this.editionToSend(),
+      bookId: this.result.bookId,
+      shelfId: this.shelfId
+    }).then(
+      (saved) => {
+        if (saved.editionId) {
+          this.openBook(this.result.bookId);
+          return;
+        }
+        this.saving = false;
+        const errors = saved.errors || [];
+        this.showBar(errors.length > 0 ? errors.join(" ") : SAVE_ERROR, true);
+      },
+      () => {
+        // The error detail is never shown nor logged.
+        this.saving = false;
+        this.showBar(SAVE_ERROR, true);
+      }
+    );
+  }
+
+  handleFixEdition() {
+    this.correcting = true;
+    this.showBar("", false);
   }
 
   editionToSend() {
@@ -950,6 +1022,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // ---- Leaving ----
 
   handleCancel() {
+    if (this.correcting) {
+      this.openBook(this.result.bookId);
+      return;
+    }
     this[NavigationMixin.Navigate]({
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }

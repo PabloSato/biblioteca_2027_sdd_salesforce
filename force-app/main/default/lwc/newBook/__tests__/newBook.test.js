@@ -3,7 +3,13 @@ import { navigate } from "lightning/navigation";
 import NewBook from "c/newBook";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
+import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
 
+jest.mock(
+  "@salesforce/apex/NewBookController.saveEdition",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
 jest.mock(
   "@salesforce/apex/NewBookController.getFormData",
   () => ({ default: jest.fn() }),
@@ -335,6 +341,7 @@ describe("c-new-book", () => {
   beforeEach(() => {
     getFormData.mockReset();
     saveBook.mockReset();
+    saveEdition.mockReset();
     getFormData.mockResolvedValue(FORM_DATA);
     saveBook.mockResolvedValue(savedResult());
   });
@@ -1408,6 +1415,233 @@ describe("c-new-book", () => {
     expect(failed).toContain("Edición y copia");
     expect(failed).toContain("Fallo.");
     expect(failed).not.toContain("Autor:");
-    expect(buttonTexts(element)).toEqual(["Ir al libro"]);
+    expect(buttonTexts(element)).toEqual([
+      "Corregir la edición",
+      "Ir al libro"
+    ]);
+  });
+
+  const FIX_EDITION = "Corregir la edición";
+  const EDITION_ID = "a0B000000000001AAA";
+
+  // Saves a book whose edition the org rejects and leaves «Guardado a medias» on screen,
+  // with every edition value filled in.
+  async function mountHalfSaved() {
+    saveBook.mockResolvedValue(savedResult({ editionErrors: ["Fallo."] }));
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "la isla");
+    await fillEdition(element);
+    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
+    await type(labelControl(element, "ISBN"), "978-84-376-0494-7");
+    await click(groupItem(element, "Idiomas: disponibles", "Inglés"));
+    await click(buttonByAriaLabel(element, "Pasar idiomas a seleccionados"));
+    await choose(labelControl(element, "Colección"), COLLECTION_A);
+    await type(labelControl(element, "Nº en la colección"), "3");
+    await click(buttonByText(element, "Guardar"));
+    return element;
+  }
+
+  async function mountCorrecting() {
+    const element = await mountHalfSaved();
+    await click(buttonByText(element, FIX_EDITION));
+    return element;
+  }
+
+  function invalid(element, label) {
+    return labelControl(element, label).getAttribute("aria-invalid") === "true";
+  }
+
+  // J31
+  it("offers «Corregir la edición» only when the edition failed", async () => {
+    const element = await mountHalfSaved();
+    const block = Array.from(
+      sectionByHeading(element, "No se ha guardado").querySelectorAll(
+        ".failure"
+      )
+    ).find((b) => normalize(b.textContent).startsWith("Edición y copia"));
+    expect(block).toBeDefined();
+    const inBlock = Array.from(block.querySelectorAll("button")).map((b) =>
+      normalize(b.textContent)
+    );
+    expect(inBlock).toEqual([FIX_EDITION]);
+
+    document.body.removeChild(element);
+    saveBook.mockResolvedValue(
+      savedResult({
+        authorFailures: [
+          { authorId: AUTHOR_A, message: "Ana ya tiene ese libro." }
+        ]
+      })
+    );
+    const authorsOnly = await mountBookOnly();
+    await type(labelControl(authorsOnly, "Título *"), "la isla");
+    await choose(authorSelects(authorsOnly)[0], AUTHOR_A);
+    await click(buttonByText(authorsOnly, "Guardar"));
+    expect(sectionByHeading(authorsOnly, "No se ha guardado")).not.toBeNull();
+    expect(buttonTexts(authorsOnly)).toEqual(["Ir al libro"]);
+  });
+
+  // J32
+  it("shows only the edition card, with every value as it was, when correcting the edition", async () => {
+    const element = await mountCorrecting();
+
+    expect(normalize(element.shadowRoot.querySelector("h1").textContent)).toBe(
+      "Edición de «La Isla»"
+    );
+    const text = normalize(element.shadowRoot.textContent);
+    expect(text).toContain("Libro: La Isla (ya guardado)");
+    const headings = Array.from(element.shadowRoot.querySelectorAll("h2")).map(
+      (h) => normalize(h.textContent)
+    );
+    expect(headings).toEqual(["Edición y copia"]);
+    expect(text).not.toContain(EDITION_CHECK);
+    expect(labelControl(element, "Nombre de la edición *").value).toBe(
+      "Bolsillo"
+    );
+    expect(labelControl(element, "URL de portada").value).toBe(
+      "https://x.test/c.jpg"
+    );
+    expect(labelControl(element, "ISBN").value).toBe("978-84-376-0494-7");
+    expect(labelControl(element, "Páginas *").value).toBe("320");
+    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
+      "Bolsillo"
+    );
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
+      "Español",
+      "Inglés"
+    ]);
+    expect(selectedText(labelControl(element, "Colección"))).toBe("Austral");
+    expect(labelControl(element, "Nº en la colección").value).toBe("3");
+    expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
+    expect(selectedText(labelControl(element, "Habitación *"))).toBe("Salón");
+    expect(selectedText(labelControl(element, "Estantería *"))).toBe(
+      "Estantería roja"
+    );
+    expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
+    expect(buttonTexts(element)).toContain("Guardar");
+    expect(buttonTexts(element)).toContain("Cancelar");
+  });
+
+  // J33
+  it("checks the edition when correcting and does not save with fields missing", async () => {
+    const element = await mountCorrecting();
+    await type(labelControl(element, "Páginas *"), "");
+    await choose(labelControl(element, "Casa *"), "");
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveEdition).not.toHaveBeenCalled();
+    expect(barText(element)).toBe("Falta: páginas, ubicación de la copia.");
+    expect(invalid(element, "Páginas *")).toBe(true);
+    expect(invalid(element, "Casa *")).toBe(true);
+    expect(invalid(element, "Nombre de la edición *")).toBe(false);
+  });
+
+  // J34
+  it("sends the edition, the saved book and the shelf, and opens the book when it is created", async () => {
+    saveEdition.mockResolvedValue({ editionId: EDITION_ID, errors: [] });
+    const element = await mountCorrecting();
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveEdition).toHaveBeenCalledTimes(1);
+    expect(saveEdition).toHaveBeenCalledWith({
+      edition: {
+        Name: "Bolsillo",
+        Cover_URL__c: "https://x.test/c.jpg",
+        ISBN__c: "9788437604947",
+        Pages__c: 320,
+        Edition_Type__c: "Pocket",
+        Languages__c: "Spanish;English",
+        Collection__c: COLLECTION_A,
+        Collection_Number__c: 3
+      },
+      bookId: BOOK_ID,
+      shelfId: SHELF_1
+    });
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__recordPage",
+      attributes: {
+        recordId: BOOK_ID,
+        objectApiName: "Book__c",
+        actionName: "view"
+      }
+    });
+  });
+
+  // J35
+  it("shows the org messages in red and lets the edition be corrected and retried", async () => {
+    saveEdition.mockResolvedValueOnce({
+      editionId: null,
+      errors: ["Fallo uno.", "Fallo dos."]
+    });
+    const element = await mountCorrecting();
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(barText(element)).toBe("Fallo uno. Fallo dos.");
+    expect(barElement(element).classList).toContain("bar-message_error");
+    expect(buttonByText(element, "Guardar").disabled).toBe(false);
+
+    saveEdition.mockResolvedValueOnce({ editionId: EDITION_ID, errors: [] });
+    await type(labelControl(element, "Páginas *"), "400");
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveEdition).toHaveBeenCalledTimes(2);
+    expect(saveEdition.mock.calls[1][0].edition.Pages__c).toBe(400);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  // J35
+  it("says it could not save when the call to the org fails", async () => {
+    saveEdition.mockRejectedValue(new Error("boom"));
+    const element = await mountCorrecting();
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(barText(element)).toBe(SAVE_ERROR);
+    expect(barElement(element).classList).toContain("bar-message_error");
+    expect(navigate).not.toHaveBeenCalled();
+    expect(buttonByText(element, "Guardar").disabled).toBe(false);
+  });
+
+  // J36
+  it("blocks Guardar and Cancelar while the edition is saved and never saves it twice", async () => {
+    const pending = deferred();
+    saveEdition.mockReturnValue(pending.promise);
+    const element = await mountCorrecting();
+
+    await click(buttonByText(element, "Guardar"));
+
+    const saving = buttonByText(element, "Guardando…");
+    expect(saving.disabled).toBe(true);
+    expect(buttonByText(element, "Cancelar").disabled).toBe(true);
+    await click(saving);
+    expect(saveEdition).toHaveBeenCalledTimes(1);
+
+    pending.resolve({ editionId: EDITION_ID, errors: [] });
+    await flushPromises();
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  // J36
+  it("opens the book on Cancelar without creating the edition", async () => {
+    const element = await mountCorrecting();
+
+    await click(buttonByText(element, "Cancelar"));
+
+    expect(saveEdition).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__recordPage",
+      attributes: {
+        recordId: BOOK_ID,
+        objectApiName: "Book__c",
+        actionName: "view"
+      }
+    });
   });
 });

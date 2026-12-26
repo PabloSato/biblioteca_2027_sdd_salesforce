@@ -197,5 +197,35 @@ Decision: decisiones de cómo, tomadas al implementar; el qué no cambia.
   Why: la tarea fija el qué; esto es el cómo.
   Alternatives rejected: extraer el selector doble a un componente (rompía J4 y obligaba a
   tests propios); dejar solo `selected` en la cascada (falla, ver arriba).
+
+## Tarea 04 — Corregir la edición
+
+- `NewBookController.saveEdition(edition, bookId, shelfId)` llama a
+  `BookService.createEdition` con `new List<Id>{ bookId }` y devuelve `EditionSaveResult`
+  (`editionId`, `errors`, nunca null). Sin lógica propia.
+- El modo es un flag `correcting` en `newBook`. `result` se conserva (da `bookId` y el
+  título) y el estado del formulario no se toca, así que los valores vuelven tal como
+  estaban. `showForm = loaded && (!result || correcting)`; `showResult = result && !correcting`;
+  `showBookCards` oculta las tarjetas Libro y Autores. `noEdition` ignora la casilla en este
+  modo y `connectedCallback` reinicia `correcting`.
+- Las comprobaciones de la edición salen de `handleSave` a `checkEdition(active)`, que marca
+  los campos y devuelve `missing` y `formats`. Las usan el alta y la corrección, así que los
+  «Falta: …», las frases y los campos en rojo son idénticos. El orden de la barra del alta no
+  cambia.
+- En modo corrección «Cancelar» abre la ficha del libro (`openBook(result.bookId)`) en lugar
+  de ir a Library_Home. Si `saveEdition` responde sin `editionId` ni mensajes, la barra dice
+  «No se ha podido guardar. Inténtalo de nuevo.» (igual que `handleSaved`).
+- Desviación: el test J30 «shows «Guardado a medias» when only the edition fails» comprobaba
+  `buttonTexts == ["Ir al libro"]`. Con el botón del spec pasa a
+  `["Corregir la edición", "Ir al libro"]`. La tarea decía «Existing tests to adjust:
+  Ninguno»: fue un descuido de la fase 2. Solo cambió esa aserción.
+- `test-writer`: `saveExistingBook()` crea el libro con `saveBook`, porque un `insert` directo
+  de `Book__c` lo rechaza la org («Los libros solo se pueden crear con el alta de libros»).
+- Sin cambios de metadata de objetos ni de permisos. `BookService` no se toca.
+  Why: la tarea fija el qué; esto es el cómo.
+  Alternatives rejected: duplicar las comprobaciones en un segundo método (riesgo de que
+  alta y corrección diverjan).
+  Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
+  `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.
   Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
   `libraryTheme.css`, `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.

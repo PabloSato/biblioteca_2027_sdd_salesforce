@@ -16,240 +16,50 @@
     </template>
 
     <template lwc:elseif={showForm}>
-      <div class="columns">
-        <div class="column">
-          <section class="card">
-            <h2 class="card-title">Libro</h2>
-            <div class="field">
-              <label for="book-title">Título *</label>
-              <input
-                id="book-title"
-                class={titleClass}
-                aria-invalid={titleInvalidAttribute}
-                value={bookTitle}
-                oninput={handleTitleInput}
-              />
-              <template lwc:if={titleInvalid}>
-                <p class="field-error">Falta el título.</p>
-              </template>
-            </div>
-            <div class="field">
-              <label for="book-subtitle">Subtítulo</label>
-              <input
-                id="book-subtitle"
-                class="control"
-                value={subtitle}
-                oninput={handleSubtitleInput}
-              />
-            </div>
-            <div class="field">
-              <label for="book-synopsis">Sinopsis</label>
-              <textarea
-                id="book-synopsis"
-                class="control control_area"
-                oninput={handleSynopsisInput}
-              ></textarea>
-            </div>
-            <div class="row row_end">
-              <div class="field field_status">
-                <label for="book-status">Estado de lectura</label>
-                <select
-                  id="book-status"
-                  class="control"
-                  onchange={handleStatusChange}
-                >
-                  <template for:each={readingItems} for:item="o">
-                    <option key={o.value} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
-              </div>
-              <label class="check">
+      <div class={columnsClass}>
+        <template lwc:if={showBookCards}>
+          <div class="column">
+            <section class="card">
+              <h2 class="card-title">Libro</h2>
+              <div class="field">
+                <label for="book-title">Título *</label>
                 <input
-                  type="checkbox"
-                  checked={isComic}
-                  onchange={handleComicChange}
+                  id="book-title"
+                  class={titleClass}
+                  aria-invalid={titleInvalidAttribute}
+                  value={bookTitle}
+                  oninput={handleTitleInput}
                 />
-                Es cómic
-              </label>
-            </div>
-
-            <div class="field" role="group" aria-label="Etiquetas">
-              <span class="group-title">Etiquetas</span>
-              <div class="dual">
-                <div class="field dual-list">
-                  <span class="label">Disponibles</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Etiquetas: disponibles"
-                  >
-                    <template for:each={availableTags} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="tags"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-                <div class="arrows">
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Pasar a seleccionadas"
-                    data-list="tags"
-                    onclick={handleListAdd}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M5 2l7 6-7 6z"></path>
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Quitar de seleccionadas"
-                    data-list="tags"
-                    onclick={handleListRemove}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M11 2L4 8l7 6z"></path>
-                    </svg>
-                  </button>
-                </div>
-                <div class="field dual-list">
-                  <span class="label">Seleccionadas</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Etiquetas: seleccionadas"
-                  >
-                    <template for:each={chosenTags} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="tags"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="field field_saga">
-                <label for="book-saga">Saga</label>
-                <select
-                  id="book-saga"
-                  class="control"
-                  onchange={handleSagaChange}
-                >
-                  <template for:each={sagaItems} for:item="o">
-                    <option key={o.key} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
-              </div>
-              <div class="field field_number">
-                <label for="book-saga-number">{sagaNumberLabel}</label>
-                <input
-                  id="book-saga-number"
-                  type="number"
-                  step="0.01"
-                  class={sagaNumberClass}
-                  aria-invalid={sagaNumberInvalidAttribute}
-                  disabled={noSaga}
-                  value={sagaNumber}
-                  oninput={handleSagaNumberInput}
-                />
-                <template lwc:if={sagaNumberError}>
-                  <p class="field-error">{sagaNumberError}</p>
+                <template lwc:if={titleInvalid}>
+                  <p class="field-error">Falta el título.</p>
                 </template>
               </div>
-            </div>
-            <template lwc:if={noSaga}>
               <div class="field">
-                <label for="book-universe">Universo propio</label>
-                <select
-                  id="book-universe"
-                  class="control"
-                  onchange={handleUniverseChange}
-                >
-                  <template for:each={universeItems} for:item="o">
-                    <option key={o.key} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
-              </div>
-            </template>
-            <template lwc:else>
-              <div class="field">
-                <label for="book-saga-universe">Universo (el de la saga)</label>
+                <label for="book-subtitle">Subtítulo</label>
                 <input
-                  id="book-saga-universe"
+                  id="book-subtitle"
                   class="control"
-                  value={sagaUniverseName}
-                  disabled
+                  value={subtitle}
+                  oninput={handleSubtitleInput}
                 />
               </div>
-            </template>
-          </section>
-
-          <section class="card">
-            <h2 class="card-title">Autores</h2>
-            <template lwc:if={hasNoAuthors}>
-              <p class="note">Sin autores, el libro se guarda con VV.AA.</p>
-            </template>
-            <template for:each={authorRows} for:item="row">
-              <div key={row.key} class="field">
-                <div class="row row_tight">
+              <div class="field">
+                <label for="book-synopsis">Sinopsis</label>
+                <textarea
+                  id="book-synopsis"
+                  class="control control_area"
+                  oninput={handleSynopsisInput}
+                ></textarea>
+              </div>
+              <div class="row row_end">
+                <div class="field field_status">
+                  <label for="book-status">Estado de lectura</label>
                   <select
-                    class={row.authorClass}
-                    aria-label="Autor"
-                    aria-invalid={row.invalid}
-                    data-key={row.key}
-                    onchange={handleAuthorChange}
+                    id="book-status"
+                    class="control"
+                    onchange={handleStatusChange}
                   >
-                    <template for:each={row.authorItems} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
-                  <select
-                    class="control control_role"
-                    aria-label="Participación"
-                    data-key={row.key}
-                    onchange={handleRoleChange}
-                  >
-                    <template for:each={row.roleItems} for:item="o">
+                    <template for:each={readingItems} for:item="o">
                       <option
                         key={o.value}
                         value={o.value}
@@ -259,38 +69,245 @@
                       </option>
                     </template>
                   </select>
-                  <button
-                    type="button"
-                    class="button button_quiet"
-                    data-key={row.key}
-                    onclick={handleRemoveAuthor}
-                  >
-                    Quitar
-                  </button>
                 </div>
-                <template lwc:if={row.hasError}>
-                  <p class="field-error">{row.errorText}</p>
-                </template>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={isComic}
+                    onchange={handleComicChange}
+                  />
+                  Es cómic
+                </label>
               </div>
-            </template>
-            <div>
-              <button type="button" class="button" onclick={handleAddAuthor}>
-                Añadir autor
-              </button>
-            </div>
-          </section>
-        </div>
+
+              <div class="field" role="group" aria-label="Etiquetas">
+                <span class="group-title">Etiquetas</span>
+                <div class="dual">
+                  <div class="field dual-list">
+                    <span class="label">Disponibles</span>
+                    <div
+                      class="list"
+                      role="group"
+                      aria-label="Etiquetas: disponibles"
+                    >
+                      <template for:each={availableTags} for:item="o">
+                        <button
+                          key={o.value}
+                          type="button"
+                          class={o.className}
+                          aria-pressed={o.pressed}
+                          data-value={o.value}
+                          data-list="tags"
+                          onclick={handleListToggle}
+                        >
+                          {o.label}
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="arrows">
+                    <button
+                      type="button"
+                      class="button button_arrow"
+                      aria-label="Pasar a seleccionadas"
+                      data-list="tags"
+                      onclick={handleListAdd}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                      >
+                        <path d="M5 2l7 6-7 6z"></path>
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="button button_arrow"
+                      aria-label="Quitar de seleccionadas"
+                      data-list="tags"
+                      onclick={handleListRemove}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                      >
+                        <path d="M11 2L4 8l7 6z"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="field dual-list">
+                    <span class="label">Seleccionadas</span>
+                    <div
+                      class="list"
+                      role="group"
+                      aria-label="Etiquetas: seleccionadas"
+                    >
+                      <template for:each={chosenTags} for:item="o">
+                        <button
+                          key={o.value}
+                          type="button"
+                          class={o.className}
+                          aria-pressed={o.pressed}
+                          data-value={o.value}
+                          data-list="tags"
+                          onclick={handleListToggle}
+                        >
+                          {o.label}
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="field field_saga">
+                  <label for="book-saga">Saga</label>
+                  <select
+                    id="book-saga"
+                    class="control"
+                    onchange={handleSagaChange}
+                  >
+                    <template for:each={sagaItems} for:item="o">
+                      <option key={o.key} value={o.value} selected={o.selected}>
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+                <div class="field field_number">
+                  <label for="book-saga-number">{sagaNumberLabel}</label>
+                  <input
+                    id="book-saga-number"
+                    type="number"
+                    step="0.01"
+                    class={sagaNumberClass}
+                    aria-invalid={sagaNumberInvalidAttribute}
+                    disabled={noSaga}
+                    value={sagaNumber}
+                    oninput={handleSagaNumberInput}
+                  />
+                  <template lwc:if={sagaNumberError}>
+                    <p class="field-error">{sagaNumberError}</p>
+                  </template>
+                </div>
+              </div>
+              <template lwc:if={noSaga}>
+                <div class="field">
+                  <label for="book-universe">Universo propio</label>
+                  <select
+                    id="book-universe"
+                    class="control"
+                    onchange={handleUniverseChange}
+                  >
+                    <template for:each={universeItems} for:item="o">
+                      <option key={o.key} value={o.value} selected={o.selected}>
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+              </template>
+              <template lwc:else>
+                <div class="field">
+                  <label for="book-saga-universe"
+                    >Universo (el de la saga)</label
+                  >
+                  <input
+                    id="book-saga-universe"
+                    class="control"
+                    value={sagaUniverseName}
+                    disabled
+                  />
+                </div>
+              </template>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Autores</h2>
+              <template lwc:if={hasNoAuthors}>
+                <p class="note">Sin autores, el libro se guarda con VV.AA.</p>
+              </template>
+              <template for:each={authorRows} for:item="row">
+                <div key={row.key} class="field">
+                  <div class="row row_tight">
+                    <select
+                      class={row.authorClass}
+                      aria-label="Autor"
+                      aria-invalid={row.invalid}
+                      data-key={row.key}
+                      onchange={handleAuthorChange}
+                    >
+                      <template for:each={row.authorItems} for:item="o">
+                        <option
+                          key={o.key}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <select
+                      class="control control_role"
+                      aria-label="Participación"
+                      data-key={row.key}
+                      onchange={handleRoleChange}
+                    >
+                      <template for:each={row.roleItems} for:item="o">
+                        <option
+                          key={o.value}
+                          value={o.value}
+                          selected={o.selected}
+                        >
+                          {o.label}
+                        </option>
+                      </template>
+                    </select>
+                    <button
+                      type="button"
+                      class="button button_quiet"
+                      data-key={row.key}
+                      onclick={handleRemoveAuthor}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                  <template lwc:if={row.hasError}>
+                    <p class="field-error">{row.errorText}</p>
+                  </template>
+                </div>
+              </template>
+              <div>
+                <button type="button" class="button" onclick={handleAddAuthor}>
+                  Añadir autor
+                </button>
+              </div>
+            </section>
+          </div>
+        </template>
 
         <section class="card card_edition">
           <h2 class="card-title">Edición y copia</h2>
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={addEdition}
-              onchange={handleAddEditionChange}
-            />
-            Añadir una edición con su copia
-          </label>
+          <template lwc:if={correcting}>
+            <p class="line">Libro: {result.title} (ya guardado)</p>
+          </template>
+          <template lwc:else>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={addEdition}
+                onchange={handleAddEditionChange}
+              />
+              Añadir una edición con su copia
+            </label>
+          </template>
           <template lwc:if={noEdition}>
             <p class="note">Se guardará solo el libro, sin ejemplar.</p>
           </template>
@@ -633,7 +650,12 @@
             <template for:each={result.editionMessages} for:item="message">
               <p key={message.key} class="line">{message.text}</p>
             </template>
-            <p class="line line_muted">{result.editionNotCreated}</p>
+            <div class="failure-row">
+              <p class="line line_muted">{result.editionNotCreated}</p>
+              <button type="button" class="button" onclick={handleFixEdition}>
+                Corregir la edición
+              </button>
+            </div>
           </div>
         </template>
       </section>

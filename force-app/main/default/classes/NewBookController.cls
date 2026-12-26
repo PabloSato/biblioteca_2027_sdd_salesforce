@@ -69,6 +69,14 @@ public with sharing class NewBookController {
     public List<String> editionErrors = new List<String>();
   }
 
+  /** What saveEdition created; editionId is null when the edition was not created. */
+  public class EditionSaveResult {
+    @AuraEnabled
+    public Id editionId;
+    @AuraEnabled
+    public List<String> errors = new List<String>();
+  }
+
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
   private static final Integer MAX_OPTIONS = 5000;
 
@@ -150,6 +158,31 @@ public with sharing class NewBookController {
       ][0]
       .Name;
     }
+    return result;
+  }
+
+  /**
+   * @description Creates an edition with its copy for a book that already exists, through
+   * BookService.createEdition, all or nothing.
+   * @param edition Edition fields.
+   * @param bookId Existing book of the edition.
+   * @param shelfId Shelf of the copy.
+   * @return The edition Id, or the error messages.
+   */
+  @AuraEnabled
+  public static EditionSaveResult saveEdition(
+    Edition__c edition,
+    Id bookId,
+    Id shelfId
+  ) {
+    BookService.EditionResult created = BookService.createEdition(
+      edition,
+      new List<Id>{ bookId },
+      shelfId
+    );
+    EditionSaveResult result = new EditionSaveResult();
+    result.editionId = created.editionId;
+    result.errors = created.errors;
     return result;
   }
 
