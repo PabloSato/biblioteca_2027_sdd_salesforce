@@ -29,6 +29,14 @@ const TABS = [
   }
 ];
 
+// The only keys that move between tabs, with the direction of each.
+const KEY_STEPS = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1
+};
+
 function emptyStates() {
   return { books: null, editions: null, copies: null };
 }
@@ -36,10 +44,14 @@ function emptyStates() {
 export default class LatestAdditions extends NavigationMixin(LightningElement) {
   // Per tab: null (not answered), { error: true } or { cards: [...] }.
   states = emptyStates();
+  // The selected tab is always "Libros" on mount.
+  activeValue = TABS[0].value;
+  focusPending = false;
 
   connectedCallback() {
     // Fresh state every time the component is mounted: nothing is kept between visits.
     this.states = emptyStates();
+    this.activeValue = TABS[0].value;
     for (const tab of TABS) {
       this.loadTab(tab);
     }
@@ -65,9 +77,16 @@ export default class LatestAdditions extends NavigationMixin(LightningElement) {
     return TABS.map((tab) => {
       const state = this.states[tab.value];
       const cards = state && state.cards ? state.cards : [];
+      const isActive = tab.value === this.activeValue;
       return {
         value: tab.value,
         label: tab.label,
+        tabId: `tab-${tab.value}`,
+        panelId: `panel-${tab.value}`,
+        ariaSelected: isActive ? "true" : "false",
+        tabIndex: isActive ? "0" : "-1",
+        tabClass: isActive ? "tab tab_active" : "tab",
+        isHidden: !isActive,
         objectApiName: tab.objectApiName,
         emptyText: tab.emptyText,
         hasError: !!(state && state.error),
@@ -81,6 +100,35 @@ export default class LatestAdditions extends NavigationMixin(LightningElement) {
         }))
       };
     });
+  }
+
+  renderedCallback() {
+    // After a keyboard selection the new tab takes the focus once it is rendered.
+    if (this.focusPending) {
+      this.focusPending = false;
+      const tab = this.template.querySelector(
+        `[role="tab"][data-value="${this.activeValue}"]`
+      );
+      if (tab) {
+        tab.focus();
+      }
+    }
+  }
+
+  handleSelectTab(event) {
+    this.activeValue = event.currentTarget.dataset.value;
+  }
+
+  handleKeydown(event) {
+    const step = KEY_STEPS[event.key];
+    if (!step) {
+      return;
+    }
+    event.preventDefault();
+    const index = TABS.findIndex((tab) => tab.value === this.activeValue);
+    const next = (index + step + TABS.length) % TABS.length;
+    this.activeValue = TABS[next].value;
+    this.focusPending = true;
   }
 
   handleOpenRecord(event) {

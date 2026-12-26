@@ -95,10 +95,47 @@ function mount() {
   return element;
 }
 
-function tabElement(element, label) {
-  return Array.from(element.shadowRoot.querySelectorAll("lightning-tab")).find(
-    (tab) => tab.label === label
+function tabButtons(element) {
+  return Array.from(element.shadowRoot.querySelectorAll("[role='tab']"));
+}
+
+function panels(element) {
+  return Array.from(element.shadowRoot.querySelectorAll("[role='tabpanel']"));
+}
+
+function tabButton(element, label) {
+  const tab = tabButtons(element).find(
+    (button) => button.textContent.trim() === label
   );
+  expect(tab).toBeDefined();
+  return tab;
+}
+
+// The panel of a tab is the one in the same position (tabs and panels keep the same order).
+function tabElement(element, label) {
+  const index = tabButtons(element).findIndex(
+    (tab) => tab.textContent.trim() === label
+  );
+  expect(index).toBeGreaterThanOrEqual(0);
+  const panel = panels(element)[index];
+  expect(panel).toBeDefined();
+  return panel;
+}
+
+function pressKey(element, label, key) {
+  tabButton(element, label).dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+  );
+}
+
+function selectedLabels(element) {
+  return tabButtons(element)
+    .filter((tab) => tab.getAttribute("aria-selected") === "true")
+    .map((tab) => tab.textContent.trim());
+}
+
+function visiblePanelCount(element) {
+  return panels(element).filter((panel) => !panel.hidden).length;
 }
 
 describe("c-latest-additions", () => {
@@ -113,20 +150,15 @@ describe("c-latest-additions", () => {
   });
 
   // J1
-  test("shows the title, the three tabs in order, no forced active tab and calls each method once", async () => {
+  test("shows the title, the three tabs in order and calls each method once", async () => {
     answerAll();
     const element = mount();
     await flushPromises();
 
-    expect(element.shadowRoot.querySelector("lightning-card").title).toBe(
-      "Últimos añadidos"
-    );
-    const tabset = element.shadowRoot.querySelector("lightning-tabset");
-    expect(tabset.activeTabValue).toBeFalsy();
-    const tabs = Array.from(
-      element.shadowRoot.querySelectorAll("lightning-tab")
-    );
-    expect(tabs.map((tab) => tab.label)).toEqual([
+    const title = element.shadowRoot.querySelector("h2");
+    expect(title).not.toBeNull();
+    expect(title.textContent.trim()).toBe("Últimos añadidos");
+    expect(tabButtons(element).map((tab) => tab.textContent.trim())).toEqual([
       "Libros",
       "Ediciones",
       "Copias"
@@ -246,6 +278,141 @@ describe("c-latest-additions", () => {
       expect(tab.querySelectorAll("a")).toHaveLength(0);
       expect(tab.querySelectorAll("p")).toHaveLength(0);
       expect(tab.querySelector("[role='alert']")).toBeNull();
+    });
+  });
+
+  // J7
+  test("on mount 'Libros' is selected, only its panel is visible and only it is in the tab order", async () => {
+    answerAll();
+    const element = mount();
+    await flushPromises();
+
+    expect(selectedLabels(element)).toEqual(["Libros"]);
+    expect(visiblePanelCount(element)).toBe(1);
+    expect(tabElement(element, "Libros").hidden).toBe(false);
+    expect(
+      tabButtons(element).map((tab) => [
+        tab.textContent.trim(),
+        tab.getAttribute("tabindex")
+      ])
+    ).toEqual([
+      ["Libros", "0"],
+      ["Ediciones", "-1"],
+      ["Copias", "-1"]
+    ]);
+  });
+
+  // J8
+  test("clicking 'Ediciones' selects it, shows only its panel and makes it the only tab stop", async () => {
+    answerAll();
+    const element = mount();
+    await flushPromises();
+
+    tabButton(element, "Ediciones").click();
+    await flushPromises();
+
+    expect(selectedLabels(element)).toEqual(["Ediciones"]);
+    expect(visiblePanelCount(element)).toBe(1);
+    expect(tabElement(element, "Ediciones").hidden).toBe(false);
+    expect(
+      tabButtons(element).map((tab) => tab.getAttribute("tabindex"))
+    ).toEqual(["-1", "0", "-1"]);
+  });
+
+  // J9
+  test.each(["ArrowRight", "ArrowDown"])(
+    "%s selects the next tab and moves focus to it; from 'Copias' goes to 'Libros'",
+    async (key) => {
+      answerAll();
+      const element = mount();
+      await flushPromises();
+
+      pressKey(element, "Libros", key);
+      await flushPromises();
+      expect(selectedLabels(element)).toEqual(["Ediciones"]);
+      expect(element.shadowRoot.activeElement).toBe(
+        tabButton(element, "Ediciones")
+      );
+
+      pressKey(element, "Ediciones", key);
+      await flushPromises();
+      expect(selectedLabels(element)).toEqual(["Copias"]);
+      expect(element.shadowRoot.activeElement).toBe(
+        tabButton(element, "Copias")
+      );
+
+      pressKey(element, "Copias", key);
+      await flushPromises();
+      expect(selectedLabels(element)).toEqual(["Libros"]);
+      expect(element.shadowRoot.activeElement).toBe(
+        tabButton(element, "Libros")
+      );
+      expect(visiblePanelCount(element)).toBe(1);
+    }
+  );
+
+  // J10
+  test.each(["ArrowLeft", "ArrowUp"])(
+    "%s selects the previous tab and moves focus to it; from 'Libros' goes to 'Copias'",
+    async (key) => {
+      answerAll();
+      const element = mount();
+      await flushPromises();
+
+      pressKey(element, "Libros", key);
+      await flushPromises();
+      expect(selectedLabels(element)).toEqual(["Copias"]);
+      expect(element.shadowRoot.activeElement).toBe(
+        tabButton(element, "Copias")
+      );
+
+      pressKey(element, "Copias", key);
+      await flushPromises();
+      expect(selectedLabels(element)).toEqual(["Ediciones"]);
+      expect(element.shadowRoot.activeElement).toBe(
+        tabButton(element, "Ediciones")
+      );
+    }
+  );
+
+  // J7 (no other keys)
+  test.each(["Home", "End"])(
+    "%s does not change the selected tab",
+    async (key) => {
+      answerAll();
+      const element = mount();
+      await flushPromises();
+
+      pressKey(element, "Libros", key);
+      await flushPromises();
+
+      expect(selectedLabels(element)).toEqual(["Libros"]);
+    }
+  );
+
+  // J11
+  test("accessibility: the tab group is named, each tab says if it is selected and each panel is bound to its tab", async () => {
+    answerAll();
+    const element = mount();
+    await flushPromises();
+
+    const group = element.shadowRoot.querySelector("[role='tablist']");
+    expect(group).not.toBeNull();
+    expect(group.getAttribute("aria-label")).toBe("Últimos añadidos");
+
+    const tabs = tabButtons(element);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual([
+      "true",
+      "false",
+      "false"
+    ]);
+    panels(element).forEach((panel, i) => {
+      expect(panel.getAttribute("aria-labelledby")).toBe(
+        tabs[i].getAttribute("id")
+      );
+      expect(tabs[i].getAttribute("aria-controls")).toBe(
+        panel.getAttribute("id")
+      );
     });
   });
 });

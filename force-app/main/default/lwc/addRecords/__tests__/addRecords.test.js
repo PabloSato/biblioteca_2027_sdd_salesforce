@@ -30,7 +30,7 @@ function mount() {
 }
 
 function buttons(element) {
-  return Array.from(element.shadowRoot.querySelectorAll("lightning-button"));
+  return Array.from(element.shadowRoot.querySelectorAll("button"));
 }
 
 describe("c-add-records", () => {
@@ -45,19 +45,19 @@ describe("c-add-records", () => {
   it("shows the title and the three buttons in order, none with a title", () => {
     const element = mount();
 
-    const card = element.shadowRoot.querySelector("lightning-card");
-    expect(card.title).toBe("Añadir");
+    const heading = element.shadowRoot.querySelector("h2");
+    expect(heading.textContent.trim()).toBe("Añadir");
 
     const list = buttons(element);
-    expect(list.map((b) => b.label)).toEqual([
+    expect(list.map((b) => b.textContent.trim())).toEqual([
       "Nuevo libro",
       "Nueva edición",
       "Nueva copia"
     ]);
-    expect(list[0].variant).toBe("brand");
     list.forEach((b) => {
-      expect(b.title).toBeFalsy();
-      expect(b.alternativeText).toBeFalsy();
+      expect(b.hasAttribute("title")).toBe(false);
+      expect(b.hasAttribute("aria-label")).toBe(false);
+      expect(b.hasAttribute("aria-describedby")).toBe(false);
     });
   });
 
