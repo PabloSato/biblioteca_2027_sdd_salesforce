@@ -887,4 +887,221 @@ private class NewBookControllerTest {
       'No book must be created.'
     );
   }
+
+  private class IsbnMock implements HttpCalloutMock {
+    private String responseBody;
+
+    public IsbnMock(String responseBody) {
+      this.responseBody = responseBody;
+    }
+
+    public HttpResponse respond(HttpRequest req) {
+      HttpResponse res = new HttpResponse();
+      res.setStatusCode(200);
+      res.setBody(responseBody);
+      return res;
+    }
+  }
+
+  private static String volumes(String volumeInfo) {
+    return '{"totalItems":1,"items":[{"volumeInfo":' + volumeInfo + '}]}';
+  }
+
+  @IsTest
+  static void searchIsbnReadsFirstResultOfGoogle() {
+    String json =
+      '{"totalItems":2,"items":[' +
+      '{"volumeInfo":{"title":"Don Quijote","subtitle":"Primera parte",' +
+      '"description":"<p>Un <b>hidalgo</b> manchego.</p>","pageCount":320,' +
+      '"language":"es","imageLinks":{"thumbnail":"http://books.google.com/t.jpg",' +
+      '"smallThumbnail":"http://books.google.com/s.jpg"}}},' +
+      '{"volumeInfo":{"title":"Otro Libro","pageCount":10,"language":"en"}}]}';
+    Test.setMock(HttpCalloutMock.class, new IsbnMock(json));
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '978-84 376'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Don Quijote', result.title, 'title of the first item');
+    Assert.areEqual('Primera parte', result.subtitle, 'subtitle');
+    Assert.isNotNull(result.description, 'description must be filled');
+    Assert.isFalse(
+      result.description.contains('<'),
+      'description must have no HTML tags: ' + result.description
+    );
+    Assert.isTrue(
+      result.description.contains('hidalgo') &&
+      result.description.contains('manchego'),
+      'description must keep the text: ' + result.description
+    );
+    Assert.areEqual(320, result.pages, 'pages');
+    Assert.areEqual(
+      'https://books.google.com/t.jpg',
+      result.coverUrl,
+      'coverUrl must be the thumbnail over https'
+    );
+    Assert.areEqual('Spanish', result.language, 'language API value');
+    Assert.areEqual('97884376', result.isbn, 'isbn without dashes or spaces');
+    Assert.isNotNull(result.authors, 'authors is never null');
+    Assert.isTrue(result.authors.isEmpty(), 'No authors in the response.');
+  }
+
+  @IsTest
+  static void searchIsbnLeavesMissingFieldsNullAndIgnoresUnknownLanguage() {
+    String json = volumes(
+      '{"title":"Solo Titulo","language":"de","imageLinks":{"smallThumbnail":"http://books.google.com/s.jpg"}}'
+    );
+    Test.setMock(HttpCalloutMock.class, new IsbnMock(json));
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Solo Titulo', result.title, 'title');
+    Assert.isNull(result.subtitle, 'subtitle must be null');
+    Assert.isNull(result.description, 'description must be null');
+    Assert.isNull(result.pages, 'pages must be null');
+    Assert.areEqual(
+      'https://books.google.com/s.jpg',
+      result.coverUrl,
+      'coverUrl falls back to smallThumbnail over https'
+    );
+    Assert.isNull(result.language, 'language outside the org must be null');
+    Assert.isNotNull(result.authors, 'authors is never null');
+    Assert.isTrue(result.authors.isEmpty(), 'authors must be empty');
+  }
+
+  @IsTest
+  static void searchIsbnWithFoundButNoItemsReturnsKo() {
+    Test.setMock(HttpCalloutMock.class, new IsbnMock('{"totalItems":1}'));
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('KO', result.status, 'FOUND without volumeInfo is KO.');
+  }
+
+  @IsTest
+  static void searchIsbnNotFoundReturnsNoData() {
+    Test.setMock(HttpCalloutMock.class, new IsbnMock('{"totalItems":0}'));
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('NOT_FOUND', result.status, 'status');
+    Assert.isNull(result.title, 'title');
+    Assert.isNull(result.subtitle, 'subtitle');
+    Assert.isNull(result.description, 'description');
+    Assert.isNull(result.pages, 'pages');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+    Assert.isNull(result.isbn, 'isbn');
+    Assert.isNull(result.language, 'language');
+    Assert.isNotNull(result.authors, 'authors is never null');
+    Assert.isTrue(result.authors.isEmpty(), 'authors must be empty');
+  }
+
+  @IsTest
+  static void searchIsbnMatchesAuthorByNormalizedName() {
+    List<Author__c> authors = insertAuthors(new List<String>{ 'Julio Verne' });
+    Test.setMock(
+      HttpCalloutMock.class,
+      new IsbnMock(
+        volumes('{"title":"T","authors":[" JULIO verne ","Desconocido"]}')
+      )
+    );
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual(2, result.authors.size(), 'One entry per Google author.');
+    Assert.areEqual(
+      ' JULIO verne ',
+      result.authors[0].googleName,
+      'googleName as received'
+    );
+    Assert.areEqual(
+      authors[0].Id,
+      result.authors[0].authorId,
+      'First author found by name.'
+    );
+    Assert.areEqual(
+      'Desconocido',
+      result.authors[1].googleName,
+      'googleName of the second'
+    );
+    Assert.isNull(result.authors[1].authorId, 'Unknown author has no Id.');
+  }
+
+  @IsTest
+  static void searchIsbnMatchesAuthorByUniqueAlias() {
+    Author__c author = new Author__c(
+      Name = 'Samuel Clemens',
+      Alias__c = 'Mark Twain'
+    );
+    insert author;
+    Test.setMock(
+      HttpCalloutMock.class,
+      new IsbnMock(volumes('{"title":"T","authors":["mark twain"]}'))
+    );
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual(1, result.authors.size(), 'One author.');
+    Assert.areEqual(
+      author.Id,
+      result.authors[0].authorId,
+      'Author found by its alias.'
+    );
+  }
+
+  @IsTest
+  static void searchIsbnIgnoresRepeatedAliasAndPrefersNameOverAlias() {
+    List<Author__c> toInsert = new List<Author__c>{
+      new Author__c(Name = 'Author One', Alias__c = 'X'),
+      new Author__c(Name = 'Author Two', Alias__c = 'X'),
+      new Author__c(Name = 'Y'),
+      new Author__c(Name = 'Author Three', Alias__c = 'Y')
+    };
+    insert toInsert;
+    Test.setMock(
+      HttpCalloutMock.class,
+      new IsbnMock(volumes('{"title":"T","authors":["X","Y"]}'))
+    );
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788437604947'
+    );
+    Test.stopTest();
+
+    Assert.areEqual(2, result.authors.size(), 'Two Google authors.');
+    Assert.isNull(
+      result.authors[0].authorId,
+      'An alias shared by two authors matches none.'
+    );
+    Assert.areEqual(
+      toInsert[2].Id,
+      result.authors[1].authorId,
+      'The author named Y wins over the alias Y.'
+    );
+  }
 }

@@ -13,5 +13,5 @@ Status: In progress
 - [x] 03 — edition-and-copy → tasks/03-edition-and-copy.md <!-- depends on: 02 -->
 - [x] 04 — fix-edition → tasks/04-fix-edition.md <!-- depends on: 03 -->
 - [x] 05 — create-on-the-fly → tasks/05-create-on-the-fly.md <!-- depends on: 04 -->
-- [ ] 06 — google-books → tasks/06-google-books.md <!-- depends on: 05 -->
+- [x] 06 — google-books → tasks/06-google-books.md <!-- depends on: 05 -->
 - [ ] 07 — documentation → tasks/07-documentation.md <!-- always last; always present -->

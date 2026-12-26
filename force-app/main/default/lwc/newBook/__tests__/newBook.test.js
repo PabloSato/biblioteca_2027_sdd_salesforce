@@ -5,7 +5,13 @@ import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
 import createOption from "@salesforce/apex/NewBookController.createOption";
+import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 
+jest.mock(
+  "@salesforce/apex/NewBookController.searchIsbn",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
 jest.mock(
   "@salesforce/apex/NewBookController.saveEdition",
   () => ({ default: jest.fn() }),
@@ -349,6 +355,7 @@ describe("c-new-book", () => {
     saveBook.mockReset();
     saveEdition.mockReset();
     createOption.mockReset();
+    searchIsbn.mockReset();
     getFormData.mockResolvedValue(FORM_DATA);
     saveBook.mockResolvedValue(savedResult());
   });
@@ -2204,5 +2211,368 @@ describe("c-new-book", () => {
       "Elige una habitación"
     );
     expect(labelControl(element, "Balda *").disabled).toBe(true);
+  });
+
+  // ---- Fill in with the ISBN (task 06) ----
+
+  const ISBN_LABEL = "Rellenar con el ISBN (Google Books)";
+  const ISBN_EMPTY = "Escribe un ISBN para buscar.";
+  const ISBN_FILLED =
+    "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
+  const ISBN_NOT_FOUND =
+    "Google Books no conoce este ISBN. Rellena el libro a mano.";
+  const ISBN_ERROR =
+    "Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.";
+
+  function isbnResult(overrides) {
+    return {
+      status: "FOUND",
+      title: "La Isla del Tesoro",
+      subtitle: "Novela de aventuras",
+      description: "Jim Hawkins encuentra el mapa de un tesoro.",
+      pages: 320,
+      coverUrl: "https://books.google.com/portada.jpg",
+      isbn: "9788437604947",
+      language: "English",
+      authors: [],
+      ...overrides
+    };
+  }
+
+  function searchButton(element) {
+    return element.shadowRoot.querySelector("button[data-id='isbn-search']");
+  }
+
+  function googleBox(element) {
+    return element.shadowRoot.querySelector("[data-id='google-message']");
+  }
+
+  function googleText(element) {
+    const box = googleBox(element);
+    return box ? normalize(box.textContent) : "";
+  }
+
+  function proposals(element) {
+    return Array.from(
+      element.shadowRoot.querySelectorAll("[data-id='author-proposal']")
+    ).map((p) => normalize(p.textContent));
+  }
+
+  function proposalOf(name) {
+    return `Google propone «${name}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`;
+  }
+
+  async function search(element, isbn) {
+    await type(labelControl(element, ISBN_LABEL), isbn);
+    await click(searchButton(element));
+  }
+
+  // J46
+  it("shows the card with an empty field and «Buscar», and does not search an empty field", async () => {
+    const element = await mount();
+
+    expect(labelControl(element, ISBN_LABEL).value).toBe("");
+    expect(normalize(searchButton(element).textContent)).toBe("Buscar");
+    expect(googleBox(element)).toBeNull();
+
+    await click(searchButton(element));
+    expect(searchIsbn).not.toHaveBeenCalled();
+    expect(googleText(element)).toBe(ISBN_EMPTY);
+    expect(googleBox(element).classList).toContain("google-message_warning");
+
+    await search(element, "   ");
+    expect(searchIsbn).not.toHaveBeenCalled();
+    expect(googleText(element)).toBe(ISBN_EMPTY);
+  });
+
+  // J47
+  it("searches with what was typed from «Buscar» and from Intro, and waits with «Buscando…»", async () => {
+    const pending = deferred();
+    searchIsbn.mockReturnValue(pending.promise);
+    const element = await mount();
+
+    await search(element, "978-84 376");
+
+    expect(searchIsbn).toHaveBeenCalledTimes(1);
+    expect(searchIsbn).toHaveBeenCalledWith({ isbn: "978-84 376" });
+    expect(normalize(searchButton(element).textContent)).toBe("Buscando…");
+    expect(searchButton(element).disabled).toBe(true);
+    pending.resolve(isbnResult({ status: "NOT_FOUND" }));
+    await flushPromises();
+    expect(normalize(searchButton(element).textContent)).toBe("Buscar");
+    expect(searchButton(element).disabled).toBe(false);
+
+    searchIsbn.mockResolvedValue(isbnResult({ status: "NOT_FOUND" }));
+    labelControl(element, ISBN_LABEL).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+    );
+    await flushPromises();
+    expect(searchIsbn).toHaveBeenCalledTimes(2);
+    expect(searchIsbn).toHaveBeenLastCalledWith({ isbn: "978-84 376" });
+  });
+
+  // J48
+  it("fills the screen with what Google brings and ticks the edition checkbox", async () => {
+    searchIsbn.mockResolvedValue(isbnResult());
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "otro título");
+    await click(labelControl(element, EDITION_CHECK));
+    expect(labelControl(element, EDITION_CHECK).checked).toBe(false);
+
+    await search(element, "9788437604947");
+
+    expect(labelControl(element, "Título *").value).toBe("La Isla del Tesoro");
+    expect(labelControl(element, "Nombre de la edición *").value).toBe(
+      "La Isla del Tesoro"
+    );
+    expect(labelControl(element, "Subtítulo").value).toBe(
+      "Novela de aventuras"
+    );
+    expect(labelControl(element, "Sinopsis").value).toBe(
+      "Jim Hawkins encuentra el mapa de un tesoro."
+    );
+    expect(labelControl(element, "Páginas *").value).toBe("320");
+    expect(labelControl(element, "URL de portada").value).toBe(
+      "https://books.google.com/portada.jpg"
+    );
+    expect(labelControl(element, "ISBN").value).toBe("9788437604947");
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual(["Inglés"]);
+    expect(labelControl(element, EDITION_CHECK).checked).toBe(true);
+    expect(googleText(element)).toBe(ISBN_FILLED);
+    expect(googleBox(element).classList).toContain("google-message_info");
+  });
+
+  // J49
+  it("leaves as they were the fields Google does not bring and never touches the others", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "mi título");
+    await type(labelControl(element, "Subtítulo"), "mi subtítulo");
+    await type(labelControl(element, "Sinopsis"), "mi sinopsis");
+    await fillEdition(element);
+    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
+    await type(labelControl(element, "ISBN"), "111");
+    await choose(labelControl(element, "Estado de lectura"), "Read");
+    await click(labelControl(element, "Es cómic"));
+    await click(groupItem(element, AVAILABLE, "Aventuras"));
+    await click(buttonByAriaLabel(element, "Pasar a seleccionadas"));
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await type(labelControl(element, "Nº en la saga *"), "3");
+    await choose(labelControl(element, "Colección"), COLLECTION_A);
+    await type(labelControl(element, "Nº en la colección"), "4");
+
+    searchIsbn.mockResolvedValue(
+      isbnResult({
+        title: null,
+        subtitle: null,
+        description: null,
+        pages: null,
+        coverUrl: null,
+        isbn: null,
+        language: null
+      })
+    );
+    await search(element, "9788437604947");
+
+    const same = () => {
+      expect(labelControl(element, "Título *").value).toBe("mi título");
+      expect(labelControl(element, "Nombre de la edición *").value).toBe(
+        "Bolsillo"
+      );
+      expect(labelControl(element, "Subtítulo").value).toBe("mi subtítulo");
+      expect(labelControl(element, "Sinopsis").value).toBe("mi sinopsis");
+      expect(labelControl(element, "Páginas *").value).toBe("320");
+      expect(labelControl(element, "URL de portada").value).toBe(
+        "https://x.test/c.jpg"
+      );
+      expect(labelControl(element, "ISBN").value).toBe("111");
+      expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
+        "Español"
+      ]);
+    };
+    same();
+    expect(googleText(element)).toBe(ISBN_FILLED);
+
+    // With data and a language of its own, what is never touched still stays.
+    searchIsbn.mockResolvedValue(isbnResult());
+    await search(element, "9788437604947");
+
+    expect(labelControl(element, "Título *").value).toBe("La Isla del Tesoro");
+    expect(selectedText(labelControl(element, "Estado de lectura"))).toBe(
+      "Leído"
+    );
+    expect(labelControl(element, "Es cómic").checked).toBe(true);
+    expect(groupTexts(element, SELECTED)).toEqual(["Aventuras"]);
+    expect(selectedText(labelControl(element, "Saga"))).toBe("Capitán Nemo");
+    expect(labelControl(element, "Nº en la saga *").value).toBe("3");
+    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
+      "Bolsillo"
+    );
+    expect(selectedText(labelControl(element, "Colección"))).toBe("Austral");
+    expect(labelControl(element, "Nº en la colección").value).toBe("4");
+    expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
+    expect(selectedText(labelControl(element, "Habitación *"))).toBe("Salón");
+    expect(selectedText(labelControl(element, "Estantería *"))).toBe(
+      "Estantería roja"
+    );
+    expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
+  });
+
+  // J50
+  it("changes nothing and says why when Google does not know the ISBN or does not answer", async () => {
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "mi título");
+
+    searchIsbn.mockResolvedValueOnce(isbnResult({ status: "NOT_FOUND" }));
+    await search(element, "1");
+    expect(googleText(element)).toBe(ISBN_NOT_FOUND);
+    expect(googleBox(element).classList).toContain("google-message_warning");
+    expect(labelControl(element, "Título *").value).toBe("mi título");
+
+    searchIsbn.mockResolvedValueOnce(isbnResult({ status: "KO" }));
+    await click(searchButton(element));
+    expect(googleText(element)).toBe(ISBN_ERROR);
+    expect(googleBox(element).classList).toContain("google-message_warning");
+    expect(labelControl(element, "Título *").value).toBe("mi título");
+
+    searchIsbn.mockResolvedValueOnce(isbnResult());
+    await click(searchButton(element));
+    expect(googleText(element)).toBe(ISBN_FILLED);
+
+    searchIsbn.mockRejectedValueOnce(new Error("fallo"));
+    await click(searchButton(element));
+    expect(googleText(element)).toBe(ISBN_ERROR);
+    expect(
+      element.shadowRoot.querySelectorAll("[data-id='google-message']")
+    ).toHaveLength(1);
+    expect(labelControl(element, "Título *").value).toBe("La Isla del Tesoro");
+    expect(searchButton(element).disabled).toBe(false);
+  });
+
+  // J51
+  it("replaces the author rows with one per Google author and proposes the ones not found", async () => {
+    const element = await mount();
+    await choose(authorSelects(element)[0], AUTHOR_B);
+    await choose(roleSelects(element)[0], "Illustrator");
+    await click(buttonByText(element, "Añadir autor"));
+    expect(authorSelects(element)).toHaveLength(2);
+
+    searchIsbn.mockResolvedValue(
+      isbnResult({
+        authors: [
+          { googleName: "Ana", authorId: AUTHOR_A },
+          { googleName: "N. C. Wyeth", authorId: null }
+        ]
+      })
+    );
+    await search(element, "9788437604947");
+
+    const selects = authorSelects(element);
+    expect(selects).toHaveLength(2);
+    expect(selectedText(selects[0])).toBe("Ana");
+    expect(selectedText(selects[1])).toBe("Elige un autor");
+    expect(roleSelects(element).map((s) => s.value)).toEqual([
+      "Author",
+      "Author"
+    ]);
+    expect(proposals(element)).toEqual([proposalOf("N. C. Wyeth")]);
+
+    searchIsbn.mockResolvedValue(isbnResult({ authors: [] }));
+    await click(searchButton(element));
+
+    expect(authorSelects(element)).toHaveLength(2);
+    expect(selectedText(authorSelects(element)[0])).toBe("Ana");
+    expect(proposals(element)).toEqual([proposalOf("N. C. Wyeth")]);
+  });
+
+  // J52
+  it("opens «Nuevo» with the proposed name and clears the proposal when an author is created or chosen", async () => {
+    searchIsbn.mockResolvedValue(
+      isbnResult({
+        authors: [
+          { googleName: "Ana", authorId: AUTHOR_A },
+          { googleName: "N. C. Wyeth", authorId: null }
+        ]
+      })
+    );
+    createOption.mockResolvedValue({
+      id: NEW_ID,
+      name: "N. C. Wyeth",
+      error: null,
+      options: [...FORM_DATA.authors, { label: "N. C. Wyeth", value: NEW_ID }]
+    });
+    const element = await mount();
+    await search(element, "9788437604947");
+
+    await openDialog(element, "author", 0);
+    expect(labelControl(element, "Nombre *").value).toBe("");
+    await click(dialogButton(element, "Cancelar"));
+
+    await openDialog(element, "author", 1);
+    expect(labelControl(element, "Nombre *").value).toBe("N. C. Wyeth");
+    await click(dialogButton(element, "Crear"));
+    expect(createOption).toHaveBeenCalledWith({
+      objectApiName: "Author__c",
+      name: "N. C. Wyeth",
+      parentId: null
+    });
+    expect(selectedText(authorSelects(element)[1])).toBe("N. C. Wyeth");
+    expect(proposals(element)).toEqual([]);
+
+    searchIsbn.mockResolvedValue(
+      isbnResult({
+        authors: [{ googleName: "Otro Autor", authorId: null }]
+      })
+    );
+    await click(searchButton(element));
+    expect(proposals(element)).toEqual([proposalOf("Otro Autor")]);
+    await choose(authorSelects(element)[0], AUTHOR_B);
+    expect(proposals(element)).toEqual([]);
+  });
+
+  // J53
+  it("does not send to saveBook a row with a proposal and no author", async () => {
+    searchIsbn.mockResolvedValue(
+      isbnResult({
+        authors: [
+          { googleName: "Ana", authorId: AUTHOR_A },
+          { googleName: "N. C. Wyeth", authorId: null }
+        ]
+      })
+    );
+    const element = await mount();
+    await search(element, "9788437604947");
+    await fillEdition(element, ["name", "pages"]);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(saveBook).toHaveBeenCalledTimes(1);
+    expect(saveBook.mock.calls[0][0].authors).toEqual([
+      { Author__c: AUTHOR_A, Role__c: "Author" }
+    ]);
+  });
+
+  // J54
+  it("hides the card when correcting the edition and disables «Buscar» while the book is saved", async () => {
+    const corrected = await mountCorrecting();
+    expect(searchButton(corrected)).toBeNull();
+    expect(
+      Array.from(corrected.shadowRoot.querySelectorAll("label")).map((l) =>
+        normalize(l.textContent)
+      )
+    ).not.toContain(ISBN_LABEL);
+    document.body.removeChild(corrected);
+
+    const pending = deferred();
+    saveBook.mockReturnValue(pending.promise);
+    const element = await mount();
+    await type(labelControl(element, "Título *"), "la isla");
+    await fillEdition(element);
+    expect(searchButton(element).disabled).toBe(false);
+
+    await click(buttonByText(element, "Guardar"));
+
+    expect(searchButton(element).disabled).toBe(true);
+    pending.resolve(savedResult());
+    await flushPromises();
   });
 });

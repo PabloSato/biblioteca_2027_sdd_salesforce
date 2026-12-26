@@ -89,8 +89,48 @@ public with sharing class NewBookController {
     public List<Option> options;
   }
 
+  /** An author named by Google and, if the org has it, the Id of that author. */
+  public class AuthorProposal {
+    @AuraEnabled
+    public String googleName;
+    @AuraEnabled
+    public Id authorId;
+  }
+
+  /** What searchIsbn read from Google Books. Missing values are null; authors is never null. */
+  public class IsbnResult {
+    @AuraEnabled
+    public String status;
+    @AuraEnabled
+    public String title;
+    @AuraEnabled
+    public String subtitle;
+    @AuraEnabled
+    public String description;
+    @AuraEnabled
+    public Integer pages;
+    @AuraEnabled
+    public String coverUrl;
+    @AuraEnabled
+    public String isbn;
+    @AuraEnabled
+    public String language;
+    @AuraEnabled
+    public List<AuthorProposal> authors = new List<AuthorProposal>();
+  }
+
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
   private static final Integer MAX_OPTIONS = 5000;
+  private static final String STATUS_FOUND = 'FOUND';
+  private static final String STATUS_KO = 'KO';
+  // Google's language codes the org has, as the API values of Edition__c.Languages__c.
+  private static final Map<String, String> GOOGLE_LANGUAGES = new Map<String, String>{
+    'es' => 'Spanish',
+    'en' => 'English',
+    'fr' => 'French',
+    'la' => 'Latin',
+    'pt' => 'Portuguese'
+  };
 
   /**
    * @description Active values of Book__c.Reading_Status__c, Book__c.Tags__c and
@@ -267,6 +307,170 @@ public with sharing class NewBookController {
       }
     }
     return result;
+  }
+
+  /**
+   * @description Looks the ISBN up in Google Books through GoogleBooksService and reads
+   * the first result. Never throws for a bad answer: it comes back as KO.
+   * @param isbn ISBN as typed, with or without hyphens and spaces.
+   * @return The status, the data of the first result and its authors matched to the org.
+   */
+  @AuraEnabled
+  public static IsbnResult searchIsbn(String isbn) {
+    IsbnResult result = new IsbnResult();
+    GoogleBooksService.Result found = GoogleBooksService.searchByIsbn(isbn);
+    result.status = found.status;
+    if (found.status != STATUS_FOUND) {
+      return result;
+    }
+
+    Map<String, Object> volume = firstVolumeInfo(found.body);
+    if (volume == null) {
+      result.status = STATUS_KO;
+      return result;
+    }
+
+    result.title = textOf(volume.get('title'));
+    result.subtitle = textOf(volume.get('subtitle'));
+    result.description = plainText(textOf(volume.get('description')));
+    result.pages = integerOf(volume.get('pageCount'));
+    result.coverUrl = coverOf(volume.get('imageLinks'));
+    result.language = GOOGLE_LANGUAGES.get(textOf(volume.get('language')));
+    result.isbn = isbn.replaceAll('[\\s-]', '');
+    result.authors = authorProposals(volume.get('authors'));
+    return result;
+  }
+
+  // items[0].volumeInfo of Google's answer, or null if it cannot be read.
+  private static Map<String, Object> firstVolumeInfo(String body) {
+    try {
+      Object parsed = JSON.deserializeUntyped(body);
+      if (!(parsed instanceof Map<String, Object>)) {
+        return null;
+      }
+      Object items = ((Map<String, Object>) parsed).get('items');
+      if (
+        !(items instanceof List<Object>) || ((List<Object>) items).isEmpty()
+      ) {
+        return null;
+      }
+      Object first = ((List<Object>) items)[0];
+      if (!(first instanceof Map<String, Object>)) {
+        return null;
+      }
+      Object volume = ((Map<String, Object>) first).get('volumeInfo');
+      return volume instanceof Map<String, Object>
+        ? (Map<String, Object>) volume
+        : null;
+    } catch (JSONException e) {
+      return null;
+    }
+  }
+
+  // A non-blank String, trimmed; anything else is null.
+  private static String textOf(Object value) {
+    if (!(value instanceof String)) {
+      return null;
+    }
+    String text = ((String) value).trim();
+    return String.isEmpty(text) ? null : text;
+  }
+
+  private static Integer integerOf(Object value) {
+    if (value instanceof Integer) {
+      return (Integer) value;
+    }
+    if (value instanceof Decimal) {
+      return ((Decimal) value).intValue();
+    }
+    return null;
+  }
+
+  // Google's description comes with HTML: paragraphs and line breaks become new lines,
+  // any other tag is dropped.
+  private static String plainText(String html) {
+    if (html == null) {
+      return null;
+    }
+    String text = html.replaceAll('(?i)<br\\s*/?>|</p>', '\n')
+      .replaceAll('<[^>]*>', '')
+      .trim();
+    return String.isEmpty(text) ? null : text;
+  }
+
+  // thumbnail, or smallThumbnail if there is none, always over https.
+  private static String coverOf(Object imageLinks) {
+    if (!(imageLinks instanceof Map<String, Object>)) {
+      return null;
+    }
+    Map<String, Object> links = (Map<String, Object>) imageLinks;
+    String url = textOf(links.get('thumbnail'));
+    if (url == null) {
+      url = textOf(links.get('smallThumbnail'));
+    }
+    return url?.replaceFirst('^(?i)http://', 'https://');
+  }
+
+  // One proposal per name Google gives, in its order. Each is matched to an author of the
+  // org by normalized name; if none, by normalized alias, only when exactly one author has it.
+  private static List<AuthorProposal> authorProposals(Object googleAuthors) {
+    List<AuthorProposal> proposals = new List<AuthorProposal>();
+    if (!(googleAuthors instanceof List<Object>)) {
+      return proposals;
+    }
+    Set<String> keys = new Set<String>();
+    for (Object entry : (List<Object>) googleAuthors) {
+      String name = entry instanceof String ? (String) entry : null;
+      if (String.isBlank(name)) {
+        continue;
+      }
+      AuthorProposal proposal = new AuthorProposal();
+      proposal.googleName = name;
+      proposals.add(proposal);
+      keys.add(TextNormalizer.normalize(name));
+    }
+    if (proposals.isEmpty()) {
+      return proposals;
+    }
+
+    Map<String, Id> byName = new Map<String, Id>();
+    for (Author__c author : [
+      SELECT Normalized_Name__c
+      FROM Author__c
+      WHERE Normalized_Name__c IN :keys
+      WITH USER_MODE
+      LIMIT :MAX_OPTIONS
+    ]) {
+      byName.put(author.Normalized_Name__c, author.Id);
+    }
+
+    Set<String> unmatched = keys.clone();
+    unmatched.removeAll(byName.keySet());
+    Map<String, List<Id>> byAlias = new Map<String, List<Id>>();
+    if (!unmatched.isEmpty()) {
+      for (Author__c author : [
+        SELECT Normalized_Alias__c
+        FROM Author__c
+        WHERE Normalized_Alias__c IN :unmatched
+        WITH USER_MODE
+        LIMIT :MAX_OPTIONS
+      ]) {
+        if (!byAlias.containsKey(author.Normalized_Alias__c)) {
+          byAlias.put(author.Normalized_Alias__c, new List<Id>());
+        }
+        byAlias.get(author.Normalized_Alias__c).add(author.Id);
+      }
+    }
+
+    for (AuthorProposal proposal : proposals) {
+      String key = TextNormalizer.normalize(proposal.googleName);
+      if (byName.containsKey(key)) {
+        proposal.authorId = byName.get(key);
+      } else if (byAlias.containsKey(key) && byAlias.get(key).size() == 1) {
+        proposal.authorId = byAlias.get(key)[0];
+      }
+    }
+    return proposals;
   }
 
   // The whole list of the level of `objectApiName`, as getFormData builds it; for room,

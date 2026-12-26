@@ -4,6 +4,7 @@ import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
 import createOption from "@salesforce/apex/NewBookController.createOption";
+import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 
 const INITIAL_STATUS = "Pending";
 const INITIAL_ROLE = "Author";
@@ -20,6 +21,13 @@ const EDITION_NOT_CREATED =
   "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva.";
 const DEFAULT_LANGUAGE = "Spanish";
 const CREATE_ERROR = "No se ha podido crear. Inténtalo de nuevo.";
+const ISBN_EMPTY = "Escribe un ISBN para buscar.";
+const ISBN_FILLED =
+  "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
+const ISBN_NOT_FOUND =
+  "Google Books no conoce este ISBN. Rellena el libro a mano.";
+const ISBN_ERROR =
+  "Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.";
 
 // What each «Nuevo» / «Nueva» button creates. `parent` is the location level above.
 const CREATABLE = {
@@ -116,6 +124,13 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   dialog = null;
   focusDialog = false;
 
+  // Fill in with the ISBN (Google Books)
+  isbnQuery = "";
+  searching = false;
+  searchId = 0;
+  googleMessage = "";
+  googleIsInfo = false;
+
   connectedCallback() {
     // Fresh state every time the component is mounted: nothing is kept between visits.
     this.loaded = false;
@@ -175,6 +190,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.correcting = false;
     this.dialog = null;
     this.focusDialog = false;
+    this.isbnQuery = "";
+    this.searching = false;
+    this.searchId++;
+    this.googleMessage = "";
+    this.googleIsInfo = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -223,17 +243,26 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.focusDialog = false;
       }
     }
+    // The synopsis has no `value` binding (LWC1057): when the code changes it (the
+    // search by ISBN), the textarea is set here. What the user types is already equal.
+    const synopsis = this.template.querySelector("[data-id='book-synopsis']");
+    if (synopsis && synopsis.value !== this.synopsis) {
+      synopsis.value = this.synopsis;
+    }
   }
 
   disconnectedCallback() {
     this.loadId++;
+    this.searchId++;
   }
 
+  // `proposed` is the name Google gave when no author of the org matches it.
   newRow() {
     return {
       key: `row-${this.nextRowNumber++}`,
       authorId: NO_AUTHOR,
-      role: INITIAL_ROLE
+      role: INITIAL_ROLE,
+      proposed: ""
     };
   }
 
@@ -503,6 +532,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         invalid: invalid ? "true" : "false",
         hasError: invalid,
         errorText: invalid ? this.duplicateMessage(row.authorId) : "",
+        hasProposal: row.proposed !== "",
+        proposalText: `Google propone «${row.proposed}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`,
         authorClass: invalid ? "control control_error" : "control",
         authorItems: [
           {
@@ -597,6 +628,20 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   get saveLabel() {
     return this.saving ? "Guardando…" : "Guardar";
+  }
+
+  get searchLabel() {
+    return this.searching ? "Buscando…" : "Buscar";
+  }
+
+  get searchDisabled() {
+    return this.searching || this.saving;
+  }
+
+  get googleClass() {
+    return this.googleIsInfo
+      ? "google-message google-message_info"
+      : "google-message google-message_warning";
   }
 
   // ---- Book fields ----
@@ -785,8 +830,16 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   applyAuthor(key, authorId) {
     const row = this.rows.find((r) => r.key === key);
     const previous = row.authorId;
+    // Choosing an author (or creating one) in a row settles Google's proposal there.
     this.rows = this.rows.map((r) => {
-      return r.key === key ? { ...r, authorId } : r;
+      if (r.key !== key) {
+        return r;
+      }
+      return {
+        ...r,
+        authorId,
+        proposed: authorId === NO_AUTHOR ? r.proposed : ""
+      };
     });
     this.clearDuplicateMark(previous);
   }
@@ -822,6 +875,107 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         counts.set(r.authorId, (counts.get(r.authorId) || 0) + 1)
       );
     return [...counts.keys()].filter((id) => counts.get(id) > 1);
+  }
+
+  // ---- Fill in with the ISBN (Google Books) ----
+
+  handleIsbnQueryInput(event) {
+    this.isbnQuery = event.target.value;
+  }
+
+  handleIsbnQueryKeydown(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this.handleSearch();
+    }
+  }
+
+  handleSearch() {
+    if (this.searchDisabled) {
+      return;
+    }
+    if (this.isbnQuery.trim() === "") {
+      this.showGoogle(ISBN_EMPTY, false);
+      return;
+    }
+    this.searching = true;
+    this.showGoogle("", false);
+    const id = ++this.searchId;
+    searchIsbn({ isbn: this.isbnQuery }).then(
+      (found) => {
+        if (id !== this.searchId) {
+          return;
+        }
+        this.searching = false;
+        this.applyIsbnResult(found);
+      },
+      () => {
+        // The error detail is never shown nor logged.
+        if (id !== this.searchId) {
+          return;
+        }
+        this.searching = false;
+        this.showGoogle(ISBN_ERROR, false);
+      }
+    );
+  }
+
+  showGoogle(text, isInfo) {
+    this.googleMessage = text;
+    this.googleIsInfo = isInfo;
+  }
+
+  // What Google brings replaces the field; what it does not bring leaves it as it was.
+  applyIsbnResult(found) {
+    if (found.status === "NOT_FOUND") {
+      this.showGoogle(ISBN_NOT_FOUND, false);
+      return;
+    }
+    if (found.status !== "FOUND") {
+      this.showGoogle(ISBN_ERROR, false);
+      return;
+    }
+    if (found.title) {
+      this.bookTitle = found.title;
+      this.titleInvalid = false;
+      this.editionName = found.title;
+      this.editionNameInvalid = false;
+    }
+    if (found.subtitle) {
+      this.subtitle = found.subtitle;
+    }
+    if (found.description) {
+      this.synopsis = found.description;
+    }
+    if (found.pages !== null && found.pages !== undefined) {
+      this.pages = String(found.pages);
+      this.pagesError = "";
+    }
+    if (found.coverUrl) {
+      this.coverUrl = found.coverUrl;
+      this.coverFailed = false;
+    }
+    if (found.isbn) {
+      this.isbn = found.isbn;
+    }
+    if (
+      found.language &&
+      this.languageOptions.some((o) => o.value === found.language)
+    ) {
+      this.selectedLanguages = [found.language];
+      this.markedLanguages = [];
+    }
+    this.addEdition = true;
+    const authors = found.authors || [];
+    if (authors.length > 0) {
+      this.rows = authors.map((a) => ({
+        ...this.newRow(),
+        authorId: a.authorId || NO_AUTHOR,
+        proposed: a.authorId ? "" : a.googleName
+      }));
+      this.duplicateAuthorIds = [];
+    }
+    this.showGoogle(ISBN_FILLED, true);
   }
 
   // ---- Create on the fly ----
@@ -872,14 +1026,18 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         .map((level) => this.locationLabel(level))
         .join(" › ");
     }
+    const rowKey = event.currentTarget.dataset.key;
+    // «Nuevo» in a row with Google's proposal opens with that name already written.
+    const row =
+      kind === "author" ? this.rows.find((r) => r.key === rowKey) : null;
     this.dialog = {
       kind,
       title: creatable.title,
       where,
       parentId,
-      rowKey: event.currentTarget.dataset.key,
+      rowKey,
       isSaga: kind === "saga",
-      name: "",
+      name: row ? row.proposed : "",
       universeId: NONE,
       error: "",
       creating: false

@@ -264,3 +264,39 @@ AccessLevel.USER_MODE)`; si falla, `error` son los mensajes de la org unidos por
   fuera alguna); un diálogo por tipo (ocho copias del mismo marcado).
   Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
   `libraryTheme.css`, `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.
+
+## Tarea 06 — Rellenar con el ISBN (Google Books)
+
+- `NewBookController.searchIsbn` llama a `GoogleBooksService.searchByIsbn` y lee
+  `items[0].volumeInfo` con `JSON.deserializeUntyped` y comprobaciones `instanceof`: lo que no
+  se puede leer es `KO`, nunca una excepción. Los autores se buscan con dos consultas
+  `WITH USER_MODE` y `LIMIT`: primero `Normalized_Name__c IN :claves`; solo para los que no
+  casan, `Normalized_Alias__c IN :pendientes`, y el alias vale únicamente si lo tiene
+  exactamente un autor. El nombre gana siempre al alias.
+- Descripción en texto plano: `</p>` y `<br>` pasan a salto de línea y el resto de etiquetas se
+  quita, para que dos párrafos no queden pegados. Portada: `thumbnail` o, si no hay,
+  `smallThumbnail`, con `http://` cambiado a `https://`. Idioma: `es`, `en`, `fr`, `la` y `pt`
+  se traducen a `Spanish`, `English`, `French`, `Latin` y `Portuguese` (comprobados en
+  `Language.globalValueSet`).
+- La caja de mensajes de Google usa `aria-live="polite"` y `data-id="google-message"`, no
+  `role="status"`: la barra inferior ya lo usa y los tests existentes la buscan con
+  `querySelector("[role='status']")`, que devuelve el primero del DOM.
+- Sinopsis: `renderedCallback` asigna `textarea.value` cuando difiere de `synopsis` (el
+  `textarea` sigue sin enlace `value`, por LWC1057). Lo que escribe el usuario ya es igual al
+  estado, así que no se pisa. El `textarea` lleva `data-id="book-synopsis"`.
+- Filas de autor con `proposed` (el nombre de Google sin resolver). `applyAuthor` lo borra solo
+  si se elige un autor de verdad: volver a «Elige un autor» deja el aviso. `handleNew` abre el
+  diálogo de autor con `proposed` en «Nombre \*». Una fila con aviso y sin autor no se envía,
+  porque `sentRows` ya descarta las filas vacías.
+- Cada búsqueda lleva un contador (`searchId`), como `loadId`: si el componente se desmonta o
+  se remonta mientras busca, la respuesta se descarta. Al empezar una búsqueda se borra el
+  mensaje anterior. `pageCount` de 0 o negativo se pasa tal cual (la tarea no dice nada); al
+  guardar saldría el error de páginas.
+- Sin permisos nuevos ni cambios de metadata de objetos. `libraryTheme` solo gana
+  `--library-color-info-background`, `--library-color-warning-background` y
+  `--library-color-warning-text`.
+  Why: la tarea fija el qué; esto es el cómo.
+  Alternatives rejected: `role="status"` en la caja de Google (choca con la barra en los tests);
+  una bandera para sincronizar la sinopsis (la comparación con el estado basta).
+  Files touched: `NewBookController.cls`, el test Apex del controlador (de `test-writer`),
+  `libraryTheme.css`, `newBook.js`, `newBook.html`, `newBook.css`, `newBook.test.js`.
