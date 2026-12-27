@@ -1,0 +1,66 @@
+name: Tickets
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: ticket-${{ github.event.issue.number }}
+
+jobs:
+  save:
+    # Los comentarios de PR también lanzan issue_comment
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      BRANCH: tickets
+    steps:
+      - name: Guardar la issue en la rama tickets
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/$REPO.git"
+          file=".github/tickets/$ISSUE.md"
+
+          gh auth setup-git
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Se reintenta por si otra issue hace push a la vez
+          for attempt in 1 2 3 4 5; do
+            rm -rf repo
+            if ! git clone -q --depth 1 --branch "$BRANCH" "$url" repo; then
+              rm -rf repo
+              git init -q -b "$BRANCH" repo
+              git -C repo remote add origin "$url"
+            fi
+
+            mkdir -p repo/.github/tickets
+            gh issue view "$ISSUE" --repo "$REPO" \
+              --json number,title,state,author,createdAt,body,comments \
+              --jq '"# #\(.number) \(.title)\n\n- Estado: \(.state)\n- Autor: \(.author.login)\n- Fecha: \(.createdAt)\n\n## Descripción\n\n\(.body)\n" + ([.comments[] | "\n## Comentario de \(.author.login) (\(.createdAt))\n\n\(.body)\n"] | join(""))' \
+              > "repo/$file"
+
+            git -C repo add "$file"
+            if git -C repo diff --cached --quiet; then
+              echo "Sin cambios"
+              exit 0
+            fi
+
+            git -C repo commit -q -m "Ticket #$ISSUE"
+            if git -C repo push -q origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
