@@ -115,3 +115,39 @@ Decision:
   marcas en la pantalla (más estado compartido por un detalle visual).
   Files touched: `tasks/03-copy-location.md`, `tasks/04-edition-fields.md`,
   `tasks/05-isbn-lookup.md`, `tasks/07-edition-and-save.md`, `tasks/08-google-books.md`.
+
+### 2026-12-27 — Tarea 03: `copyLocation` (estado, eventos y tests)
+
+Decision:
+
+- `copyLocation` no guarda copia del `value`: muestra el que recibe y fija cada `select`
+  desde él en `renderedCallback`. Al elegir solo emite `change` (`detail.value` con los
+  cuatro Ids y los niveles de abajo vacíos). La marca de error (`mark`) y el diálogo abierto
+  son internos.
+- Al crear con «Nueva» emite primero `optionschange` (`{ name, options }`, con `name` =
+  `houses`, `rooms`, `bookcases` o `shelves`) y después `change`. En casa, `options` es la
+  lista recibida entera; en los demás niveles, la lista que tenía con las hijas de ese
+  padre sustituidas por las recibidas (las de otros padres van primero). Ninguno burbujea.
+- `newBook` guarda los cuatro Ids y las cuatro listas, pasa su `DIALOG_NOTE` por un getter
+  `dialogNote` y llama a `validate()` desde `checkEdition` cuando la edición está activa.
+  El estado `dialog` de `newBook` ya no lleva `where` ni `parentId`; `createDialog` usa sus
+  valores por defecto (`path` vacío y `parentId` `null`).
+- CSS: las reglas de la ubicación salen de `newBook.css` (`.location`, `.field_location`,
+  `.group-title`) a `copyLocation.css`, con su propia copia de `field`, `control`, `button`,
+  `inline` y `field-error` por el shadow DOM. Esto sustituye lo dicho en la tarea 01: ya no
+  queda `.group-title` en `newBook.css`.
+- Tests: J23, J38 y las creaciones de casa y habitación pasan a `copyLocation.test.js`
+  (L1, L3, L4); el borrado de la marca al crear pasa a L2, que añade L5. J25 y J37 de
+  `newBook.test.js` se quedan reducidos a la conexión: J25 conserva la barra y la marca de
+  «Casa *», J37 los ocho diálogos con su nota. B1 es nuevo. En `newBook.test.js`, los helpers
+  `labelControl`, `newButtons`, `dialogOf`, `labelTexts`, `fullText` y `allNewButtons` buscan
+  también dentro del `shadowRoot` de `c-copy-location` (`shadowRoots`). La tarea 04 tendrá
+  que añadir ahí el `shadowRoot` de `c-edition-fields`.
+  Why: mantener el comportamiento y el aspecto de «Nuevo libro» sin cambios, con los datos
+  en la pantalla (replanificación de 03–08).
+  Alternatives rejected: que `copyLocation` guardara una copia interna del `value` al elegir
+  (dos fuentes de verdad); un solo `for:each` para los cuatro niveles (no se probó: se
+  mantuvo el marcado de cuatro bloques de antes, con sus `id` estáticos, para no cambiar el
+  enlace de cada `label` con su `select`).
+  Files touched: `lwc/copyLocation/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
+  `lwc/newBook/__tests__/newBook.test.js`.

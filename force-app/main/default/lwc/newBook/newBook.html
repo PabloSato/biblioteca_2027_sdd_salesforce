@@ -454,159 +454,17 @@
               </div>
             </div>
 
-            <div
-              class="location"
-              role="group"
-              aria-label="Ubicación de la copia"
-            >
-              <span class="group-title">Ubicación de la copia</span>
-              <div class="row">
-                <div class="field field_location">
-                  <label for="location-house">Casa *</label>
-                  <div class="inline">
-                    <select
-                      id="location-house"
-                      class={houseField.className}
-                      aria-invalid={houseField.invalid}
-                      disabled={houseField.disabled}
-                      data-level="house"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={houseField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva casa"
-                      data-kind="house"
-                      disabled={houseField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={houseField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-room">Habitación *</label>
-                  <div class="inline">
-                    <select
-                      id="location-room"
-                      class={roomField.className}
-                      aria-invalid={roomField.invalid}
-                      disabled={roomField.disabled}
-                      data-level="room"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={roomField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva habitación"
-                      data-kind="room"
-                      disabled={roomField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={roomField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-bookcase">Estantería *</label>
-                  <div class="inline">
-                    <select
-                      id="location-bookcase"
-                      class={bookcaseField.className}
-                      aria-invalid={bookcaseField.invalid}
-                      disabled={bookcaseField.disabled}
-                      data-level="bookcase"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={bookcaseField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva estantería"
-                      data-kind="bookcase"
-                      disabled={bookcaseField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={bookcaseField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-shelf">Balda *</label>
-                  <div class="inline">
-                    <select
-                      id="location-shelf"
-                      class={shelfField.className}
-                      aria-invalid={shelfField.invalid}
-                      disabled={shelfField.disabled}
-                      data-level="shelf"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={shelfField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva balda"
-                      data-kind="shelf"
-                      disabled={shelfField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={shelfField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-              </div>
-            </div>
+            <c-copy-location
+              houses={houseOptions}
+              rooms={roomOptions}
+              bookcases={bookcaseOptions}
+              shelves={shelfOptions}
+              value={locationValue}
+              disabled={saving}
+              dialog-note={dialogNote}
+              onchange={handleLocationChange}
+              onoptionschange={handleLocationOptions}
+            ></c-copy-location>
           </template>
         </section>
       </div>
@@ -634,10 +492,8 @@
       <template lwc:if={dialog}>
         <c-create-dialog
           heading={dialog.title}
-          path={dialog.where}
           name={dialog.name}
           object-api-name={dialog.objectApiName}
-          parent-id={dialog.parentId}
           note={dialog.note}
           universe-options={dialogUniverseOptions}
           oncreated={handleDialogCreated}

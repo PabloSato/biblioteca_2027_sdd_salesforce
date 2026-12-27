@@ -117,18 +117,6 @@
   flex: 1 1 230px;
 }
 
-.field_location {
-  flex: 1 1 200px;
-}
-
-.location {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 18px;
-  border-top: 1px solid var(--library-color-divider);
-}
-
 .card_error {
   border-color: var(--library-color-error);
 }
@@ -158,10 +146,6 @@ label,
 .label {
   font-size: 14px;
   color: var(--library-color-text-muted);
-}
-
-.group-title {
-  font-weight: 600;
 }
 
 .field_saga {

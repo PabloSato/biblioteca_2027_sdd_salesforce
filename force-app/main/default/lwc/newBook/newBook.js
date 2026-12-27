@@ -28,22 +28,13 @@ const ISBN_NOT_FOUND =
 const ISBN_ERROR =
   "Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.";
 
-// What each «Nuevo» / «Nueva» button creates. `parent` is the location level above.
+// What each «Nuevo» / «Nueva» button of this screen creates. The location creates its own.
 const CREATABLE = {
   author: { object: "Author__c", title: "Nuevo autor" },
   saga: { object: "Saga__c", title: "Nueva saga" },
   universe: { object: "Universe__c", title: "Nuevo universo" },
-  collection: { object: "Collection__c", title: "Nueva colección" },
-  house: { object: "House__c", title: "Nueva casa" },
-  room: { object: "Room__c", title: "Nueva habitación", parent: "house" },
-  bookcase: {
-    object: "Bookcase__c",
-    title: "Nueva estantería",
-    parent: "room"
-  },
-  shelf: { object: "Shelf__c", title: "Nueva balda", parent: "bookcase" }
+  collection: { object: "Collection__c", title: "Nueva colección" }
 };
-const LOCATION_LEVELS = ["house", "room", "bookcase", "shelf"];
 
 function isPositiveInteger(text) {
   const number = Number(text);
@@ -106,7 +97,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   pagesError = "";
   editionTypeInvalid = false;
   collectionNumberError = "";
-  locationMark = "";
 
   // Checks, bar and saving
   titleInvalid = false;
@@ -162,7 +152,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.pagesError = "";
     this.editionTypeInvalid = false;
     this.collectionNumberError = "";
-    this.locationMark = "";
     this.bookTitle = "";
     this.subtitle = "";
     this.synopsis = "";
@@ -220,15 +209,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   }
 
   renderedCallback() {
-    // When a level of the location is emptied by the level above, the options that
-    // change and the old `selected` can both stay marked: the browser keeps the last
-    // one. The value of each select is set again from the state.
-    this.template.querySelectorAll("select[data-level]").forEach((select) => {
-      const value = this[`${select.dataset.level}Id`];
-      if (select.value !== value) {
-        select.value = value;
-      }
-    });
     // The synopsis has no `value` binding (LWC1057): when the code changes it (the
     // search by ISBN), the textarea is set here. What the user types is already equal.
     const synopsis = this.template.querySelector("[data-id='book-synopsis']");
@@ -372,93 +352,19 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     return this.collectionNumberError ? "true" : "false";
   }
 
-  // One level of the location: its options are the children of the level above.
-  locationField(level, options, parentId, selectedId, noParentHint, hint) {
-    const disabled = level !== "house" && parentId === NONE;
-    const marked = this.locationMark === level;
-    const children =
-      level === "house"
-        ? options
-        : options.filter((o) => o.parentId === parentId);
+  // What the location component shows: the screen keeps it, so it survives when the
+  // component is unmounted.
+  get locationValue() {
     return {
-      disabled,
-      newDisabled: disabled || this.saving,
-      hasError: marked,
-      invalid: marked ? "true" : "false",
-      className: marked ? "control control_error" : "control",
-      items: [
-        {
-          key: "none",
-          value: NONE,
-          label: disabled ? noParentHint : hint,
-          selected: selectedId === NONE
-        },
-        ...children.map((o) => ({
-          key: o.value,
-          value: o.value,
-          label: o.label,
-          selected: o.value === selectedId
-        }))
-      ]
+      houseId: this.houseId,
+      roomId: this.roomId,
+      bookcaseId: this.bookcaseId,
+      shelfId: this.shelfId
     };
   }
 
-  get houseField() {
-    return this.locationField(
-      "house",
-      this.houseOptions,
-      NONE,
-      this.houseId,
-      "",
-      "Elige una casa"
-    );
-  }
-
-  get roomField() {
-    return this.locationField(
-      "room",
-      this.roomOptions,
-      this.houseId,
-      this.roomId,
-      "Elige antes la casa",
-      "Elige una habitación"
-    );
-  }
-
-  get bookcaseField() {
-    return this.locationField(
-      "bookcase",
-      this.bookcaseOptions,
-      this.roomId,
-      this.bookcaseId,
-      "Elige antes la habitación",
-      "Elige una estantería"
-    );
-  }
-
-  get shelfField() {
-    return this.locationField(
-      "shelf",
-      this.shelfOptions,
-      this.bookcaseId,
-      this.shelfId,
-      "Elige antes la estantería",
-      "Elige una balda"
-    );
-  }
-
-  // The first level of the location without a choice.
-  firstUnchosenLevel() {
-    if (this.houseId === NONE) {
-      return "house";
-    }
-    if (this.roomId === NONE) {
-      return "room";
-    }
-    if (this.bookcaseId === NONE) {
-      return "bookcase";
-    }
-    return "shelf";
+  get dialogNote() {
+    return DIALOG_NOTE;
   }
 
   get authorRows() {
@@ -689,32 +595,32 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.collectionNumberError = "";
   }
 
-  // Changing a level empties the ones below it.
+  // ---- Location of the copy (`c-copy-location`) ----
+
   handleLocationChange(event) {
-    this.applyLocation(event.target.dataset.level, event.target.value);
+    const value = event.detail.value;
+    this.houseId = value.houseId;
+    this.roomId = value.roomId;
+    this.bookcaseId = value.bookcaseId;
+    this.shelfId = value.shelfId;
   }
 
-  applyLocation(level, value) {
-    switch (level) {
-      case "house":
-        this.houseId = value;
-        this.roomId = NONE;
-        this.bookcaseId = NONE;
-        this.shelfId = NONE;
+  // A «Nueva» of the location created a record: the level tells its whole new list.
+  handleLocationOptions(event) {
+    const { name, options } = event.detail;
+    switch (name) {
+      case "houses":
+        this.houseOptions = options;
         break;
-      case "room":
-        this.roomId = value;
-        this.bookcaseId = NONE;
-        this.shelfId = NONE;
+      case "rooms":
+        this.roomOptions = options;
         break;
-      case "bookcase":
-        this.bookcaseId = value;
-        this.shelfId = NONE;
+      case "bookcases":
+        this.bookcaseOptions = options;
         break;
       default:
-        this.shelfId = value;
+        this.shelfOptions = options;
     }
-    this.locationMark = "";
   }
 
   // ---- Authors ----
@@ -893,27 +799,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     return this.dialog.isSaga ? this.universeOptions : undefined;
   }
 
-  // The label chosen in a location level.
-  locationLabel(level) {
-    const options = this[`${level}Options`];
-    const option = options.find((o) => o.value === this[`${level}Id`]);
-    return option ? option.label : "";
-  }
-
   handleNew(event) {
     const kind = event.currentTarget.dataset.kind;
     const creatable = CREATABLE[kind];
-    let parentId = null;
-    let where = "";
-    if (creatable.parent) {
-      parentId = this[`${creatable.parent}Id`];
-      where = LOCATION_LEVELS.slice(
-        0,
-        LOCATION_LEVELS.indexOf(creatable.parent) + 1
-      )
-        .map((level) => this.locationLabel(level))
-        .join(" › ");
-    }
     const rowKey = event.currentTarget.dataset.key;
     // «Nuevo» in a row with Google's proposal opens with that name already written.
     const row =
@@ -921,8 +809,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.dialog = {
       kind,
       title: creatable.title,
-      where,
-      parentId,
       rowKey,
       isSaga: kind === "saga",
       objectApiName: creatable.object,
@@ -943,10 +829,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // The level takes the list the org returned and the new record is chosen as if it
   // had been picked from the dropdown.
   applyCreated(dialog, created) {
-    const children = (current) => [
-      ...current.filter((o) => o.parentId !== dialog.parentId),
-      ...created.options
-    ];
     switch (dialog.kind) {
       case "author":
         this.authorOptions = created.options;
@@ -960,25 +842,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         this.universeOptions = created.options;
         this.universeId = created.id;
         break;
-      case "collection":
+      default:
         this.collectionOptions = created.options;
         this.applyCollection(created.id);
-        break;
-      case "house":
-        this.houseOptions = created.options;
-        this.applyLocation("house", created.id);
-        break;
-      case "room":
-        this.roomOptions = children(this.roomOptions);
-        this.applyLocation("room", created.id);
-        break;
-      case "bookcase":
-        this.bookcaseOptions = children(this.bookcaseOptions);
-        this.applyLocation("bookcase", created.id);
-        break;
-      default:
-        this.shelfOptions = children(this.shelfOptions);
-        this.applyLocation("shelf", created.id);
     }
   }
 
@@ -1079,7 +945,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       !this.noCollection &&
       this.collectionNumber !== "" &&
       !isPositiveInteger(this.collectionNumber);
-    const locationMissing = active && this.shelfId === NONE;
+    // The location component marks its own first unchosen level.
+    const locationMissing =
+      active && !this.template.querySelector("c-copy-location").validate();
     const missing = [];
     if (nameMissing) {
       missing.push("nombre de la edición");
@@ -1108,7 +976,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     }
     this.editionTypeInvalid = typeMissing;
     this.collectionNumberError = collectionBad ? COLLECTION_NUMBER_FORMAT : "";
-    this.locationMark = locationMissing ? this.firstUnchosenLevel() : "";
     return { missing, formats };
   }
 

@@ -75,6 +75,7 @@ const BOOKCASE_3 = "a08000000000003AAA";
 const SHELF_1 = "a09000000000001AAA";
 const SHELF_2 = "a09000000000002AAA";
 const SHELF_3 = "a09000000000003AAA";
+const NEW_ID = "a0Z000000000001AAA";
 
 const FORM_DATA = {
   readingStatuses: [
@@ -219,11 +220,31 @@ async function fillEdition(element, skip = []) {
   }
 }
 
+// The location of the copy is a child component: its elements live in its own shadow root.
+function shadowRoots(element) {
+  const location = element.shadowRoot.querySelector("c-copy-location");
+  return location
+    ? [element.shadowRoot, location.shadowRoot]
+    : [element.shadowRoot];
+}
+
+function labelTexts(element) {
+  return shadowRoots(element)
+    .flatMap((root) => Array.from(root.querySelectorAll("label")))
+    .map((l) => normalize(l.textContent));
+}
+
+function fullText(element) {
+  return shadowRoots(element)
+    .map((root) => normalize(root.textContent))
+    .join(" ");
+}
+
 // Each helper asserts that the native element exists, so a missing one fails on an assertion.
 function labelControl(element, text) {
-  const label = Array.from(element.shadowRoot.querySelectorAll("label")).find(
-    (l) => normalize(l.textContent) === text
-  );
+  const label = shadowRoots(element)
+    .flatMap((root) => Array.from(root.querySelectorAll("label")))
+    .find((l) => normalize(l.textContent) === text);
   expect(label).toBeDefined();
   expect(label.control).not.toBeNull();
   return label.control;
@@ -1026,9 +1047,7 @@ describe("c-new-book", () => {
 
     await click(labelControl(element, EDITION_CHECK));
 
-    const labels = Array.from(element.shadowRoot.querySelectorAll("label")).map(
-      (l) => normalize(l.textContent)
-    );
+    const labels = labelTexts(element);
     expect(labels).not.toContain("Nombre de la edición *");
     expect(labels).not.toContain("Casa *");
     expect(normalize(element.shadowRoot.textContent)).toContain(
@@ -1060,6 +1079,38 @@ describe("c-new-book", () => {
     expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
   });
 
+  // B1
+  it("keeps the room created in the location when the edition checkbox is cleared and marked again", async () => {
+    createOption.mockResolvedValue({
+      id: NEW_ID,
+      name: "Terraza",
+      error: null,
+      options: [
+        { label: "Salón", value: ROOM_1, parentId: HOUSE_1 },
+        { label: "Despacho", value: ROOM_2, parentId: HOUSE_1 },
+        { label: "Terraza", value: NEW_ID, parentId: HOUSE_1 }
+      ]
+    });
+    const element = await mount();
+    await choose(labelControl(element, "Casa *"), HOUSE_1);
+    await openDialog(element, "room");
+    await type(dialogControl(element, "Nombre *"), "terraza");
+    await click(dialogButton(element, "Crear"));
+
+    await click(labelControl(element, EDITION_CHECK));
+    await click(labelControl(element, EDITION_CHECK));
+
+    const room = labelControl(element, "Habitación *");
+    expect(optionTexts(room)).toEqual([
+      "Elige una habitación",
+      "Salón",
+      "Despacho",
+      "Terraza"
+    ]);
+    expect(selectedText(room)).toBe("Terraza");
+    expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
+  });
+
   // J22
   it("previews the cover and falls back to «Sin portada» when there is no image", async () => {
     const element = await mount();
@@ -1081,63 +1132,6 @@ describe("c-new-book", () => {
 
     expect(element.shadowRoot.querySelector("img")).toBeNull();
     expect(normalize(element.shadowRoot.textContent)).toContain("Sin portada");
-  });
-
-  // J23
-  it("filters the location by cascade, empties the levels below and never chooses alone", async () => {
-    const element = await mount();
-    const house = labelControl(element, "Casa *");
-    const room = labelControl(element, "Habitación *");
-    const bookcase = labelControl(element, "Estantería *");
-    const shelf = labelControl(element, "Balda *");
-
-    await choose(house, HOUSE_1);
-
-    expect(room.disabled).toBe(false);
-    expect(optionTexts(room)).toEqual([
-      "Elige una habitación",
-      "Salón",
-      "Despacho"
-    ]);
-    expect(selectedText(room)).toBe("Elige una habitación");
-    expect(bookcase.disabled).toBe(true);
-
-    // One single option is not chosen automatically either.
-    await choose(house, HOUSE_2);
-    expect(optionTexts(room)).toEqual(["Elige una habitación", "Estudio"]);
-    expect(selectedText(room)).toBe("Elige una habitación");
-
-    await choose(house, HOUSE_1);
-    await choose(room, ROOM_1);
-    expect(optionTexts(bookcase)).toEqual([
-      "Elige una estantería",
-      "Estantería roja",
-      "Estantería azul"
-    ]);
-    await choose(bookcase, BOOKCASE_1);
-    expect(optionTexts(shelf)).toEqual([
-      "Elige una balda",
-      "Balda alta",
-      "Balda baja"
-    ]);
-    await choose(shelf, SHELF_1);
-
-    await choose(house, HOUSE_2);
-    expect(selectedText(room)).toBe("Elige una habitación");
-    expect(selectedText(bookcase)).toBe("Elige antes la habitación");
-    expect(bookcase.disabled).toBe(true);
-    expect(selectedText(shelf)).toBe("Elige antes la estantería");
-    expect(shelf.disabled).toBe(true);
-
-    await choose(house, HOUSE_1);
-    await choose(room, ROOM_1);
-    await choose(bookcase, BOOKCASE_1);
-    await choose(house, "");
-    expect(selectedText(house)).toBe("Elige una casa");
-    expect(room.disabled).toBe(true);
-    expect(bookcase.disabled).toBe(true);
-    expect(shelf.disabled).toBe(true);
-    expect(selectedText(room)).toBe("Elige antes la casa");
   });
 
   // J24
@@ -1172,7 +1166,7 @@ describe("c-new-book", () => {
     expect(barText(element)).toBe(
       "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
     );
-    const text = normalize(element.shadowRoot.textContent);
+    const text = fullText(element);
     expect(text).toContain("Falta el nombre de la edición.");
     expect(text).toContain("Faltan las páginas.");
     expect(text).toContain("Falta el tipo de edición.");
@@ -1185,15 +1179,9 @@ describe("c-new-book", () => {
     expect(marked("Casa *")).toBe(true);
     expect(marked("Habitación *")).toBe(false);
 
-    await choose(labelControl(element, "Casa *"), HOUSE_1);
-    expect(marked("Casa *")).toBe(false);
-    await choose(labelControl(element, "Habitación *"), ROOM_1);
     await type(labelControl(element, "Nombre de la edición *"), "   ");
     await click(buttonByText(element, "Guardar"));
 
-    expect(marked("Casa *")).toBe(false);
-    expect(marked("Estantería *")).toBe(true);
-    expect(marked("Balda *")).toBe(false);
     expect(barText(element)).toBe(
       "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
     );
@@ -1616,18 +1604,26 @@ describe("c-new-book", () => {
 
   // ---- Create on the fly (task 05) ----
 
-  const NEW_ID = "a0Z000000000001AAA";
   const NOTE = "Se crea ahora y se queda aunque canceles el libro.";
 
   function newButtons(element, kind) {
-    return Array.from(
-      element.shadowRoot.querySelectorAll(`button[data-kind='${kind}']`)
+    return shadowRoots(element).flatMap((root) =>
+      Array.from(root.querySelectorAll(`button[data-kind='${kind}']`))
     );
   }
 
-  // The dialog is a child component: its elements live in its own shadow root.
+  function allNewButtons(element) {
+    return shadowRoots(element).flatMap((root) =>
+      Array.from(root.querySelectorAll("button[data-kind]"))
+    );
+  }
+
+  // The dialog is a child component: its elements live in its own shadow root. The
+  // dialogs of the location are inside `c-copy-location`.
   function dialogOf(element) {
-    const dialog = element.shadowRoot.querySelector("c-create-dialog");
+    const dialog = shadowRoots(element)
+      .map((root) => root.querySelector("c-create-dialog"))
+      .find((found) => found !== null);
     return dialog ? dialog.shadowRoot.querySelector("[role='dialog']") : null;
   }
 
@@ -1693,17 +1689,7 @@ describe("c-new-book", () => {
       ["shelf", "Nueva balda"]
     ];
     expect(dialogOf(element)).toBeNull();
-    expect(newButtons(element, "room")[0].disabled).toBe(true);
-    expect(newButtons(element, "bookcase")[0].disabled).toBe(true);
-    expect(newButtons(element, "shelf")[0].disabled).toBe(true);
-    await chooseLocation(element, ["house"]);
-    expect(newButtons(element, "room")[0].disabled).toBe(false);
-    expect(newButtons(element, "bookcase")[0].disabled).toBe(true);
-    await chooseLocation(element, ["room"]);
-    expect(newButtons(element, "bookcase")[0].disabled).toBe(false);
-    expect(newButtons(element, "shelf")[0].disabled).toBe(true);
-    await chooseLocation(element, ["bookcase"]);
-    expect(newButtons(element, "shelf")[0].disabled).toBe(false);
+    await chooseLocation(element, ["house", "room", "bookcase"]);
 
     for (const [kind, title] of expected) {
       // eslint-disable-next-line no-await-in-loop
@@ -1716,51 +1702,6 @@ describe("c-new-book", () => {
       expect(dialogOf(element)).toBeNull();
     }
     expect(createOption).not.toHaveBeenCalled();
-  });
-
-  // J38
-  it("shows the path of what is chosen above in the dialogs of room, bookcase and shelf, and creates inside the level above", async () => {
-    createOption.mockResolvedValue({
-      id: NEW_ID,
-      name: "Balda nueva",
-      error: null,
-      options: [{ label: "Balda nueva", value: NEW_ID, parentId: BOOKCASE_1 }]
-    });
-    const element = await mount();
-    await chooseLocation(element, ["house", "room", "bookcase"]);
-
-    await openDialog(element, "room");
-    expect(normalize(dialogOf(element).textContent)).toContain(
-      "En: Casa Norte"
-    );
-    expect(normalize(dialogOf(element).textContent)).not.toContain("Salón");
-    await click(dialogButton(element, "Cancelar"));
-    await openDialog(element, "bookcase");
-    expect(normalize(dialogOf(element).textContent)).toContain(
-      "En: Casa Norte › Salón"
-    );
-    await click(dialogButton(element, "Cancelar"));
-
-    await openDialog(element, "shelf");
-    expect(normalize(dialogOf(element).textContent)).toContain(
-      "En: Casa Norte › Salón › Estantería roja"
-    );
-    await type(dialogControl(element, "Nombre *"), "balda nueva");
-    await click(dialogButton(element, "Crear"));
-    expect(createOption).toHaveBeenCalledTimes(1);
-    expect(createOption).toHaveBeenCalledWith({
-      objectApiName: "Shelf__c",
-      name: "balda nueva",
-      parentId: BOOKCASE_1
-    });
-
-    for (const kind of ["author", "saga", "universe", "collection", "house"]) {
-      // eslint-disable-next-line no-await-in-loop
-      await openDialog(element, kind);
-      expect(normalize(dialogOf(element).textContent)).not.toContain("En: ");
-      // eslint-disable-next-line no-await-in-loop
-      await click(dialogButton(element, "Cancelar"));
-    }
   });
 
   // J39
@@ -1894,94 +1835,6 @@ describe("c-new-book", () => {
       ]);
       expect(selectedText(select)).toBe("Universo Nuevo");
     });
-
-    it("chooses the new house, empties the lower levels and enables the next one", async () => {
-      createOption.mockResolvedValue({
-        id: NEW_ID,
-        name: "Casa Oeste",
-        error: null,
-        options: [...FORM_DATA.houses, { label: "Casa Oeste", value: NEW_ID }]
-      });
-      const element = await mount();
-      await chooseLocation(element, ["house", "room", "bookcase", "shelf"]);
-
-      await openDialog(element, "house");
-      await type(dialogControl(element, "Nombre *"), "casa oeste");
-      await click(dialogButton(element, "Crear"));
-
-      expect(dialogOf(element)).toBeNull();
-      expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Oeste");
-      const room = labelControl(element, "Habitación *");
-      expect(room.disabled).toBe(false);
-      expect(selectedText(room)).toBe("Elige una habitación");
-      const bookcase = labelControl(element, "Estantería *");
-      expect(bookcase.disabled).toBe(true);
-      expect(bookcase.value).toBe("");
-      const shelf = labelControl(element, "Balda *");
-      expect(shelf.disabled).toBe(true);
-      expect(shelf.value).toBe("");
-    });
-
-    it("replaces only the rooms of that house and chooses the new one", async () => {
-      createOption.mockResolvedValue({
-        id: NEW_ID,
-        name: "Terraza",
-        error: null,
-        options: [
-          { label: "Salón", value: ROOM_1, parentId: HOUSE_1 },
-          { label: "Despacho", value: ROOM_2, parentId: HOUSE_1 },
-          { label: "Terraza", value: NEW_ID, parentId: HOUSE_1 }
-        ]
-      });
-      const element = await mount();
-      await chooseLocation(element, ["house"]);
-
-      await openDialog(element, "room");
-      await type(dialogControl(element, "Nombre *"), "terraza");
-      await click(dialogButton(element, "Crear"));
-
-      expect(createOption).toHaveBeenCalledWith({
-        objectApiName: "Room__c",
-        name: "terraza",
-        parentId: HOUSE_1
-      });
-      const room = labelControl(element, "Habitación *");
-      expect(optionTexts(room)).toEqual([
-        "Elige una habitación",
-        "Salón",
-        "Despacho",
-        "Terraza"
-      ]);
-      expect(selectedText(room)).toBe("Terraza");
-      expect(labelControl(element, "Estantería *").disabled).toBe(false);
-      await choose(labelControl(element, "Casa *"), HOUSE_2);
-      expect(optionTexts(labelControl(element, "Habitación *"))).toEqual([
-        "Elige una habitación",
-        "Estudio"
-      ]);
-    });
-
-    it("clears the error mark of the field when the new value is chosen", async () => {
-      createOption.mockResolvedValue({
-        id: NEW_ID,
-        name: "Casa Oeste",
-        error: null,
-        options: [...FORM_DATA.houses, { label: "Casa Oeste", value: NEW_ID }]
-      });
-      const element = await mount();
-      await type(labelControl(element, "Título *"), "la isla");
-      await type(labelControl(element, "Nombre de la edición *"), "Bolsillo");
-      await type(labelControl(element, "Páginas *"), "320");
-      await choose(labelControl(element, "Tipo de edición *"), "Pocket");
-      await click(buttonByText(element, "Guardar"));
-      expect(invalid(element, "Casa *")).toBe(true);
-
-      await openDialog(element, "house");
-      await type(dialogControl(element, "Nombre *"), "casa oeste");
-      await click(dialogButton(element, "Crear"));
-
-      expect(invalid(element, "Casa *")).toBe(false);
-    });
   });
 
   // J42
@@ -2016,9 +1869,7 @@ describe("c-new-book", () => {
 
     await click(buttonByText(element, "Guardar"));
 
-    const all = Array.from(
-      element.shadowRoot.querySelectorAll("button[data-kind]")
-    );
+    const all = allNewButtons(element);
     expect(all.map((b) => b.dataset.kind).sort()).toEqual(
       [
         "author",
@@ -2041,9 +1892,7 @@ describe("c-new-book", () => {
     const element = await mountCorrecting();
     const pending = deferred();
     saveEdition.mockReturnValue(pending.promise);
-    const before = Array.from(
-      element.shadowRoot.querySelectorAll("button[data-kind]")
-    );
+    const before = allNewButtons(element);
     expect(before.map((b) => b.dataset.kind)).toEqual([
       "collection",
       "house",
@@ -2055,9 +1904,7 @@ describe("c-new-book", () => {
 
     await click(buttonByText(element, "Guardar"));
 
-    const during = Array.from(
-      element.shadowRoot.querySelectorAll("button[data-kind]")
-    );
+    const during = allNewButtons(element);
     expect(during).toHaveLength(5);
     expect(during.every((b) => b.disabled)).toBe(true);
     pending.resolve({ editionId: EDITION_ID, errors: [] });
