@@ -18,35 +18,13 @@
     <template lwc:elseif={showForm}>
       <template lwc:if={showBookCards}>
         <section class="card">
-          <div class="row row_end">
-            <div class="field field_google">
-              <label for="isbn-query"
-                >Rellenar con el ISBN (Google Books)</label
-              >
-              <input
-                id="isbn-query"
-                class="control"
-                inputmode="numeric"
-                value={isbnQuery}
-                oninput={handleIsbnQueryInput}
-                onkeydown={handleIsbnQueryKeydown}
-              />
-            </div>
-            <button
-              type="button"
-              class="button"
-              data-id="isbn-search"
-              disabled={searchDisabled}
-              onclick={handleSearch}
-            >
-              {searchLabel}
-            </button>
-          </div>
-          <template lwc:if={googleMessage}>
-            <p class={googleClass} data-id="google-message" aria-live="polite">
-              {googleMessage}
-            </p>
-          </template>
+          <c-isbn-lookup
+            disabled={saving}
+            found-message={isbnFoundMessage}
+            not-found-message={isbnNotFoundMessage}
+            error-message={isbnErrorMessage}
+            onfound={handleIsbnFound}
+          ></c-isbn-lookup>
         </section>
       </template>
 

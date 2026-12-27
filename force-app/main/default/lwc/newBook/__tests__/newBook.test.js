@@ -220,10 +220,14 @@ async function fillEdition(element, skip = []) {
   }
 }
 
-// The edition fields are a child component and the location of the copy lives inside
-// them: their elements are in their own shadow roots.
+// The ISBN card, the edition fields and the location of the copy (inside the edition
+// fields) are child components: their elements are in their own shadow roots.
 function shadowRoots(element) {
   const roots = [element.shadowRoot];
+  const lookup = element.shadowRoot.querySelector("c-isbn-lookup");
+  if (lookup) {
+    roots.push(lookup.shadowRoot);
+  }
   const fields = element.shadowRoot.querySelector("c-edition-fields");
   if (fields) {
     roots.push(fields.shadowRoot);
@@ -1871,7 +1875,6 @@ describe("c-new-book", () => {
   // ---- Fill in with the ISBN (task 06) ----
 
   const ISBN_LABEL = "Rellenar con el ISBN (Google Books)";
-  const ISBN_EMPTY = "Escribe un ISBN para buscar.";
   const ISBN_FILLED =
     "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
   const ISBN_NOT_FOUND =
@@ -1894,12 +1897,20 @@ describe("c-new-book", () => {
     };
   }
 
+  // The ISBN card is a child component: its elements live in its own shadow root.
+  function lookupRoot(element) {
+    const lookup = element.shadowRoot.querySelector("c-isbn-lookup");
+    return lookup ? lookup.shadowRoot : null;
+  }
+
   function searchButton(element) {
-    return element.shadowRoot.querySelector("button[data-id='isbn-search']");
+    const root = lookupRoot(element);
+    return root ? root.querySelector("button[data-id='isbn-search']") : null;
   }
 
   function googleBox(element) {
-    return element.shadowRoot.querySelector("[data-id='google-message']");
+    const root = lookupRoot(element);
+    return root ? root.querySelector("[data-id='google-message']") : null;
   }
 
   function googleText(element) {
@@ -1921,50 +1932,6 @@ describe("c-new-book", () => {
     await type(labelControl(element, ISBN_LABEL), isbn);
     await click(searchButton(element));
   }
-
-  // J46
-  it("shows the card with an empty field and «Buscar», and does not search an empty field", async () => {
-    const element = await mount();
-
-    expect(labelControl(element, ISBN_LABEL).value).toBe("");
-    expect(normalize(searchButton(element).textContent)).toBe("Buscar");
-    expect(googleBox(element)).toBeNull();
-
-    await click(searchButton(element));
-    expect(searchIsbn).not.toHaveBeenCalled();
-    expect(googleText(element)).toBe(ISBN_EMPTY);
-    expect(googleBox(element).classList).toContain("google-message_warning");
-
-    await search(element, "   ");
-    expect(searchIsbn).not.toHaveBeenCalled();
-    expect(googleText(element)).toBe(ISBN_EMPTY);
-  });
-
-  // J47
-  it("searches with what was typed from «Buscar» and from Intro, and waits with «Buscando…»", async () => {
-    const pending = deferred();
-    searchIsbn.mockReturnValue(pending.promise);
-    const element = await mount();
-
-    await search(element, "978-84 376");
-
-    expect(searchIsbn).toHaveBeenCalledTimes(1);
-    expect(searchIsbn).toHaveBeenCalledWith({ isbn: "978-84 376" });
-    expect(normalize(searchButton(element).textContent)).toBe("Buscando…");
-    expect(searchButton(element).disabled).toBe(true);
-    pending.resolve(isbnResult({ status: "NOT_FOUND" }));
-    await flushPromises();
-    expect(normalize(searchButton(element).textContent)).toBe("Buscar");
-    expect(searchButton(element).disabled).toBe(false);
-
-    searchIsbn.mockResolvedValue(isbnResult({ status: "NOT_FOUND" }));
-    labelControl(element, ISBN_LABEL).dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
-    );
-    await flushPromises();
-    expect(searchIsbn).toHaveBeenCalledTimes(2);
-    expect(searchIsbn).toHaveBeenLastCalledWith({ isbn: "978-84 376" });
-  });
 
   // J48
   it("fills the screen with what Google brings and ticks the edition checkbox", async () => {
@@ -2073,33 +2040,24 @@ describe("c-new-book", () => {
   });
 
   // J50
-  it("changes nothing and says why when Google does not know the ISBN or does not answer", async () => {
+  it("changes nothing and shows the texts of «Nuevo libro» when Google does not know the ISBN or does not answer", async () => {
     const element = await mount();
     await type(labelControl(element, "Título *"), "mi título");
 
     searchIsbn.mockResolvedValueOnce(isbnResult({ status: "NOT_FOUND" }));
     await search(element, "1");
     expect(googleText(element)).toBe(ISBN_NOT_FOUND);
-    expect(googleBox(element).classList).toContain("google-message_warning");
     expect(labelControl(element, "Título *").value).toBe("mi título");
 
     searchIsbn.mockResolvedValueOnce(isbnResult({ status: "KO" }));
     await click(searchButton(element));
     expect(googleText(element)).toBe(ISBN_ERROR);
-    expect(googleBox(element).classList).toContain("google-message_warning");
     expect(labelControl(element, "Título *").value).toBe("mi título");
-
-    searchIsbn.mockResolvedValueOnce(isbnResult());
-    await click(searchButton(element));
-    expect(googleText(element)).toBe(ISBN_FILLED);
 
     searchIsbn.mockRejectedValueOnce(new Error("fallo"));
     await click(searchButton(element));
     expect(googleText(element)).toBe(ISBN_ERROR);
-    expect(
-      element.shadowRoot.querySelectorAll("[data-id='google-message']")
-    ).toHaveLength(1);
-    expect(labelControl(element, "Título *").value).toBe("La Isla del Tesoro");
+    expect(labelControl(element, "Título *").value).toBe("mi título");
     expect(searchButton(element).disabled).toBe(false);
   });
 
@@ -2210,11 +2168,7 @@ describe("c-new-book", () => {
   it("hides the card when correcting the edition and disables «Buscar» while the book is saved", async () => {
     const corrected = await mountCorrecting();
     expect(searchButton(corrected)).toBeNull();
-    expect(
-      Array.from(corrected.shadowRoot.querySelectorAll("label")).map((l) =>
-        normalize(l.textContent)
-      )
-    ).not.toContain(ISBN_LABEL);
+    expect(labelTexts(corrected)).not.toContain(ISBN_LABEL);
     document.body.removeChild(corrected);
 
     const pending = deferred();

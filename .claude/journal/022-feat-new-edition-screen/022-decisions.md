@@ -196,3 +196,36 @@ Decision:
   hoy).
   Files touched: `lwc/editionFields/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
   `lwc/newBook/__tests__/newBook.test.js`.
+
+### 2026-12-27 — Tarea 05: `isbnLookup` (tarjeta, mensajes y tests)
+
+- `isbnLookup` lleva el campo, «Buscar», las cajas de mensaje y la llamada a
+  `NewBookController.searchIsbn`. Guarda lo escrito, «buscando», el contador de búsquedas y
+  el mensaje. `@api`: `disabled`, `foundMessage`, `notFoundMessage` y `errorMessage`. Evento
+  `found` con el `IsbnResult` entero, solo con `FOUND`; se lanza antes de mostrar el mensaje
+  azul. El mensaje de campo vacío es una constante del componente.
+- `disabled` bloquea «Buscar» y también Intro. El contador de búsquedas sube al empezar una
+  búsqueda y en `disconnectedCallback`, así que una respuesta tardía se descarta.
+- `newBook` conserva `<section class="card">` con `<c-isbn-lookup>` dentro; el `:host` de
+  `isbnLookup` es una columna con `gap: 18px` para que se vea igual. `newBook` pasa
+  `disabled={saving}` y los tres textos de «Nuevo libro» (`ISBN_FILLED`, `ISBN_NOT_FOUND`,
+  `ISBN_ERROR`) con getters. `applyIsbnResult` queda como `handleIsbnFound(event)` sin la
+  parte de mensajes. Se quitan de `newBook` el estado y los handlers de la búsqueda, el
+  import de `searchIsbn` y `ISBN_EMPTY`.
+- CSS: `.field_google` y `.google-message*` salen de `newBook.css` a `isbnLookup.css`, que
+  lleva su propia copia de `row`, `field`, `control` y `button` por el shadow DOM.
+- Tests: J46 y J47 pasan a `isbnLookup.test.js` (I1, I2) y la parte de mensajes de J50 es I3.
+  Se añaden dos tests no previstos en el reparto: `disabled` frente a «Buscar» e Intro, y
+  borrado del mensaje al empezar otra búsqueda junto con el descarte tras desmontar. J50 se
+  queda en `newBook.test.js` reducido a la conexión (título intacto y textos de «Nuevo
+  libro»); se pierde en `newBook` la comprobación del color y la de «un solo mensaje».
+  `shadowRoots` de `newBook.test.js` mira también dentro de `c-isbn-lookup`, y `searchButton`
+  y `googleBox` miran en su shadow root. J54 comprobaba la ausencia de la tarjeta en
+  `newBook.shadowRoot`, que ya pasaría siempre: ahora usa `labelTexts`. No se observó el
+  rojo: los tests se escribieron junto al componente, sin ejecutarse sin él.
+  Why: mantener el comportamiento y el aspecto de «Nuevo libro» sin cambios y poder reutilizar
+  la tarjeta en «Nueva edición» con otros textos.
+  Alternatives rejected: poner `<section class="card">` dentro de `isbnLookup` (la tarjeta
+  es de la pantalla, como en `editionFields`); que `isbnLookup` rellenara nada por su cuenta.
+  Files touched: `lwc/isbnLookup/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
+  `lwc/newBook/__tests__/newBook.test.js`.

@@ -3,7 +3,6 @@ import { NavigationMixin } from "lightning/navigation";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
-import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 
 const INITIAL_STATUS = "Pending";
 const INITIAL_ROLE = "Author";
@@ -17,7 +16,6 @@ const EDITION_NOT_CREATED =
   "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva.";
 const DEFAULT_LANGUAGE = "Spanish";
 const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles el libro.";
-const ISBN_EMPTY = "Escribe un ISBN para buscar.";
 const ISBN_FILLED =
   "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
 const ISBN_NOT_FOUND =
@@ -101,13 +99,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
 
-  // Fill in with the ISBN (Google Books)
-  isbnQuery = "";
-  searching = false;
-  searchId = 0;
-  googleMessage = "";
-  googleIsInfo = false;
-
   connectedCallback() {
     // Fresh state every time the component is mounted: nothing is kept between visits.
     this.loaded = false;
@@ -147,11 +138,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.result = null;
     this.correcting = false;
     this.dialog = null;
-    this.isbnQuery = "";
-    this.searching = false;
-    this.searchId++;
-    this.googleMessage = "";
-    this.googleIsInfo = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -194,7 +180,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   disconnectedCallback() {
     this.loadId++;
-    this.searchId++;
   }
 
   // `proposed` is the name Google gave when no author of the org matches it.
@@ -363,18 +348,16 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     return this.saving ? "Guardando…" : "Guardar";
   }
 
-  get searchLabel() {
-    return this.searching ? "Buscando…" : "Buscar";
+  get isbnFoundMessage() {
+    return ISBN_FILLED;
   }
 
-  get searchDisabled() {
-    return this.searching || this.saving;
+  get isbnNotFoundMessage() {
+    return ISBN_NOT_FOUND;
   }
 
-  get googleClass() {
-    return this.googleIsInfo
-      ? "google-message google-message_info"
-      : "google-message google-message_warning";
+  get isbnErrorMessage() {
+    return ISBN_ERROR;
   }
 
   // ---- Book fields ----
@@ -532,62 +515,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // ---- Fill in with the ISBN (Google Books) ----
 
-  handleIsbnQueryInput(event) {
-    this.isbnQuery = event.target.value;
-  }
-
-  handleIsbnQueryKeydown(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      this.handleSearch();
-    }
-  }
-
-  handleSearch() {
-    if (this.searchDisabled) {
-      return;
-    }
-    if (this.isbnQuery.trim() === "") {
-      this.showGoogle(ISBN_EMPTY, false);
-      return;
-    }
-    this.searching = true;
-    this.showGoogle("", false);
-    const id = ++this.searchId;
-    searchIsbn({ isbn: this.isbnQuery }).then(
-      (found) => {
-        if (id !== this.searchId) {
-          return;
-        }
-        this.searching = false;
-        this.applyIsbnResult(found);
-      },
-      () => {
-        // The error detail is never shown nor logged.
-        if (id !== this.searchId) {
-          return;
-        }
-        this.searching = false;
-        this.showGoogle(ISBN_ERROR, false);
-      }
-    );
-  }
-
-  showGoogle(text, isInfo) {
-    this.googleMessage = text;
-    this.googleIsInfo = isInfo;
-  }
-
   // What Google brings replaces the field; what it does not bring leaves it as it was.
-  applyIsbnResult(found) {
-    if (found.status === "NOT_FOUND") {
-      this.showGoogle(ISBN_NOT_FOUND, false);
-      return;
-    }
-    if (found.status !== "FOUND") {
-      this.showGoogle(ISBN_ERROR, false);
-      return;
-    }
+  handleIsbnFound(event) {
+    const found = event.detail;
     // What Google brings for the edition is written into its value.
     const edition = { ...this.editionValue };
     if (found.title) {
@@ -627,7 +557,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       }));
       this.duplicateAuthorIds = [];
     }
-    this.showGoogle(ISBN_FILLED, true);
   }
 
   // ---- Create on the fly ----

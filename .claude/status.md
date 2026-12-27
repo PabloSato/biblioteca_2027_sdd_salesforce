@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-27
 Branch: feat/new-edition-screen
 Journal: .claude/journal/022-feat-new-edition-screen/
-Current task: .claude/journal/022-feat-new-edition-screen/tasks/05-isbn-lookup.md
+Current task: .claude/journal/022-feat-new-edition-screen/tasks/06-open-and-books.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-tasks 01–04 done (`dualList`, `createDialog`, `copyLocation`, `editionFields` extracted from `newBook`); task 05 (extract `isbnLookup`) next
+tasks 01–05 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`, `isbnLookup` extracted from `newBook`); task 06 (open «Nueva edición» and choose the books) next
 
 ## Key decisions (durable)
 
@@ -26,8 +26,9 @@ tasks 01–04 done (`dualList`, `createDialog`, `copyLocation`, `editionFields` 
 - `copyLocation` is done: `houses` / `rooms` / `bookcases` / `shelves`, `value`, `disabled`, `dialogNote` in; `change` and `optionschange` (`{ name, options }`, before `change`) out; `validate()`. `newBook` keeps the four Ids and the four lists. In `newBook.test.js` the helpers `labelControl`, `newButtons`, `allNewButtons`, `dialogOf`, `labelTexts` and `fullText` look through `shadowRoots(element)`, which includes `c-copy-location`: task 04 adds `c-edition-fields` there — owner decision, task 03.
 - `copyLocation` and `editionFields` keep no data: `value` in, `change` out, and `optionschange` (`{ name, options }`) after a «Nueva»; the screen keeps values and lists, so they survive unmounting (checkbox, «Corregir la edición»). `validate()` / `getEdition()` stay; no `fill()`: the screen writes Google's data into its `value`. Error marks are internal and lost on unmount — owner decision, replan of 03–08.
 - `editionFields` is done: `editionTypes` / `languages` / `collections` / `houses` / `rooms` / `bookcases` / `shelves`, `value`, `disabled`, `dialogNote` in; `change` (whole `value`) and `optionschange` (`collections` or the location's) out; `validate()` → `{ missing, formats }`, `getEdition()` → `{ edition, shelfId }`. `newBook` keeps `editionValue` (`name`, `coverUrl`, `isbn`, `pages`, `editionType`, `languages`, `collectionId`, `collectionNumber`, `location`) and the lists; Google writes into `editionValue`. In `newBook.test.js` `shadowRoots` and `dualListRoots` look inside `c-edition-fields` and its `c-copy-location` — owner decision, task 04.
+- `isbnLookup` is done: `disabled`, `foundMessage`, `notFoundMessage`, `errorMessage` in; `found` (the whole `IsbnResult`, only with `FOUND`) out. It keeps its own query, searching state and message; the empty-field message is its own. `newBook` keeps the `<section class="card">` around it and writes Google's data (`handleIsbnFound`). In `newBook.test.js` `shadowRoots` looks inside `c-isbn-lookup`; `searchButton` / `googleBox` too — owner decision, task 05.
 - `newEdition` reuses `NewBookController.getFormData`, `createOption`, `searchIsbn` unchanged; `NewEditionController` only has `searchBooks` and `saveEdition` — owner decision.
 
 ## Next steps
 
-- `/start` to execute task 05.
+- `/start` to execute task 06.

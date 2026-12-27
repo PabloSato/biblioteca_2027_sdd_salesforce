@@ -195,26 +195,6 @@ select.control:not(.control_role) {
   color: var(--library-color-text-muted);
 }
 
-/* The «Rellenar con el ISBN (Google Books)» card. */
-.field_google {
-  flex: 0 1 380px;
-}
-
-.google-message {
-  margin: 0;
-  padding: 12px 14px;
-  color: var(--library-color-text);
-  border-radius: 6px;
-}
-
-.google-message_info {
-  background: var(--library-color-info-background);
-}
-
-.google-message_warning {
-  background: var(--library-color-warning-background);
-}
-
 .check {
   display: inline-flex;
   align-items: center;
