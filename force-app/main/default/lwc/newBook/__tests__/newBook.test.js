@@ -116,7 +116,7 @@ const FORM_DATA = {
     { label: "Tapa dura", value: "Hardcover" }
   ],
   languages: [
-    { label: "Español", value: "Spanish" },
+    { label: "Castellano", value: "Spanish" },
     { label: "Inglés", value: "English" },
     { label: "Francés", value: "French" }
   ],
@@ -1016,7 +1016,9 @@ describe("c-new-book", () => {
       "Bolsillo",
       "Tapa dura"
     ]);
-    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual(["Español"]);
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
+      "Castellano"
+    ]);
     expect(groupTexts(element, "Idiomas: disponibles")).toEqual([
       "Inglés",
       "Francés"
@@ -1067,7 +1069,7 @@ describe("c-new-book", () => {
       "Bolsillo"
     );
     expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-      "Español",
+      "Castellano",
       "Inglés"
     ]);
     expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
@@ -1214,7 +1216,7 @@ describe("c-new-book", () => {
     const element = await mount();
     await type(labelControl(element, "Título *"), "La isla");
     await fillEdition(element);
-    await click(groupItem(element, "Idiomas: seleccionados", "Español"));
+    await click(groupItem(element, "Idiomas: seleccionados", "Castellano"));
     await click(buttonByAriaLabel(element, "Quitar idiomas de seleccionados"));
 
     await click(buttonByText(element, "Guardar"));
@@ -1389,7 +1391,7 @@ describe("c-new-book", () => {
       "Bolsillo"
     );
     expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-      "Español",
+      "Castellano",
       "Inglés"
     ]);
     expect(selectedText(labelControl(element, "Colección"))).toBe("Austral");
@@ -2008,7 +2010,7 @@ describe("c-new-book", () => {
       );
       expect(labelControl(element, "ISBN").value).toBe("111");
       expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-        "Español"
+        "Castellano"
       ]);
     };
     same();

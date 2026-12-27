@@ -34,11 +34,11 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/objects/Edition__c/fields/Pages__c.field-meta.xml`; `force-app/main/default/objects/Edition__c/validationRules/Pages_Positive_Integer.validationRule-meta.xml`
 - **Desde:** 005-feat-book-edition
 
-## Tipo de edición obligatorio e Idiomas «Español» por defecto
+## Tipo de edición obligatorio e Idiomas «Castellano» por defecto
 
 - **Tipo:** campo obligatorio y valor por defecto
 - **Se dispara:** al crear o editar una edición, desde la interfaz o por API/cargas de datos.
-- **Hace:** la plataforma impide guardar sin `Edition_Type__c` (Tipo de edición), que no tiene valor por defecto. Si se crea una edición sin `Languages__c` (Idiomas), se guarda con «Español» (`Spanish`), el valor por defecto del global value set `Language`, también por API.
+- **Hace:** la plataforma impide guardar sin `Edition_Type__c` (Tipo de edición), que no tiene valor por defecto. Si se crea una edición sin `Languages__c` (Idiomas), se guarda con «Castellano» (`Spanish`), el valor por defecto del global value set `Language`, también por API.
 - **Código:** `force-app/main/default/objects/Edition__c/fields/Edition_Type__c.field-meta.xml`; `force-app/main/default/objects/Edition__c/fields/Languages__c.field-meta.xml`; `force-app/main/default/globalValueSets/Language.globalValueSet-meta.xml`
 - **Desde:** 005-feat-book-edition
 

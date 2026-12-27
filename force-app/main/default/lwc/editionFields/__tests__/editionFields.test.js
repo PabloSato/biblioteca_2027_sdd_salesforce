@@ -33,7 +33,7 @@ const EDITION_TYPES = [
   { label: "Tapa dura", value: "Hardcover" }
 ];
 const LANGUAGES = [
-  { label: "Español", value: "Spanish" },
+  { label: "Castellano", value: "Spanish" },
   { label: "Inglés", value: "English" },
   { label: "Francés", value: "French" }
 ];
@@ -271,7 +271,7 @@ describe("c-edition-fields", () => {
       expect(selectedText(editionType)).toBe("Elige un tipo");
 
       expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-        "Español"
+        "Castellano"
       ]);
       expect(groupTexts(element, "Idiomas: disponibles")).toEqual([
         "Inglés",
@@ -311,7 +311,7 @@ describe("c-edition-fields", () => {
         "Bolsillo"
       );
       expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-        "Español",
+        "Castellano",
         "Inglés"
       ]);
       expect(groupTexts(element, "Idiomas: disponibles")).toEqual(["Francés"]);
