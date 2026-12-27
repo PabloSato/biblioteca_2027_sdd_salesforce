@@ -1,0 +1,160 @@
+@import "c/libraryTheme";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--library-color-text);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.row_nowrap {
+  flex-wrap: nowrap;
+}
+
+.stack {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cover {
+  box-sizing: border-box;
+  flex: 0 0 104px;
+  width: 104px;
+  height: 156px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.cover_empty {
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--library-color-placeholder-text);
+  background: var(--library-color-placeholder-background);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field_isbn {
+  flex: 2 1 180px;
+}
+
+.field_pages {
+  flex: 1 1 100px;
+}
+
+.field_collection {
+  flex: 1 1 230px;
+}
+
+.field_number {
+  flex: 0 1 140px;
+}
+
+label {
+  font-size: 14px;
+  color: var(--library-color-text-muted);
+}
+
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--library-color-text);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.control:disabled {
+  color: var(--library-color-disabled-text);
+  background: var(--library-color-disabled-background);
+  border-color: var(--library-color-disabled-border);
+}
+
+select.control {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+/* .field is a column: there, flex-basis would be the height. */
+.field > select.control {
+  flex: none;
+}
+
+.control_error {
+  border-color: var(--library-color-error);
+}
+
+.control:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--library-color-focus);
+  outline-offset: 2px;
+}
+
+.field-error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--library-color-error);
+}
+
+.button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--library-color-brand);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-brand);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button:disabled {
+  color: var(--library-color-disabled-text);
+  background: var(--library-color-disabled-background);
+  border-color: var(--library-color-disabled-border);
+  cursor: default;
+}
+
+/* A select with its «Nueva» button. */
+.inline {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.inline .control {
+  min-width: 0;
+}

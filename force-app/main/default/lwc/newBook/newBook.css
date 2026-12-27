@@ -74,49 +74,6 @@
   gap: 12px;
 }
 
-.row_nowrap {
-  flex-wrap: nowrap;
-}
-
-.stack {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.cover {
-  box-sizing: border-box;
-  flex: 0 0 104px;
-  width: 104px;
-  height: 156px;
-  border-radius: 4px;
-  object-fit: cover;
-}
-
-.cover_empty {
-  display: flex;
-  align-items: flex-end;
-  padding: 10px;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--library-color-placeholder-text);
-  background: var(--library-color-placeholder-background);
-}
-
-.field_isbn {
-  flex: 2 1 180px;
-}
-
-.field_pages {
-  flex: 1 1 100px;
-}
-
-.field_collection {
-  flex: 1 1 230px;
-}
-
 .card_error {
   border-color: var(--library-color-error);
 }

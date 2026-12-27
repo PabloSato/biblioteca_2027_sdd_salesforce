@@ -151,3 +151,48 @@ Decision:
   enlace de cada `label` con su `select`).
   Files touched: `lwc/copyLocation/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
   `lwc/newBook/__tests__/newBook.test.js`.
+
+### 2026-12-27 — Tarea 04: `editionFields` (estado, marcas y tests)
+
+Decision:
+
+- `editionFields` no guarda datos de la pantalla: muestra el `value` y las listas que recibe
+  y emite `change` (`detail.value` completo) tras cada cambio del usuario o creación, y
+  `optionschange` (`{ name, options }`, `name` = `collections` o el de `copyLocation`, que
+  deja pasar tal cual) antes del `change` de una creación. Ninguno burbujea. Internamente
+  aplica el cambio del usuario a su `_value` al momento; el `value` que vuelve del padre es
+  igual y no quita marcas.
+- Las marcas de error (`nameInvalid`, `pagesError`, `typeInvalid`, `collectionNumberError`)
+  y `coverFailed` son internas y se pierden al desmontarse. El setter de `value` compara
+  campo a campo y quita solo la marca del campo que cambió, venga el cambio del usuario o de
+  fuera. El nº en la colección pierde su marca también al cambiar de colección, y
+  `coverFailed` se reinicia al cambiar `coverUrl` (igual que antes).
+- Al crear una colección queda elegida pero **no** se vacía el nº en la colección (lo hace
+  hoy `applyCollection`: solo lo vacía «Sin colección»). Esto corrige lo dicho en el Gate A.
+- `validate()` devuelve `{ missing, formats }` y `getEdition()` devuelve `{ edition, shelfId }`
+  (`shelfId` `null` sin balda) con las reglas de `editionToSend`. `renderedCallback` fija el
+  `select` de tipo y el de colección desde el `value` (lección de `lwc-lessons`).
+- `newBook` guarda `editionValue` (objeto con `name`, `coverUrl`, `isbn`, `pages`,
+  `editionType`, `languages`, `collectionId`, `collectionNumber` y `location`) y las listas;
+  Google Books escribe en `editionValue` (título → `name`, páginas, portada, ISBN y, si es
+  una opción, `languages`). Un único `handleEditionOptions` atiende `collections`, `houses`,
+  `rooms`, `bookcases` y `shelves`. Se quitan de `newBook` `checkEdition`, `editionToSend`,
+  los getters de clase y marcas de la edición y la entrada `collection` de `CREATABLE`.
+- CSS: las reglas de la tarjeta (`.cover*`, `.stack`, `.row_nowrap`, `.field_isbn`,
+  `.field_pages`, `.field_collection`) salen de `newBook.css` a `editionFields.css`, con su
+  propia copia de `field`, `control`, `button`, `inline` y `field-error` por el shadow DOM;
+  `:host` es una columna con `gap: 18px` para que se vea igual.
+- Tests: J22 y J24 pasan enteros a `editionFields.test.js` (E2); J20, J25 y J26 quedan en
+  `newBook.test.js` reducidos a la conexión (valores iniciales propios, el «Falta: …» con
+  título y saga delante, y el orden de los formatos en la barra). Se pierde en `newBook` el
+  caso de páginas «2.5», que no tiene un test propio en `editionFields` (E3 cubre «0»).
+  Los helpers `shadowRoots` y `dualListRoots` de `newBook.test.js` miran también dentro de
+  `c-edition-fields` y de su `c-copy-location`. No se observó el rojo: los tests se
+  escribieron antes que el componente pero no se ejecutaron sin él.
+  Why: mantener el comportamiento y el aspecto de «Nuevo libro» sin cambios, con los datos
+  en la pantalla (replanificación de 03–08).
+  Alternatives rejected: que `editionFields` guardara una copia propia del `value` (dos
+  fuentes de verdad); vaciar el nº al crear una colección (cambiaría el comportamiento de
+  hoy).
+  Files touched: `lwc/editionFields/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
+  `lwc/newBook/__tests__/newBook.test.js`.

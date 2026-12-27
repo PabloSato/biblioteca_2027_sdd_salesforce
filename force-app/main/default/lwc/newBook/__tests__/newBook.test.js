@@ -220,12 +220,19 @@ async function fillEdition(element, skip = []) {
   }
 }
 
-// The location of the copy is a child component: its elements live in its own shadow root.
+// The edition fields are a child component and the location of the copy lives inside
+// them: their elements are in their own shadow roots.
 function shadowRoots(element) {
-  const location = element.shadowRoot.querySelector("c-copy-location");
-  return location
-    ? [element.shadowRoot, location.shadowRoot]
-    : [element.shadowRoot];
+  const roots = [element.shadowRoot];
+  const fields = element.shadowRoot.querySelector("c-edition-fields");
+  if (fields) {
+    roots.push(fields.shadowRoot);
+    const location = fields.shadowRoot.querySelector("c-copy-location");
+    if (location) {
+      roots.push(location.shadowRoot);
+    }
+  }
+  return roots;
 }
 
 function labelTexts(element) {
@@ -288,9 +295,9 @@ function roleSelects(element) {
 
 // The dual lists are child components: their elements live in their own shadow roots.
 function dualListRoots(element) {
-  return Array.from(element.shadowRoot.querySelectorAll("c-dual-list")).map(
-    (list) => list.shadowRoot
-  );
+  return shadowRoots(element)
+    .flatMap((root) => Array.from(root.querySelectorAll("c-dual-list")))
+    .map((list) => list.shadowRoot);
 }
 
 function groupButtons(element, groupLabel) {
@@ -317,6 +324,10 @@ function groupItem(element, groupLabel, text) {
 
 const AVAILABLE = "Etiquetas: disponibles";
 const SELECTED = "Etiquetas: seleccionadas";
+
+function invalid(element, label) {
+  return labelControl(element, label).getAttribute("aria-invalid") === "true";
+}
 
 function barElement(element) {
   return element.shadowRoot.querySelector("[role='status']");
@@ -987,54 +998,38 @@ describe("c-new-book", () => {
   });
 
   // J20
-  it("shows the edition card with its initial values", async () => {
+  it("shows the edition card with the initial values the screen keeps", async () => {
     const element = await mount();
 
     expect(labelControl(element, EDITION_CHECK).checked).toBe(true);
     expect(labelControl(element, "Nombre de la edición *").value).toBe("");
-    expect(labelControl(element, "URL de portada").value).toBe("");
-    expect(labelControl(element, "ISBN").value).toBe("");
     expect(labelControl(element, "Páginas *").value).toBe("");
-
-    const editionType = labelControl(element, "Tipo de edición *");
-    expect(optionTexts(editionType)).toEqual([
+    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
+      "Elige un tipo"
+    );
+    expect(optionTexts(labelControl(element, "Tipo de edición *"))).toEqual([
       "Elige un tipo",
       "Bolsillo",
       "Tapa dura"
     ]);
-    expect(selectedText(editionType)).toBe("Elige un tipo");
-
     expect(groupTexts(element, "Idiomas: seleccionados")).toEqual(["Español"]);
     expect(groupTexts(element, "Idiomas: disponibles")).toEqual([
       "Inglés",
       "Francés"
     ]);
-
-    const collection = labelControl(element, "Colección");
-    expect(optionTexts(collection)).toEqual([
+    expect(selectedText(labelControl(element, "Colección"))).toBe(
+      "Sin colección"
+    );
+    expect(optionTexts(labelControl(element, "Colección"))).toEqual([
       "Sin colección",
       "Austral",
       "Biblioteca Básica"
     ]);
-    expect(selectedText(collection)).toBe("Sin colección");
-    expect(labelControl(element, "Nº en la colección").disabled).toBe(true);
-
-    const house = labelControl(element, "Casa *");
-    expect(house.disabled).toBe(false);
-    expect(optionTexts(house)).toEqual([
+    expect(optionTexts(labelControl(element, "Casa *"))).toEqual([
       "Elige una casa",
       "Casa Norte",
       "Casa Sur"
     ]);
-    const room = labelControl(element, "Habitación *");
-    const bookcase = labelControl(element, "Estantería *");
-    const shelf = labelControl(element, "Balda *");
-    [room, bookcase, shelf].forEach((select) =>
-      expect(select.disabled).toBe(true)
-    );
-    expect(selectedText(room)).toBe("Elige antes la casa");
-    expect(selectedText(bookcase)).toBe("Elige antes la habitación");
-    expect(selectedText(shelf)).toBe("Elige antes la estantería");
   });
 
   // J21
@@ -1111,113 +1106,44 @@ describe("c-new-book", () => {
     expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
   });
 
-  // J22
-  it("previews the cover and falls back to «Sin portada» when there is no image", async () => {
-    const element = await mount();
-
-    expect(element.shadowRoot.querySelector("img")).toBeNull();
-    expect(normalize(element.shadowRoot.textContent)).toContain("Sin portada");
-
-    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
-
-    const image = element.shadowRoot.querySelector("img");
-    expect(image).not.toBeNull();
-    expect(image.getAttribute("src")).toBe("https://x.test/c.jpg");
-    expect(normalize(element.shadowRoot.textContent)).not.toContain(
-      "Sin portada"
-    );
-
-    image.dispatchEvent(new CustomEvent("error"));
-    await flushPromises();
-
-    expect(element.shadowRoot.querySelector("img")).toBeNull();
-    expect(normalize(element.shadowRoot.textContent)).toContain("Sin portada");
-  });
-
-  // J24
-  it("enables the collection number with a collection and empties it without one", async () => {
-    const element = await mount();
-
-    await choose(labelControl(element, "Colección"), COLLECTION_A);
-
-    const number = labelControl(element, "Nº en la colección");
-    expect(number.disabled).toBe(false);
-    const labels = Array.from(element.shadowRoot.querySelectorAll("label")).map(
-      (l) => normalize(l.textContent)
-    );
-    expect(labels).toContain("Nº en la colección");
-    expect(labels).not.toContain("Nº en la colección *");
-
-    await type(number, "4");
-    await choose(labelControl(element, "Colección"), "");
-
-    expect(number.value).toBe("");
-    expect(number.disabled).toBe(true);
-  });
-
   // J25
-  it("lists what is missing from the edition, marks each field and the first unchosen location level", async () => {
+  it("lists the missing title and saga number before what is missing from the edition, and marks the fields", async () => {
     const element = await mount();
-    await type(labelControl(element, "Título *"), "La isla");
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
 
     await click(buttonByText(element, "Guardar"));
 
     expect(saveBook).not.toHaveBeenCalled();
     expect(barText(element)).toBe(
-      "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
+      "Falta: título, nº en la saga, nombre de la edición, páginas, tipo de edición, ubicación de la copia."
     );
     const text = fullText(element);
     expect(text).toContain("Falta el nombre de la edición.");
     expect(text).toContain("Faltan las páginas.");
     expect(text).toContain("Falta el tipo de edición.");
     expect(text).toContain("Falta la ubicación de la copia.");
-    const marked = (label) =>
-      labelControl(element, label).getAttribute("aria-invalid") === "true";
-    expect(marked("Nombre de la edición *")).toBe(true);
-    expect(marked("Páginas *")).toBe(true);
-    expect(marked("Tipo de edición *")).toBe(true);
-    expect(marked("Casa *")).toBe(true);
-    expect(marked("Habitación *")).toBe(false);
-
-    await type(labelControl(element, "Nombre de la edición *"), "   ");
-    await click(buttonByText(element, "Guardar"));
-
-    expect(barText(element)).toBe(
-      "Falta: nombre de la edición, páginas, tipo de edición, ubicación de la copia."
-    );
+    expect(invalid(element, "Nombre de la edición *")).toBe(true);
+    expect(invalid(element, "Casa *")).toBe(true);
+    expect(invalid(element, "Habitación *")).toBe(false);
 
     await type(labelControl(element, "Páginas *"), "5");
-    expect(marked("Páginas *")).toBe(false);
-    await choose(labelControl(element, "Tipo de edición *"), "Pocket");
-    expect(marked("Tipo de edición *")).toBe(false);
-    expect(saveBook).not.toHaveBeenCalled();
+    expect(invalid(element, "Páginas *")).toBe(false);
   });
 
   // J26
-  it("rejects pages and collection number that are not a whole number above 0, in the order of the bar", async () => {
+  it("puts the formats of pages and collection number in the order of the bar", async () => {
     const element = await mount();
-    await type(labelControl(element, "Título *"), "La isla");
     await fillEdition(element);
     await choose(labelControl(element, "Colección"), COLLECTION_A);
     await type(labelControl(element, "Páginas *"), "0");
     await type(labelControl(element, "Nº en la colección"), "0");
+    await type(labelControl(element, "Título *"), "La isla");
 
     await click(buttonByText(element, "Guardar"));
 
     expect(saveBook).not.toHaveBeenCalled();
     expect(barText(element)).toBe(
       "Las páginas deben ser un número entero mayor que 0. El nº en la colección debe ser un número entero mayor que 0."
-    );
-    const text = normalize(element.shadowRoot.textContent);
-    expect(text).toContain(
-      "Las páginas deben ser un número entero mayor que 0."
-    );
-
-    await type(labelControl(element, "Páginas *"), "2.5");
-    await click(buttonByText(element, "Guardar"));
-    expect(saveBook).not.toHaveBeenCalled();
-    expect(barText(element)).toContain(
-      "Las páginas deben ser un número entero mayor que 0."
     );
 
     // Saga number, pages, collection number and author, in that order.
@@ -1227,7 +1153,6 @@ describe("c-new-book", () => {
     await choose(selects[1], AUTHOR_A);
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
     await type(labelControl(element, "Nº en la saga *"), "-1");
-    await type(labelControl(element, "Páginas *"), "0");
 
     await click(buttonByText(element, "Guardar"));
 
@@ -1402,10 +1327,6 @@ describe("c-new-book", () => {
     const element = await mountHalfSaved();
     await click(buttonByText(element, FIX_EDITION));
     return element;
-  }
-
-  function invalid(element, label) {
-    return labelControl(element, label).getAttribute("aria-invalid") === "true";
   }
 
   // J31

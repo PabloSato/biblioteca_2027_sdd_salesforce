@@ -319,152 +319,20 @@
             <p class="note">Se guardará solo el libro, sin ejemplar.</p>
           </template>
           <template lwc:else>
-            <div class="row row_nowrap">
-              <template lwc:if={showCover}>
-                <img
-                  class="cover"
-                  src={coverUrl}
-                  alt=""
-                  onerror={handleCoverError}
-                />
-              </template>
-              <template lwc:else>
-                <div class="cover cover_empty">Sin portada</div>
-              </template>
-              <div class="stack">
-                <div class="field">
-                  <label for="edition-name">Nombre de la edición *</label>
-                  <input
-                    id="edition-name"
-                    class={editionNameClass}
-                    aria-invalid={editionNameInvalidAttribute}
-                    value={editionName}
-                    oninput={handleEditionNameInput}
-                  />
-                  <template lwc:if={editionNameInvalid}>
-                    <p class="field-error">Falta el nombre de la edición.</p>
-                  </template>
-                </div>
-                <div class="field">
-                  <label for="cover-url">URL de portada</label>
-                  <input
-                    id="cover-url"
-                    class="control"
-                    value={coverUrl}
-                    oninput={handleCoverInput}
-                  />
-                </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="field field_isbn">
-                <label for="edition-isbn">ISBN</label>
-                <input
-                  id="edition-isbn"
-                  class="control"
-                  value={isbn}
-                  oninput={handleIsbnInput}
-                />
-              </div>
-              <div class="field field_pages">
-                <label for="edition-pages">Páginas *</label>
-                <input
-                  id="edition-pages"
-                  type="number"
-                  class={pagesClass}
-                  aria-invalid={pagesInvalidAttribute}
-                  value={pages}
-                  oninput={handlePagesInput}
-                />
-                <template lwc:if={pagesError}>
-                  <p class="field-error">{pagesError}</p>
-                </template>
-              </div>
-            </div>
-            <div class="field">
-              <label for="edition-type">Tipo de edición *</label>
-              <select
-                id="edition-type"
-                class={editionTypeClass}
-                aria-invalid={editionTypeInvalidAttribute}
-                onchange={handleEditionTypeChange}
-              >
-                <template for:each={editionTypeItems} for:item="o">
-                  <option key={o.key} value={o.value} selected={o.selected}>
-                    {o.label}
-                  </option>
-                </template>
-              </select>
-              <template lwc:if={editionTypeInvalid}>
-                <p class="field-error">Falta el tipo de edición.</p>
-              </template>
-            </div>
-
-            <c-dual-list
-              label="Idiomas"
-              selected-label="Seleccionados"
-              add-label="Pasar idiomas a seleccionados"
-              remove-label="Quitar idiomas de seleccionados"
-              options={languageOptions}
-              value={selectedLanguages}
-              onchange={handleLanguagesChange}
-            ></c-dual-list>
-
-            <div class="row">
-              <div class="field field_collection">
-                <label for="edition-collection">Colección</label>
-                <div class="inline">
-                  <select
-                    id="edition-collection"
-                    class="control"
-                    onchange={handleCollectionChange}
-                  >
-                    <template for:each={collectionItems} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
-                  <button
-                    type="button"
-                    class="button"
-                    aria-label="Nueva colección"
-                    data-kind="collection"
-                    disabled={saving}
-                    onclick={handleNew}
-                  >
-                    Nueva
-                  </button>
-                </div>
-              </div>
-              <div class="field field_number">
-                <label for="collection-number">Nº en la colección</label>
-                <input
-                  id="collection-number"
-                  type="number"
-                  class={collectionNumberClass}
-                  aria-invalid={collectionNumberInvalidAttribute}
-                  disabled={noCollection}
-                  value={collectionNumber}
-                  oninput={handleCollectionNumberInput}
-                />
-                <template lwc:if={collectionNumberError}>
-                  <p class="field-error">{collectionNumberError}</p>
-                </template>
-              </div>
-            </div>
-
-            <c-copy-location
+            <c-edition-fields
+              edition-types={editionTypeOptions}
+              languages={languageOptions}
+              collections={collectionOptions}
               houses={houseOptions}
               rooms={roomOptions}
               bookcases={bookcaseOptions}
               shelves={shelfOptions}
-              value={locationValue}
+              value={editionValue}
               disabled={saving}
               dialog-note={dialogNote}
-              onchange={handleLocationChange}
-              onoptionschange={handleLocationOptions}
-            ></c-copy-location>
+              onchange={handleEditionChange}
+              onoptionschange={handleEditionOptions}
+            ></c-edition-fields>
           </template>
         </section>
       </div>
