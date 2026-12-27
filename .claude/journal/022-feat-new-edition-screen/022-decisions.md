@@ -306,3 +306,16 @@ Decision:
   cambian.
   Why: la tarea fija el qué; el resto es el «cómo» aprobado en el Gate A.
   Files touched: `lwc/newEdition/{newEdition.js,newEdition.html,__tests__/newEdition.test.js}`.
+
+### 2026-12-27 — Tarea 09: documentación
+
+- En `docs/behaviour/Edition__c.md`, la entrada «Alta de ediciones (`BookService.createEdition`)»
+  recoge «Guardar» en «Nueva edición» (vía `NewEditionController.saveEdition` →
+  `BookService.createEdition`), añade `NewEditionController.cls` al «Código» y «cambia en
+  022-feat-new-edition-screen» al «Desde». «Hace» y `Book__c.md` no cambian.
+- Comprobado contra el código: `NewEditionController.saveEdition` llama a
+  `BookService.createEdition`, y `handleSave` de `newEdition.js` llama a `saveEdition`.
+- `run-lint.sh`: sin violaciones Critical ni High (136 Moderate, 790 Low, 35 Info en todo el
+  proyecto). Sin deploy: no se toca `force-app/`.
+  Why: la tarea fija el qué; no hubo decisiones de «cómo».
+  Files touched: `docs/behaviour/Edition__c.md`.

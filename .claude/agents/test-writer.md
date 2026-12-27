@@ -49,6 +49,8 @@ These come from real failures in this project. They hold even if the task does n
 - **No `insert` / DML inside a loop**, not even in test setup: build a list and insert once. The lint rule `OperationWithLimitsInLoop` is High and blocks the gate (branch 018).
 - The project normalises `Name` on save (e.g. `'Only book'` is stored as `'Only Book'`): compare with the stored value (re-query it), never with the literal you inserted (branch 018).
 
+- A book with a saga needs `Saga_Number__c`, and `Universe__c` hangs from the saga: a book with a saga cannot carry `Universe__c` itself. Build the universe on the saga (branch 022).
+
 ## Self-check before running the gate
 
 Read your test file once more. For every `update` / `Database.update`: the record must be built with `new X(Id = …)` and only the fields the test changes. Count the methods against `testing.md`: one per criterion, exactly one bulk of 200 per trigger, no variants of the same case. Fix it before running the gate.

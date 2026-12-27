@@ -1,6 +1,6 @@
 # Plan — 022 feat/new-edition-screen
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -16,4 +16,4 @@ Status: In progress
 - [x] 06 — open-and-books → tasks/06-open-and-books.md <!-- depends on: 05 -->
 - [x] 07 — edition-and-save → tasks/07-edition-and-save.md <!-- depends on: 06 -->
 - [x] 08 — google-books → tasks/08-google-books.md <!-- depends on: 07 -->
-- [ ] 09 — documentation → tasks/09-documentation.md <!-- always last; always present -->
+- [x] 09 — documentation → tasks/09-documentation.md <!-- always last; always present -->
