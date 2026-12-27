@@ -63,3 +63,30 @@ Decision:
   componente (más estado compartido por un detalle visual).
   Files touched: `lwc/dualList/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
   `lwc/newBook/__tests__/newBook.test.js`.
+
+### 2026-12-27 — Tarea 02: `createDialog` (estado, eventos y tests)
+
+Decision:
+
+- `createDialog` guarda internamente el nombre escrito, el universo elegido, el error y
+  «creando». `name` solo es el valor inicial (se copia al conectarse). El foco en Nombre se
+  pone en su primer `renderedCallback`.
+- «Universo» se muestra cuando `universeOptions` es un array, aunque esté vacío. `newBook` solo
+  lo pasa en el diálogo de la saga, con un getter que devuelve `undefined` en los demás.
+- `created` (con `{ id, name, options }`) y `close` no burbujean. Tras `created` el diálogo
+  queda con «creando» activo hasta que quien lo usa lo desmonte: así un segundo «Crear» nunca
+  crea dos veces. Quien lo use debe cerrarlo (`dialog = null`) al recibir `created`.
+- `newBook` conserva en su estado `dialog` solo `kind`, `title`, `where`, `parentId`,
+  `rowKey`, `isSaga`, `objectApiName`, `name` y `note`. `applyCreated` sigue siendo suyo.
+- CSS: las reglas del diálogo salen de `newBook.css` a `createDialog.css`, con su propia copia
+  de `card`, `field`, `control`, `button` y `field-error` por el shadow DOM.
+- Tests: J41 y J43 pasan a `createDialog.test.js` (G3 y G4); G1 y G2 salen de J37, J38 y J39.
+  J37, J38, J39 y J42 se quedan en `newBook.test.js` reducidos a la conexión (título, nota,
+  ruta «En:», universo solo en saga, cierre sin elegir nada). En `newBook.test.js`, `dialogOf`
+  y `dialogControl` buscan dentro del `shadowRoot` de `c-create-dialog`. Del final de J43
+  (colección elegida tras crear) no queda versión reducida: lo cubre J40.
+  Why: mantener el comportamiento y el aspecto de «Nuevo libro» sin cambios.
+  Alternatives rejected: que `createDialog` se cerrase solo al crear (obliga a quien lo usa a
+  adivinar cuándo desaparece).
+  Files touched: `lwc/createDialog/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
+  `lwc/newBook/__tests__/newBook.test.js`.

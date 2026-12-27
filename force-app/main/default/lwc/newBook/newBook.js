@@ -3,7 +3,6 @@ import { NavigationMixin } from "lightning/navigation";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
-import createOption from "@salesforce/apex/NewBookController.createOption";
 import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 
 const INITIAL_STATUS = "Pending";
@@ -20,7 +19,7 @@ const COLLECTION_NUMBER_FORMAT =
 const EDITION_NOT_CREATED =
   "No se ha creado ni la edición ni la copia. Lo que escribiste se conserva.";
 const DEFAULT_LANGUAGE = "Spanish";
-const CREATE_ERROR = "No se ha podido crear. Inténtalo de nuevo.";
+const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles el libro.";
 const ISBN_EMPTY = "Escribe un ISBN para buscar.";
 const ISBN_FILLED =
   "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
@@ -120,7 +119,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
-  focusDialog = false;
 
   // Fill in with the ISBN (Google Books)
   isbnQuery = "";
@@ -185,7 +183,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.result = null;
     this.correcting = false;
     this.dialog = null;
-    this.focusDialog = false;
     this.isbnQuery = "";
     this.searching = false;
     this.searchId++;
@@ -232,13 +229,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         select.value = value;
       }
     });
-    if (this.focusDialog) {
-      const name = this.template.querySelector("[data-id='dialog-name']");
-      if (name) {
-        name.focus();
-        this.focusDialog = false;
-      }
-    }
     // The synopsis has no `value` binding (LWC1057): when the code changes it (the
     // search by ISBN), the textarea is set here. What the user types is already equal.
     const synopsis = this.template.querySelector("[data-id='book-synopsis']");
@@ -898,29 +888,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // ---- Create on the fly ----
 
-  get dialogNameClass() {
-    return this.dialog.error ? "control control_error" : "control";
-  }
-
-  get dialogNameInvalid() {
-    return this.dialog.error ? "true" : "false";
-  }
-
-  get dialogUniverseItems() {
-    return [
-      {
-        key: "none",
-        value: NONE,
-        label: "Sin universo",
-        selected: this.dialog.universeId === NONE
-      },
-      ...this.universeOptions.map((o) => ({
-        key: o.value,
-        value: o.value,
-        label: o.label,
-        selected: o.value === this.dialog.universeId
-      }))
-    ];
+  // Only the dialog of the saga offers «Universo».
+  get dialogUniverseOptions() {
+    return this.dialog.isSaga ? this.universeOptions : undefined;
   }
 
   // The label chosen in a location level.
@@ -955,65 +925,19 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       parentId,
       rowKey,
       isSaga: kind === "saga",
+      objectApiName: creatable.object,
       name: row ? row.proposed : "",
-      universeId: NONE,
-      error: "",
-      creating: false
+      note: DIALOG_NOTE
     };
-    this.focusDialog = true;
   }
 
-  handleDialogNameInput(event) {
-    this.dialog = { ...this.dialog, name: event.target.value };
+  handleDialogClose() {
+    this.dialog = null;
   }
 
-  handleDialogUniverseChange(event) {
-    this.dialog = { ...this.dialog, universeId: event.target.value };
-  }
-
-  handleDialogCancel() {
-    if (!this.dialog.creating) {
-      this.dialog = null;
-    }
-  }
-
-  handleDialogKeydown(event) {
-    if (event.key === "Escape") {
-      this.handleDialogCancel();
-    }
-  }
-
-  handleDialogCreate() {
-    const dialog = this.dialog;
-    if (dialog.creating) {
-      return;
-    }
-    this.dialog = { ...dialog, creating: true, error: "" };
-    const parentId = dialog.isSaga
-      ? dialog.universeId || null
-      : dialog.parentId;
-    createOption({
-      objectApiName: CREATABLE[dialog.kind].object,
-      name: dialog.name,
-      parentId
-    }).then(
-      (created) => {
-        if (created.error || !created.id) {
-          this.dialogFailed(created.error || CREATE_ERROR);
-          return;
-        }
-        this.applyCreated(dialog, created);
-        this.dialog = null;
-      },
-      () => {
-        // The error detail is never shown nor logged.
-        this.dialogFailed(CREATE_ERROR);
-      }
-    );
-  }
-
-  dialogFailed(message) {
-    this.dialog = { ...this.dialog, creating: false, error: message };
+  handleDialogCreated(event) {
+    this.applyCreated(this.dialog, event.detail);
+    this.dialog = null;
   }
 
   // The level takes the list the org returned and the new record is chosen as if it

@@ -1617,7 +1617,6 @@ describe("c-new-book", () => {
   // ---- Create on the fly (task 05) ----
 
   const NEW_ID = "a0Z000000000001AAA";
-  const CREATE_ERROR = "No se ha podido crear. Inténtalo de nuevo.";
   const NOTE = "Se crea ahora y se queda aunque canceles el libro.";
 
   function newButtons(element, kind) {
@@ -1626,8 +1625,19 @@ describe("c-new-book", () => {
     );
   }
 
+  // The dialog is a child component: its elements live in its own shadow root.
   function dialogOf(element) {
-    return element.shadowRoot.querySelector("[role='dialog']");
+    const dialog = element.shadowRoot.querySelector("c-create-dialog");
+    return dialog ? dialog.shadowRoot.querySelector("[role='dialog']") : null;
+  }
+
+  function dialogControl(element, text) {
+    const label = Array.from(dialogOf(element).querySelectorAll("label")).find(
+      (l) => normalize(l.textContent) === text
+    );
+    expect(label).toBeDefined();
+    expect(label.control).not.toBeNull();
+    return label.control;
   }
 
   function dialogButton(element, text) {
@@ -1670,7 +1680,7 @@ describe("c-new-book", () => {
   }
 
   // J37
-  it("opens a dialog with its title, an empty name, the note and two buttons for each of the eight «Nuevo»", async () => {
+  it("opens the dialog with its title and the note of the book for each of the eight «Nuevo», and «Cancelar» closes it", async () => {
     const element = await mount();
     const expected = [
       ["author", "Nuevo autor"],
@@ -1700,14 +1710,7 @@ describe("c-new-book", () => {
       await openDialog(element, kind);
       const dialog = dialogOf(element);
       expect(normalize(dialog.querySelector("h2").textContent)).toBe(title);
-      expect(dialog.getAttribute("aria-modal")).toBe("true");
-      expect(labelControl(element, "Nombre *").value).toBe("");
       expect(normalize(dialog.textContent)).toContain(NOTE);
-      expect(
-        Array.from(dialog.querySelectorAll("button")).map((b) =>
-          normalize(b.textContent)
-        )
-      ).toEqual(["Cancelar", "Crear"]);
       // eslint-disable-next-line no-await-in-loop
       await click(dialogButton(element, "Cancelar"));
       expect(dialogOf(element)).toBeNull();
@@ -1742,7 +1745,7 @@ describe("c-new-book", () => {
     expect(normalize(dialogOf(element).textContent)).toContain(
       "En: Casa Norte › Salón › Estantería roja"
     );
-    await type(labelControl(element, "Nombre *"), "balda nueva");
+    await type(dialogControl(element, "Nombre *"), "balda nueva");
     await click(dialogButton(element, "Crear"));
     expect(createOption).toHaveBeenCalledTimes(1);
     expect(createOption).toHaveBeenCalledWith({
@@ -1772,14 +1775,11 @@ describe("c-new-book", () => {
 
     await openDialog(element, "saga");
     expect(dialogLabels(element)).toEqual(["Nombre *", "Universo"]);
-    const universe = labelControl(element, "Universo");
-    expect(optionTexts(universe)).toEqual([
-      "Sin universo",
+    expect(optionTexts(dialogControl(element, "Universo")).slice(1)).toEqual([
       "Universo Verne",
       "Universo Wells"
     ]);
-    expect(universe.value).toBe("");
-    await type(labelControl(element, "Nombre *"), "nueva saga");
+    await type(dialogControl(element, "Nombre *"), "nueva saga");
     await click(dialogButton(element, "Crear"));
     expect(createOption).toHaveBeenLastCalledWith({
       objectApiName: "Saga__c",
@@ -1788,8 +1788,8 @@ describe("c-new-book", () => {
     });
 
     await openDialog(element, "saga");
-    await type(labelControl(element, "Nombre *"), "otra");
-    await choose(labelControl(element, "Universo"), UNIVERSE_WELLS);
+    await type(dialogControl(element, "Nombre *"), "otra");
+    await choose(dialogControl(element, "Universo"), UNIVERSE_WELLS);
     await click(dialogButton(element, "Crear"));
     expect(createOption).toHaveBeenLastCalledWith({
       objectApiName: "Saga__c",
@@ -1822,7 +1822,7 @@ describe("c-new-book", () => {
       await choose(authorSelects(element)[0], AUTHOR_A);
 
       await openDialog(element, "author", 1);
-      await type(labelControl(element, "Nombre *"), "carla");
+      await type(dialogControl(element, "Nombre *"), "carla");
       await click(dialogButton(element, "Crear"));
 
       expect(createOption).toHaveBeenCalledWith({
@@ -1857,7 +1857,7 @@ describe("c-new-book", () => {
       await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
 
       await openDialog(element, "saga");
-      await type(labelControl(element, "Nombre *"), "nueva saga");
+      await type(dialogControl(element, "Nombre *"), "nueva saga");
       await click(dialogButton(element, "Crear"));
 
       expect(dialogOf(element)).toBeNull();
@@ -1881,7 +1881,7 @@ describe("c-new-book", () => {
       const element = await mount();
 
       await openDialog(element, "universe");
-      await type(labelControl(element, "Nombre *"), "universo nuevo");
+      await type(dialogControl(element, "Nombre *"), "universo nuevo");
       await click(dialogButton(element, "Crear"));
 
       expect(dialogOf(element)).toBeNull();
@@ -1906,7 +1906,7 @@ describe("c-new-book", () => {
       await chooseLocation(element, ["house", "room", "bookcase", "shelf"]);
 
       await openDialog(element, "house");
-      await type(labelControl(element, "Nombre *"), "casa oeste");
+      await type(dialogControl(element, "Nombre *"), "casa oeste");
       await click(dialogButton(element, "Crear"));
 
       expect(dialogOf(element)).toBeNull();
@@ -1937,7 +1937,7 @@ describe("c-new-book", () => {
       await chooseLocation(element, ["house"]);
 
       await openDialog(element, "room");
-      await type(labelControl(element, "Nombre *"), "terraza");
+      await type(dialogControl(element, "Nombre *"), "terraza");
       await click(dialogButton(element, "Crear"));
 
       expect(createOption).toHaveBeenCalledWith({
@@ -1977,97 +1977,29 @@ describe("c-new-book", () => {
       expect(invalid(element, "Casa *")).toBe(true);
 
       await openDialog(element, "house");
-      await type(labelControl(element, "Nombre *"), "casa oeste");
+      await type(dialogControl(element, "Nombre *"), "casa oeste");
       await click(dialogButton(element, "Crear"));
 
       expect(invalid(element, "Casa *")).toBe(false);
     });
   });
 
-  // J41
-  it("keeps the dialog open and shows the org message in the name, or a generic one when the call fails", async () => {
-    createOption.mockResolvedValueOnce({
-      id: null,
-      name: null,
-      error: "Ya existe una saga con ese nombre.",
-      options: null
-    });
-    const element = await mount();
-    await openDialog(element, "saga");
-    await type(labelControl(element, "Nombre *"), "nemo");
-
-    await click(dialogButton(element, "Crear"));
-
-    expect(dialogOf(element)).not.toBeNull();
-    expect(normalize(dialogOf(element).textContent)).toContain(
-      "Ya existe una saga con ese nombre."
-    );
-    expect(labelControl(element, "Nombre *").value).toBe("nemo");
-    expect(labelControl(element, "Nombre *").getAttribute("aria-invalid")).toBe(
-      "true"
-    );
-    expect(dialogButton(element, "Crear").disabled).toBe(false);
-    expect(optionTexts(labelControl(element, "Saga"))).toEqual([
-      "Sin saga",
-      "Capitán Nemo",
-      "Sherlock Holmes"
-    ]);
-
-    createOption.mockRejectedValueOnce(new Error("boom"));
-    await click(dialogButton(element, "Crear"));
-
-    expect(dialogOf(element)).not.toBeNull();
-    const text = normalize(dialogOf(element).textContent);
-    expect(text).toContain(CREATE_ERROR);
-    expect(text).not.toContain("Ya existe una saga");
-    expect(dialogButton(element, "Crear").disabled).toBe(false);
-  });
-
   // J42
-  it("closes with «Cancelar» or Escape without calling the org", async () => {
+  it("closes with «Cancelar» or Escape and chooses nothing", async () => {
     const element = await mount();
 
     await openDialog(element, "collection");
-    await type(labelControl(element, "Nombre *"), "algo");
+    await type(dialogControl(element, "Nombre *"), "algo");
     await click(dialogButton(element, "Cancelar"));
     expect(dialogOf(element)).toBeNull();
 
     await openDialog(element, "collection");
-    expect(labelControl(element, "Nombre *").value).toBe("");
     await escape(element);
     expect(dialogOf(element)).toBeNull();
     expect(createOption).not.toHaveBeenCalled();
     expect(selectedText(labelControl(element, "Colección"))).toBe(
       "Sin colección"
     );
-  });
-
-  // J43
-  it("blocks the dialog while it creates and never creates twice", async () => {
-    const pending = deferred();
-    createOption.mockReturnValue(pending.promise);
-    const element = await mount();
-    await openDialog(element, "collection");
-    await type(labelControl(element, "Nombre *"), "nueva");
-
-    await click(dialogButton(element, "Crear"));
-
-    expect(dialogButton(element, "Crear").disabled).toBe(true);
-    expect(dialogButton(element, "Cancelar").disabled).toBe(true);
-    await click(dialogButton(element, "Crear"));
-    await escape(element);
-    expect(createOption).toHaveBeenCalledTimes(1);
-    expect(dialogOf(element)).not.toBeNull();
-
-    pending.resolve({
-      id: NEW_ID,
-      name: "Nueva",
-      error: null,
-      options: [...FORM_DATA.collections, { label: "Nueva", value: NEW_ID }]
-    });
-    await flushPromises();
-    expect(dialogOf(element)).toBeNull();
-    expect(selectedText(labelControl(element, "Colección"))).toBe("Nueva");
   });
 
   // J44
@@ -2146,7 +2078,7 @@ describe("c-new-book", () => {
     expect(normalize(dialogOf(element).querySelector("h2").textContent)).toBe(
       "Nueva colección"
     );
-    await type(labelControl(element, "Nombre *"), "nueva");
+    await type(dialogControl(element, "Nombre *"), "nueva");
     await click(dialogButton(element, "Crear"));
     expect(dialogOf(element)).toBeNull();
     expect(selectedText(labelControl(element, "Colección"))).toBe("Nueva");
@@ -2158,7 +2090,7 @@ describe("c-new-book", () => {
       options: [...FORM_DATA.houses, { label: "Casa Oeste", value: NEW_ID }]
     });
     await openDialog(element, "house");
-    await type(labelControl(element, "Nombre *"), "casa oeste");
+    await type(dialogControl(element, "Nombre *"), "casa oeste");
     await click(dialogButton(element, "Crear"));
     expect(dialogOf(element)).toBeNull();
     expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Oeste");
@@ -2459,11 +2391,11 @@ describe("c-new-book", () => {
     await search(element, "9788437604947");
 
     await openDialog(element, "author", 0);
-    expect(labelControl(element, "Nombre *").value).toBe("");
+    expect(dialogControl(element, "Nombre *").value).toBe("");
     await click(dialogButton(element, "Cancelar"));
 
     await openDialog(element, "author", 1);
-    expect(labelControl(element, "Nombre *").value).toBe("N. C. Wyeth");
+    expect(dialogControl(element, "Nombre *").value).toBe("N. C. Wyeth");
     await click(dialogButton(element, "Crear"));
     expect(createOption).toHaveBeenCalledWith({
       objectApiName: "Author__c",

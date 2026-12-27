@@ -632,71 +632,17 @@
       </div>
 
       <template lwc:if={dialog}>
-        <div class="overlay">
-          <div
-            class="card dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={dialog.title}
-            onkeydown={handleDialogKeydown}
-          >
-            <h2 class="dialog-title">{dialog.title}</h2>
-            <template lwc:if={dialog.where}>
-              <p class="dialog-line">En: {dialog.where}</p>
-            </template>
-            <div class="field">
-              <label for="dialog-name">Nombre *</label>
-              <input
-                id="dialog-name"
-                data-id="dialog-name"
-                class={dialogNameClass}
-                aria-invalid={dialogNameInvalid}
-                value={dialog.name}
-                oninput={handleDialogNameInput}
-              />
-              <template lwc:if={dialog.error}>
-                <p class="field-error">{dialog.error}</p>
-              </template>
-            </div>
-            <template lwc:if={dialog.isSaga}>
-              <div class="field">
-                <label for="dialog-universe">Universo</label>
-                <select
-                  id="dialog-universe"
-                  class="control"
-                  onchange={handleDialogUniverseChange}
-                >
-                  <template for:each={dialogUniverseItems} for:item="o">
-                    <option key={o.key} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
-              </div>
-            </template>
-            <p class="dialog-note">
-              Se crea ahora y se queda aunque canceles el libro.
-            </p>
-            <div class="dialog-actions">
-              <button
-                type="button"
-                class="button"
-                disabled={dialog.creating}
-                onclick={handleDialogCancel}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                class="button button_primary"
-                disabled={dialog.creating}
-                onclick={handleDialogCreate}
-              >
-                Crear
-              </button>
-            </div>
-          </div>
-        </div>
+        <c-create-dialog
+          heading={dialog.title}
+          path={dialog.where}
+          name={dialog.name}
+          object-api-name={dialog.objectApiName}
+          parent-id={dialog.parentId}
+          note={dialog.note}
+          universe-options={dialogUniverseOptions}
+          oncreated={handleDialogCreated}
+          onclose={handleDialogClose}
+        ></c-create-dialog>
       </template>
     </template>
 
