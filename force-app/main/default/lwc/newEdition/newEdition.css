@@ -179,3 +179,45 @@ label {
   margin: 0;
   color: var(--library-color-text);
 }
+
+.card_edition {
+  flex: 1 1 400px;
+}
+
+.control_error {
+  border-color: var(--library-color-error);
+}
+
+.button_primary {
+  color: var(--library-color-surface);
+  background: var(--library-color-brand);
+}
+
+.bar-message_error {
+  color: var(--library-color-error);
+}
+
+.alert {
+  margin: 0;
+  color: var(--library-color-error);
+}
+
+.actions {
+  display: flex;
+}
+
+.card_error {
+  border-color: var(--library-color-error);
+}
+
+.card-title_error {
+  color: var(--library-color-error);
+}
+
+.line {
+  margin: 0 0 6px;
+}
+
+.line_muted {
+  color: var(--library-color-text-muted);
+}

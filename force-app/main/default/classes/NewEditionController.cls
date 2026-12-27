@@ -32,6 +32,35 @@ public with sharing class NewEditionController {
     public Boolean hasMore = false;
   }
 
+  /** What saveEdition created; editionId is null when the edition was not created. */
+  public class EditionSaveResult {
+    @AuraEnabled
+    public Id editionId;
+    @AuraEnabled
+    public List<String> errors = new List<String>();
+  }
+
+  /**
+   * @description Creates an edition with its books and its copy through
+   * BookService.createEdition, all or nothing.
+   */
+  @AuraEnabled
+  public static EditionSaveResult saveEdition(
+    Edition__c edition,
+    List<Id> bookIds,
+    Id shelfId
+  ) {
+    BookService.EditionResult created = BookService.createEdition(
+      edition,
+      bookIds,
+      shelfId
+    );
+    EditionSaveResult result = new EditionSaveResult();
+    result.editionId = created.editionId;
+    result.errors = created.errors;
+    return result;
+  }
+
   /**
    * @description Books whose title, or whose authors' name or alias, contain every search
    * word of text, without the books in excludedIds. Read-only, in user mode.

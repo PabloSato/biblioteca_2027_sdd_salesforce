@@ -262,3 +262,29 @@ Decision:
   `permissionsets/LibraryManager.permissionset-meta.xml`, `lwc/newEdition/*` (nuevo),
   `lwc/addRecords/{addRecords.js,addRecords.html,__tests__/addRecords.test.js}`,
   `tasks/06-open-and-books.md`.
+
+### 2026-12-27 — Tarea 07: «Edición y copia» y «Guardar»
+
+Decision:
+
+- `NewEditionController.saveEdition` solo traduce `BookService.EditionResult` a
+  `EditionSaveResult` (`editionId`, `errors`), sin lógica propia. `test-writer` escribió C7 y
+  C8; el red falló en sus aserciones con el stub y el deploy dio 8 de 8.
+- `newEdition` carga con `NewBookController.getFormData` al montar, como `newBook` (`loadId`,
+  listas en propiedades). Hasta que cargan no pinta nada; si falla, solo el aviso y
+  «Cancelar». Guarda `editionValue` (el mismo `initialEdition()` que `newBook`) y lo actualiza
+  con `change` y `optionschange`.
+- «Guardar» comprueba primero los libros y luego `validate()` de `editionFields`: «al menos un
+  libro» va el primero en el «Falta: …». Los mensajes de la barra se quedan hasta el siguiente
+  «Guardar»; elegir un libro solo quita la marca del buscador. La tarjeta «No se ha guardado
+  nada» se oculta al pulsar «Guardar», antes de comprobar.
+- Un resultado sin `editionId` ni `errors`, o una promesa rechazada, ponen N13 en la barra y no
+  sacan la tarjeta. Con `editionId` la pantalla navega y se queda bloqueada.
+- Jest: `mount()` espera a la carga, así que los tests de la tarea 06 solo cambian en el
+  montaje (se añadieron `getFormData` y `saveEdition` como mocks); sus aserciones no cambian.
+  En N8–N13 `validate()` y `getEdition()` del hijo se sustituyen por funciones simuladas, para
+  que lo esperado salga de la tarea y no del componente; el comportamiento real de
+  `editionFields` ya lo cubren sus tests.
+  Why: la tarea fija el qué; el resto es el «cómo» aprobado en el Gate A.
+  Files touched: `classes/NewEditionController.cls`, `classes/NewEditionControllerTest.cls`,
+  `lwc/newEdition/{newEdition.js,newEdition.html,newEdition.css,__tests__/newEdition.test.js}`.

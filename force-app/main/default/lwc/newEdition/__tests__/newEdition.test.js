@@ -2,9 +2,21 @@ import { createElement } from "lwc";
 import { navigate } from "lightning/navigation";
 import NewEdition from "c/newEdition";
 import searchBooks from "@salesforce/apex/NewEditionController.searchBooks";
+import saveEdition from "@salesforce/apex/NewEditionController.saveEdition";
+import getFormData from "@salesforce/apex/NewBookController.getFormData";
 
 jest.mock(
   "@salesforce/apex/NewEditionController.searchBooks",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/NewEditionController.saveEdition",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/NewBookController.getFormData",
   () => ({ default: jest.fn() }),
   { virtual: true }
 );
@@ -46,6 +58,78 @@ const NONE_FOUND =
   "Ningún libro coincide. Si no lo tienes dado de alta, créalo desde «Nuevo libro».";
 const MORE = "Hay más libros: escribe más para afinar.";
 const SEARCH_ERROR = "No se ha podido buscar. Inténtalo otra vez.";
+const LOAD_ERROR = "No se ha podido cargar la pantalla. Inténtalo de nuevo.";
+const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
+const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles la edición.";
+const NOTHING_SAVED = "No se ha guardado nada";
+const NOTHING_CREATED =
+  "No se ha creado ni la edición ni la copia. Corrige los datos y vuelve a guardar.";
+const COLLECTION_FORMAT =
+  "El nº en la colección debe ser un número entero mayor que 0.";
+const EDITION_ID = "a0E000000000001AAA";
+const SHELF_ID = "a09000000000001AAA";
+const COLLECTION_ID = "a05000000000001AAA";
+
+const FORM_DATA = {
+  editionTypes: [
+    { label: "Bolsillo", value: "Pocket" },
+    { label: "Tapa dura", value: "Hardcover" }
+  ],
+  languages: [
+    { label: "Español", value: "Spanish" },
+    { label: "Inglés", value: "English" }
+  ],
+  collections: [{ label: "Austral", value: COLLECTION_ID }],
+  houses: [{ label: "Casa Norte", value: "a06000000000001AAA" }],
+  rooms: [],
+  bookcases: [],
+  shelves: []
+};
+
+const INITIAL_VALUE = {
+  name: "",
+  coverUrl: "",
+  isbn: "",
+  pages: "",
+  editionType: "",
+  languages: ["Spanish"],
+  collectionId: "",
+  collectionNumber: "",
+  location: { houseId: "", roomId: "", bookcaseId: "", shelfId: "" }
+};
+
+function editionFields(element) {
+  return element.shadowRoot.querySelector("c-edition-fields");
+}
+
+// What validate() and getEdition() answer is decided by the test, not by the fields.
+function stubFields(element, check = { missing: [], formats: [] }) {
+  const fields = editionFields(element);
+  fields.validate = jest.fn(() => check);
+  fields.getEdition = jest.fn(() => ({
+    edition: { Name: "Edición de prueba" },
+    shelfId: SHELF_ID
+  }));
+  return fields;
+}
+
+async function chooseBook(element, book) {
+  searchBooks.mockResolvedValueOnce(answer([book]));
+  await typeAndWait(element, "x");
+  resultButtons(element)[0].click();
+  await flush();
+}
+
+function barMessage(element) {
+  return element.shadowRoot
+    .querySelector("[role='status']")
+    .textContent.replace(/\s+/g, " ")
+    .trim();
+}
+
+function barClasses(element) {
+  return element.shadowRoot.querySelector("[role='status']").classList;
+}
 
 function answer(books, extra = {}) {
   return { searched: true, books, hasMore: false, ...extra };
@@ -58,9 +142,11 @@ async function flush() {
   await Promise.resolve();
 }
 
-function mount() {
+// Mounts the screen and waits for the lists to load.
+async function mount() {
   const element = createElement("c-new-edition", { is: NewEdition });
   document.body.appendChild(element);
+  await flush();
   return element;
 }
 
@@ -101,6 +187,9 @@ function buttonByText(element, text) {
 describe("c-new-edition", () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    getFormData.mockReset();
+    getFormData.mockResolvedValue(FORM_DATA);
+    saveEdition.mockReset();
   });
 
   afterEach(() => {
@@ -112,8 +201,8 @@ describe("c-new-edition", () => {
   });
 
   // N1
-  it("starts with the title, the empty search, the hint and «Cancelar»", () => {
-    const element = mount();
+  it("starts with the title, the empty search, the hint and «Cancelar»", async () => {
+    const element = await mount();
 
     expect(element.shadowRoot.querySelector("h1").textContent.trim()).toBe(
       "Nueva edición"
@@ -132,7 +221,7 @@ describe("c-new-edition", () => {
   // N2
   it("searches once, 300 ms after the last key, with the text and the chosen ids", async () => {
     searchBooks.mockResolvedValue(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
 
     type(element, "is");
     jest.advanceTimersByTime(200);
@@ -153,7 +242,7 @@ describe("c-new-edition", () => {
   // N2
   it("sends the chosen books as excludedIds", async () => {
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
     resultButtons(element)[0].click();
     await flush();
@@ -170,7 +259,7 @@ describe("c-new-edition", () => {
   // N2
   it("does not call the org with an empty or blank field, and shows no list", async () => {
     searchBooks.mockResolvedValue(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
     expect(resultButtons(element)).toHaveLength(1);
     searchBooks.mockClear();
@@ -191,7 +280,7 @@ describe("c-new-edition", () => {
       books: [],
       hasMore: false
     });
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "a");
 
@@ -209,7 +298,7 @@ describe("c-new-edition", () => {
       })
     );
     searchBooks.mockResolvedValueOnce(answer([ALFA]));
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "isla");
     await typeAndWait(element, "alfa");
@@ -225,7 +314,7 @@ describe("c-new-edition", () => {
   // N3
   it("shows each result with the title in bold and the authors below", async () => {
     searchBooks.mockResolvedValue(answer([ISLA, ALFA]));
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "isla");
 
@@ -243,7 +332,7 @@ describe("c-new-edition", () => {
   // N3
   it("warns that there are more books when hasMore is true", async () => {
     searchBooks.mockResolvedValue(answer([ISLA], { hasMore: true }));
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "isla");
 
@@ -253,7 +342,7 @@ describe("c-new-edition", () => {
   // N3
   it("says no book matches when the search finds none", async () => {
     searchBooks.mockResolvedValue(answer([]));
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "zzz");
 
@@ -264,7 +353,7 @@ describe("c-new-edition", () => {
   // N3
   it("shows the error message when the search is rejected", async () => {
     searchBooks.mockRejectedValue(new Error("boom"));
-    const element = mount();
+    const element = await mount();
 
     await typeAndWait(element, "isla");
 
@@ -275,7 +364,7 @@ describe("c-new-edition", () => {
   // N4
   it("adds the book at the end of the chosen, clears the field and the list", async () => {
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
 
     resultButtons(element)[0].click();
@@ -308,7 +397,7 @@ describe("c-new-edition", () => {
   // N4
   it("removes a chosen book with «Quitar» and brings the hint back with none", async () => {
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
     resultButtons(element)[0].click();
     await flush();
@@ -324,7 +413,7 @@ describe("c-new-edition", () => {
   it("ignores a search answer that arrives after choosing a book", async () => {
     let resolveLate;
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
     searchBooks.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -344,14 +433,14 @@ describe("c-new-edition", () => {
   // N5
   it("starts empty when it is mounted again", async () => {
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const first = mount();
+    const first = await mount();
     await typeAndWait(first, "isla");
     resultButtons(first)[0].click();
     await flush();
     type(first, "otra");
     document.body.removeChild(first);
 
-    const second = mount();
+    const second = await mount();
 
     expect(chosenRows(second)).toHaveLength(0);
     expect(searchInput(second).value).toBe("");
@@ -361,7 +450,7 @@ describe("c-new-edition", () => {
   // N6
   it("goes back to the home without asking, even with chosen books", async () => {
     searchBooks.mockResolvedValueOnce(answer([ISLA]));
-    const element = mount();
+    const element = await mount();
     await typeAndWait(element, "isla");
     resultButtons(element)[0].click();
     await flush();
@@ -373,5 +462,258 @@ describe("c-new-edition", () => {
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }
     });
+  });
+  // N7
+  it("loads the lists once and gives them to the edition fields with the initial value", async () => {
+    const element = await mount();
+
+    expect(getFormData).toHaveBeenCalledTimes(1);
+    const fields = editionFields(element);
+    expect(fields.editionTypes).toEqual(FORM_DATA.editionTypes);
+    expect(fields.languages).toEqual(FORM_DATA.languages);
+    expect(fields.collections).toEqual(FORM_DATA.collections);
+    expect(fields.houses).toEqual(FORM_DATA.houses);
+    expect(fields.value).toEqual(INITIAL_VALUE);
+    expect(fields.dialogNote).toBe(DIALOG_NOTE);
+    const titles = Array.from(element.shadowRoot.querySelectorAll("h2")).map(
+      (h) => h.textContent.trim()
+    );
+    expect(titles).toEqual(["Libros que contiene *", "Edición y copia"]);
+    expect(fullText(element)).not.toContain("Añadir una edición con su copia");
+    expect(fields.shadowRoot.textContent).not.toContain(
+      "Añadir una edición con su copia"
+    );
+    expect(
+      fields.shadowRoot.querySelector("input[type='checkbox']")
+    ).toBeNull();
+    expect(buttonByText(element, "Cancelar")).toBeTruthy();
+    expect(buttonByText(element, "Guardar")).toBeTruthy();
+  });
+
+  // N7
+  it("keeps a collection created in the fields in the list and chosen", async () => {
+    const element = await mount();
+    const fields = editionFields(element);
+    const collections = [
+      ...FORM_DATA.collections,
+      { label: "Nueva", value: "a05000000000009AAA" }
+    ];
+
+    fields.dispatchEvent(
+      new CustomEvent("optionschange", {
+        detail: { name: "collections", options: collections }
+      })
+    );
+    fields.dispatchEvent(
+      new CustomEvent("change", {
+        detail: {
+          value: { ...INITIAL_VALUE, collectionId: "a05000000000009AAA" }
+        }
+      })
+    );
+    await flush();
+
+    expect(editionFields(element).collections).toEqual(collections);
+    expect(editionFields(element).value.collectionId).toBe(
+      "a05000000000009AAA"
+    );
+  });
+
+  // N7
+  it("shows only the warning and «Cancelar» when the lists cannot be loaded", async () => {
+    getFormData.mockRejectedValue(new Error("boom"));
+
+    const element = await mount();
+
+    expect(fullText(element)).toContain(LOAD_ERROR);
+    expect(editionFields(element)).toBeNull();
+    expect(element.shadowRoot.querySelector("input[type='search']")).toBeNull();
+    expect(buttonByText(element, "Guardar")).toBeUndefined();
+    buttonByText(element, "Cancelar").click();
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__navItemPage",
+      attributes: { apiName: "Library_Home" }
+    });
+  });
+
+  // N8
+  it("tells what is missing and the wrong formats in red and does not save", async () => {
+    const element = await mount();
+    stubFields(element, { missing: ["páginas"], formats: [COLLECTION_FORMAT] });
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(barMessage(element)).toBe(
+      `Falta: al menos un libro, páginas. ${COLLECTION_FORMAT}`
+    );
+    expect(barClasses(element).contains("bar-message_error")).toBe(true);
+    expect(saveEdition).not.toHaveBeenCalled();
+  });
+
+  // N8
+  it("empties the bar when everything is right", async () => {
+    saveEdition.mockResolvedValue({ errors: ["Algo falla."] });
+    const element = await mount();
+    const fields = stubFields(element, { missing: ["páginas"], formats: [] });
+    buttonByText(element, "Guardar").click();
+    await flush();
+    expect(barMessage(element)).not.toBe("");
+
+    await chooseBook(element, ISLA);
+    fields.validate.mockReturnValue({ missing: [], formats: [] });
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(barMessage(element)).toBe("");
+  });
+
+  // N9
+  it("marks the search in red without books and clears the mark when one is chosen", async () => {
+    const element = await mount();
+    stubFields(element);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(searchInput(element).classList.contains("control_error")).toBe(true);
+    expect(fullText(element)).toContain("Falta al menos un libro.");
+
+    const barBefore = barMessage(element);
+    await chooseBook(element, ISLA);
+
+    expect(searchInput(element).classList.contains("control_error")).toBe(
+      false
+    );
+    expect(fullText(element)).not.toContain("Falta al menos un libro.");
+    expect(barMessage(element)).toBe(barBefore);
+  });
+
+  // N10
+  it("saves the edition, the shelf and the books in the order they were chosen, and opens the edition", async () => {
+    saveEdition.mockResolvedValue({ editionId: EDITION_ID, errors: [] });
+    const element = await mount();
+    const fields = stubFields(element);
+    await chooseBook(element, ISLA);
+    await chooseBook(element, ALFA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(saveEdition).toHaveBeenCalledTimes(1);
+    expect(saveEdition).toHaveBeenCalledWith({
+      edition: fields.getEdition().edition,
+      bookIds: [BOOK_1, BOOK_2],
+      shelfId: SHELF_ID
+    });
+    expect(navigate).toHaveBeenCalledWith({
+      type: "standard__recordPage",
+      attributes: {
+        recordId: EDITION_ID,
+        objectApiName: "Edition__c",
+        actionName: "view"
+      }
+    });
+  });
+
+  // N11
+  it("blocks the screen while saving and frees it when the save fails", async () => {
+    let resolveSave;
+    saveEdition.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSave = resolve;
+      })
+    );
+    const element = await mount();
+    stubFields(element);
+    await chooseBook(element, ISLA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    const saving = buttonByText(element, "Guardando…");
+    expect(saving.disabled).toBe(true);
+    expect(buttonByText(element, "Cancelar").disabled).toBe(true);
+    expect(buttonByText(element, "Quitar").disabled).toBe(true);
+    expect(editionFields(element).disabled).toBe(true);
+    saving.click();
+    await flush();
+    expect(saveEdition).toHaveBeenCalledTimes(1);
+
+    resolveSave({ errors: ["Mal."] });
+    await flush();
+
+    expect(buttonByText(element, "Guardar").disabled).toBe(false);
+    expect(buttonByText(element, "Cancelar").disabled).toBe(false);
+    expect(buttonByText(element, "Quitar").disabled).toBe(false);
+    expect(editionFields(element).disabled).toBe(false);
+  });
+
+  // N12
+  it("shows what the org refused, keeps what was typed and hides the card on the next save", async () => {
+    saveEdition.mockResolvedValueOnce({
+      errors: ["El ISBN no es válido.", "Las páginas fallan."]
+    });
+    const element = await mount();
+    const fields = stubFields(element);
+    await chooseBook(element, ISLA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(fullText(element)).toContain(NOTHING_SAVED);
+    const lines = Array.from(
+      element.shadowRoot.querySelectorAll(".card_error p")
+    ).map((p) => p.textContent.replace(/\s+/g, " ").trim());
+    expect(lines).toEqual([
+      "El ISBN no es válido.",
+      "Las páginas fallan.",
+      NOTHING_CREATED
+    ]);
+    expect(chosenRows(element)).toHaveLength(1);
+    expect(editionFields(element)).toBe(fields);
+
+    fields.validate.mockReturnValue({ missing: ["páginas"], formats: [] });
+    buttonByText(element, "Guardar").click();
+    await flush();
+    expect(fullText(element)).not.toContain(NOTHING_SAVED);
+
+    fields.validate.mockReturnValue({ missing: [], formats: [] });
+    saveEdition.mockResolvedValueOnce({ errors: ["Otra vez."] });
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(saveEdition).toHaveBeenCalledTimes(2);
+    expect(fullText(element)).toContain("Otra vez.");
+  });
+
+  // N13
+  it("shows the generic message when the answer has no edition and no errors", async () => {
+    saveEdition.mockResolvedValue({ errors: [] });
+    const element = await mount();
+    stubFields(element);
+    await chooseBook(element, ISLA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(barMessage(element)).toBe(SAVE_ERROR);
+    expect(barClasses(element).contains("bar-message_error")).toBe(true);
+    expect(fullText(element)).not.toContain(NOTHING_SAVED);
+  });
+
+  // N13
+  it("shows the generic message when the call is rejected", async () => {
+    saveEdition.mockRejectedValue(new Error("boom"));
+    const element = await mount();
+    stubFields(element);
+    await chooseBook(element, ISLA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(barMessage(element)).toBe(SAVE_ERROR);
+    expect(fullText(element)).not.toContain(NOTHING_SAVED);
+    expect(buttonByText(element, "Guardar").disabled).toBe(false);
   });
 });

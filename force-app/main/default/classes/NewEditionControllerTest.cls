@@ -259,4 +259,102 @@ private class NewEditionControllerTest {
       Assert.areEqual(0, result.books.size(), 'no valid word: no books');
     }
   }
+
+  private static Shelf__c newShelf() {
+    House__c house = new House__c(Name = 'House');
+    insert house;
+    Room__c room = new Room__c(Name = 'Room', House__c = house.Id);
+    insert room;
+    Bookcase__c bookcase = new Bookcase__c(
+      Name = 'Bookcase',
+      Room__c = room.Id
+    );
+    insert bookcase;
+    Shelf__c shelf = new Shelf__c(Name = 'S1', Bookcase__c = bookcase.Id);
+    insert shelf;
+    return shelf;
+  }
+
+  @isTest
+  static void c7SaveEditionCreatesEditionBookLinksAndCopy() {
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = newBooks(
+      new List<String>{ 'Primer Libro', 'Segundo Libro' }
+    );
+    Shelf__c shelf = newShelf();
+    Edition__c edition = new Edition__c(
+      Name = 'Edicion Nueva',
+      Pages__c = 300,
+      Edition_Type__c = 'Pocket',
+      ISBN__c = '9780306406157'
+    );
+
+    Test.startTest();
+    NewEditionController.EditionSaveResult result = NewEditionController.saveEdition(
+      edition,
+      new List<Id>{ books[0].Id, books[1].Id },
+      shelf.Id
+    );
+    Test.stopTest();
+
+    Assert.isNotNull(result.editionId, 'the edition id is returned');
+    Assert.isTrue(result.errors.isEmpty(), 'no errors');
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Edition__c WHERE Id = :result.editionId],
+      'the edition exists'
+    );
+    Set<Id> linked = new Set<Id>();
+    for (Book_Edition__c link : [
+      SELECT Book__c
+      FROM Book_Edition__c
+      WHERE Edition__c = :result.editionId
+    ]) {
+      linked.add(link.Book__c);
+    }
+    Assert.areEqual(
+      new Set<Id>{ books[0].Id, books[1].Id },
+      linked,
+      'one Book_Edition__c per chosen book'
+    );
+    List<Copy__c> copies = [
+      SELECT Shelf__c
+      FROM Copy__c
+      WHERE Edition__c = :result.editionId
+    ];
+    Assert.areEqual(1, copies.size(), 'one copy');
+    Assert.areEqual(shelf.Id, copies[0].Shelf__c, 'the copy is on the shelf');
+  }
+
+  @isTest
+  static void c8SaveEditionWithBadIsbnReturnsMessageAndCreatesNothing() {
+    TestDataFactory.insertDefaultAuthor();
+    List<Book__c> books = newBooks(new List<String>{ 'Libro Uno' });
+    Shelf__c shelf = newShelf();
+    Edition__c edition = new Edition__c(
+      Name = 'Edicion Mala',
+      Pages__c = 300,
+      Edition_Type__c = 'Pocket',
+      ISBN__c = '12-34'
+    );
+
+    Test.startTest();
+    NewEditionController.EditionSaveResult result = NewEditionController.saveEdition(
+      edition,
+      new List<Id>{ books[0].Id },
+      shelf.Id
+    );
+    Test.stopTest();
+
+    Assert.isNull(result.editionId, 'no edition id');
+    Assert.isTrue(
+      result.errors.contains(
+        'El ISBN debe tener 10 caracteres (9 dígitos y un dígito o una X al final) o 13 dígitos, sin guiones ni espacios.'
+      ),
+      'the ISBN_Format message is returned: ' + result.errors
+    );
+    Assert.areEqual(0, [SELECT COUNT() FROM Edition__c], 'no edition');
+    Assert.areEqual(0, [SELECT COUNT() FROM Book_Edition__c], 'no link');
+    Assert.areEqual(0, [SELECT COUNT() FROM Copy__c], 'no copy');
+  }
 }
