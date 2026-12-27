@@ -84,5 +84,9 @@
         ]
       }
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 /app/workspace/.claude/statusline.py"
   }
 }
