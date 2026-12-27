@@ -51,3 +51,5 @@ $RECYCLE.BIN/
 data/sample/loaded-ids.json
 
 .mutation/
+
+.github/tickets/
