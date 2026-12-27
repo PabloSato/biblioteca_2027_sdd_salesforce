@@ -9,6 +9,13 @@ export default class AddRecords extends NavigationMixin(LightningElement) {
     });
   }
 
+  handleNewEdition() {
+    this[NavigationMixin.Navigate]({
+      type: "standard__component",
+      attributes: { componentName: "c__newEdition" }
+    });
+  }
+
   handleNewCopy() {
     this[NavigationMixin.Navigate]({
       type: "standard__objectPage",

@@ -229,3 +229,36 @@ Decision:
   es de la pantalla, como en `editionFields`); que `isbnLookup` rellenara nada por su cuenta.
   Files touched: `lwc/isbnLookup/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
   `lwc/newBook/__tests__/newBook.test.js`.
+
+### 2026-12-27 — Tarea 06: abrir «Nueva edición» y elegir los libros
+
+Decision:
+
+- C6 pierde el caso «el»: `TextNormalizer.normalizeSearch` solo quita el artículo inicial si
+  hay más texto detrás (`space > 0`), así que un «el» suelto es una palabra válida de 2
+  caracteres, igual que en el buscador de la home. C6 queda con «» y «a». Se corrigieron el
+  criterio y la nota de «Red esperado» del task file.
+  Alternatives rejected: regla propia de la pantalla («solo un artículo no es palabra»):
+  divergiría de la home.
+- `NewEditionController.searchBooks` copia de `BookSearchController` las palabras
+  (`searchWords`, `likePattern`) y la consulta por palabra, pero solo mira el título del libro
+  y el nombre o alias de sus autores (sin saga, universo ni colección). Pide `LIMIT 11`
+  (`FETCH_LIMIT`) con `Id NOT IN :excluded` y devuelve 10; `hasMore` es que llegaron 11. Los
+  autores van en una consulta aparte, por `Author__r.Normalized_Name__c`.
+- `newEdition` guarda el texto, el último resultado, el error y los elegidos. Cada tecla y cada
+  elección suben `requestId`, así una respuesta tardía se descarta (también la de una
+  búsqueda en vuelo al elegir un libro). Con `searched` false no hay lista ni el mensaje de
+  «Ningún libro coincide». Se reinicia todo en `connectedCallback`.
+- La red de Apex se ejecutó tres veces: `test-writer` no pudo ejecutarla porque su directorio
+  de trabajo heredó un `cd` mío, y los datos de C2 se corrigieron dos veces (primero
+  `Saga_Number__c`, después el universo en la saga: un libro con saga no puede llevar
+  `Universe__c`). Las aserciones no cambiaron. Lección para el planificador: al pedir datos
+  con saga, el universo cuelga de la saga y el libro necesita `Saga_Number__c`.
+- Comandos: no se usan `cd` ni `&&` en las lecturas; un `cd` deja el directorio cambiado para
+  los subagentes y rompe `scripts/gates/*`.
+  Why: la tarea lo fija; el resto es el «cómo» decidido en el Gate A.
+  Files touched: `classes/NewEditionController.cls{,-meta.xml}`,
+  `classes/NewEditionControllerTest.cls{,-meta.xml}`,
+  `permissionsets/LibraryManager.permissionset-meta.xml`, `lwc/newEdition/*` (nuevo),
+  `lwc/addRecords/{addRecords.js,addRecords.html,__tests__/addRecords.test.js}`,
+  `tasks/06-open-and-books.md`.

@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-27
 Branch: feat/new-edition-screen
 Journal: .claude/journal/022-feat-new-edition-screen/
-Current task: .claude/journal/022-feat-new-edition-screen/tasks/06-open-and-books.md
+Current task: .claude/journal/022-feat-new-edition-screen/tasks/07-edition-and-save.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-tasks 01–05 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`, `isbnLookup` extracted from `newBook`); task 06 (open «Nueva edición» and choose the books) next
+tasks 01–06 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`, `isbnLookup` extracted from `newBook`; `newEdition` opens from the home and chooses the books); task 07 («Edición y copia» and «Guardar») next
 
 ## Key decisions (durable)
 
@@ -28,6 +28,8 @@ tasks 01–05 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`,
 - `editionFields` is done: `editionTypes` / `languages` / `collections` / `houses` / `rooms` / `bookcases` / `shelves`, `value`, `disabled`, `dialogNote` in; `change` (whole `value`) and `optionschange` (`collections` or the location's) out; `validate()` → `{ missing, formats }`, `getEdition()` → `{ edition, shelfId }`. `newBook` keeps `editionValue` (`name`, `coverUrl`, `isbn`, `pages`, `editionType`, `languages`, `collectionId`, `collectionNumber`, `location`) and the lists; Google writes into `editionValue`. In `newBook.test.js` `shadowRoots` and `dualListRoots` look inside `c-edition-fields` and its `c-copy-location` — owner decision, task 04.
 - `isbnLookup` is done: `disabled`, `foundMessage`, `notFoundMessage`, `errorMessage` in; `found` (the whole `IsbnResult`, only with `FOUND`) out. It keeps its own query, searching state and message; the empty-field message is its own. `newBook` keeps the `<section class="card">` around it and writes Google's data (`handleIsbnFound`). In `newBook.test.js` `shadowRoots` looks inside `c-isbn-lookup`; `searchButton` / `googleBox` too — owner decision, task 05.
 - `newEdition` reuses `NewBookController.getFormData`, `createOption`, `searchIsbn` unchanged; `NewEditionController` only has `searchBooks` and `saveEdition` — owner decision.
+- `newEdition` and `searchBooks` are done (task 06): `searchBooks(text, excludedIds)` → `{ searched, books: [{ id, title, authors }], hasMore }`, 10 per page, words as in the home search (a lone «el» is a valid word) but only title and authors. `newEdition` keeps `chosen` (`{ id, title, authors }`, in order) and `requestId`; its bar has an empty `role="status"` message and «Cancelar», ready for task 07 — owner decision, task 06.
+- Never use `cd` or `&&` in a command: it leaves the shell (and subagents) outside `/app/workspace` and `scripts/gates/*` is not found.
 
 ## Next steps
 

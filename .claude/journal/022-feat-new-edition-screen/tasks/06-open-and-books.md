@@ -92,7 +92,7 @@ without navigating» pasa a comprobar A2 de esta tarea (la spec cambia ese compo
 
 Todos fallan en su aserción salvo C6, que pasa en red: el stub ya devuelve `searched`
 false y sin libros. Se acepta como guarda negativa: detecta una implementación que buscara
-con palabras de menos de 2 caracteres o con solo un artículo.
+con palabras de menos de 2 caracteres.
 
 ### Jest — agente principal
 
@@ -118,7 +118,8 @@ Controlador (`NewEditionControllerTest`):
       sin el excluido, y `hasMore` false.
 - [ ] C5 — Un libro con los autores «Zoe Pérez» y «Ana Ruiz» devuelve `authors` «Ana
       Ruiz, Zoe Pérez».
-- [ ] C6 — Con «», «a» o «el» devuelve `searched` false y `books` vacío.
+- [ ] C6 — Con «» o «a» devuelve `searched` false y `books` vacío. (Un «el» suelto sí es
+      palabra, como en la home: `normalizeSearch` solo quita el artículo si hay más texto.)
 
 Home (`addRecords.test.js`, Jest):
 
