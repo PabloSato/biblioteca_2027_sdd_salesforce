@@ -24,7 +24,8 @@ hace ni cómo se ve.
   - error: «Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a
     mano.»
 - Qué se rellena con lo encontrado es de quien usa el componente (en `newBook`: título,
-  subtítulo, sinopsis, autores, la casilla y `editionFields.fill`).
+  subtítulo, sinopsis, autores, la casilla y el `value` de `editionFields`, con las reglas
+  de la tarea 04).
 - `searchIsbn` devuelve `status` `FOUND`, `NOT_FOUND` o cualquier otro (error). Cada
   mensaje sustituye al anterior y se queda hasta la siguiente búsqueda; al empezar una
   búsqueda se borra. Una respuesta que llega después de desmontar el componente o de otra

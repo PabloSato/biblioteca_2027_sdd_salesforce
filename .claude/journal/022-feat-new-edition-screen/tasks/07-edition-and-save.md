@@ -24,6 +24,9 @@ o mostrar la tarjeta «No se ha guardado nada». Crea con
   separados por un espacio, y se quedan hasta el siguiente «Guardar».
 - La pantalla no comprueba formato ni unicidad del ISBN: lo dice la org al guardar.
 - Mientras guarda, los campos no se bloquean.
+- `newEdition` guarda el `value` de `c-edition-fields` y sus listas y los actualiza con
+  `change` y `optionschange` (contrato de la tarea 04). `value` inicial: todo `""`,
+  `languages` `["Spanish"]`, sin colección y ubicación vacía.
 - Tarjeta «No se ha guardado nada» (`example/Error al guardar@2x.png`): entre las tarjetas
   y la barra; borde y título rojos; el texto final, en gris. Se puede corregir y reintentar
   sin límite.
@@ -96,14 +99,15 @@ Controlador (`NewEditionControllerTest`):
 
 Pantalla (`newEdition.test.js`, Jest):
 
-- [ ] N7 — Al montar llama una vez a `getFormData` y pasa a `c-edition-fields` sus listas
-      y `dialogNote` «Se crea ahora y se queda aunque canceles la edición.»; se ve la
-      tarjeta «Edición y copia» sin casilla «Añadir una edición con su copia» y la barra
+- [ ] N7 — Al montar llama una vez a `getFormData` y pasa a `c-edition-fields` sus listas,
+      el `value` inicial y `dialogNote` «Se crea ahora y se queda aunque canceles la
+      edición.»; una colección creada con «Nueva colección» queda en la lista y elegida; se
+      ve la tarjeta «Edición y copia» sin casilla «Añadir una edición con su copia» y la barra
       con «Cancelar» y «Guardar». Si `getFormData` falla, solo el aviso «No se ha podido cargar la
       pantalla. Inténtalo de nuevo.» y «Cancelar», que navega a `Library_Home`.
 - [ ] N8 — «Guardar» sin libros y con lo que `validate()` devuelva como falta y formato
       (p. ej. `missing` `["páginas"]`, `formats` `["El nº en la colección debe ser un
-    número entero mayor que 0."]`): barra en rojo «Falta: al menos un libro, páginas. El
+  número entero mayor que 0."]`): barra en rojo «Falta: al menos un libro, páginas. El
       nº en la colección debe ser un número entero mayor que 0.»; `saveEdition` no se
       llama. Con todo bien, la barra se vacía.
 - [ ] N9 — Sin libros, el buscador queda en rojo con «Falta al menos un libro.» debajo;

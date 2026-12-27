@@ -28,7 +28,7 @@ sin libros elegidos, propone el libro en el buscador.
 
 - `force-app/main/default/lwc/newEdition/` (bundle y `__tests__/newEdition.test.js`) — lo cambia (tareas 06–07).
 - `force-app/main/default/lwc/isbnLookup/` — lo usa (tarea 05): API pública y su test.
-- `force-app/main/default/lwc/editionFields/editionFields.js` — lo llama (`fill`).
+- `force-app/main/default/lwc/editionFields/editionFields.js` — contrato de `value` (tarea 04).
 - `force-app/main/default/classes/NewBookController.cls` — forma de `IsbnResult`; no se cambia.
 
 ## Work order
@@ -36,7 +36,7 @@ sin libros elegidos, propone el libro en el buscador.
 ### Piezas
 
 - **`newEdition`**: usa `c-isbn-lookup` con los textos de esta pantalla y, en su evento
-  `found`, rellena la edición con `editionFields.fill` (sin `language`) y hace la
+  `found`, escribe en el `value` de `c-edition-fields` lo que Google trae y hace la
   propuesta de libro.
 
 ### Jest — agente principal
@@ -57,9 +57,10 @@ Pantalla (`newEdition.test.js`, Jest):
 - [ ] N14 — La tarjeta «Rellenar con el ISBN (Google Books)» está arriba y recibe los tres
       textos de esta pantalla; mientras se guarda, recibe `disabled`.
 - [ ] N15 — Con `found` (título «La Isla del Tesoro», páginas 320, portada e ISBN
-      «9788437604947», idioma `English`), `editionFields.fill` recibe `name` «La Isla del
-      Tesoro», `pages` 320, `coverUrl` e `isbn` «9788437604947», y nunca `language`. Lo
-      que Google no trae no se pasa.
+      «9788437604947», idioma `English`), el `value` de `c-edition-fields` pasa a tener
+      `name` «La Isla del Tesoro», `pages` «320», la portada en `coverUrl` e `isbn`
+      «9788437604947»; `languages` y el resto siguen como estaban. Sin páginas en la
+      respuesta, `pages` sigue como estaba.
 - [ ] N16 — Sin libros elegidos, el título de Google se escribe en «Buscar por título o
       autor» y se llama a `searchBooks` con él; no se elige ningún libro. Con algún libro
       elegido, el buscador no cambia y no se llama a `searchBooks`. Sin título, el buscador

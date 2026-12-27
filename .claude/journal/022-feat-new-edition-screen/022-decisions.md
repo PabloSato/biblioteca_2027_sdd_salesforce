@@ -90,3 +90,28 @@ Decision:
   adivinar cuándo desaparece).
   Files touched: `lwc/createDialog/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
   `lwc/newBook/__tests__/newBook.test.js`.
+
+### 2026-12-27 — Replanificación de las tareas 03–08: los datos los guarda la pantalla
+
+Decision:
+
+- `copyLocation` y `editionFields` no guardan los datos: los recibe la pantalla que los usa
+  por `value` y vuelven por el evento `change` (como `dualList`). Lo creado con «Nueva»
+  vuelve por `optionschange` (`{ name, options }`) y la pantalla guarda también las listas.
+  `validate()` y `getEdition()` se mantienen; `fill()` y el getter `shelfId` desaparecen.
+  Lo que trae Google Books lo escribe la pantalla en su propio `value`.
+- Las marcas rojas de error son internas de cada componente y se pierden al desmontarse
+  (desmarcar y volver a marcar la casilla); la barra conserva el «Falta: …». Aceptado por el
+  propietario.
+- Tests nuevos: L5 (`copyLocation` muestra el `value` recibido), B1 en `newBook.test.js`
+  (habitación creada sigue tras desmarcar y marcar la casilla), E5 (un `value` de fuera
+  quita solo las marcas de los campos que cambian) y E6 (`change` / `optionschange`).
+  Why: en «Nuevo libro» el bloque de edición se desmonta con la casilla y al pasar a
+  «Corregir la edición»; con los datos dentro del componente se perderían la ubicación, lo
+  creado al vuelo y los campos (J21, J32–J34), y Google Books no podría rellenar con la
+  casilla desmarcada. Detectado en el Gate A de la tarea 03.
+  Alternatives rejected: ocultar el bloque en vez de desmontarlo (no cubre «Corregir la
+  edición»); arreglar solo la tarea 03 (la 04 tenía el mismo fallo); guardar también las
+  marcas en la pantalla (más estado compartido por un detalle visual).
+  Files touched: `tasks/03-copy-location.md`, `tasks/04-edition-fields.md`,
+  `tasks/05-isbn-lookup.md`, `tasks/07-edition-and-save.md`, `tasks/08-google-books.md`.
