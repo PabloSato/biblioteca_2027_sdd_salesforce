@@ -58,6 +58,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/objects/Book_Edition__c/fields/Edition__c.field-meta.xml`
 - **Desde:** 005-feat-book-edition; ampliado en 006-feat-copy
 
+## Siempre tiene al menos un libro (resumen)
+
+- **Tipo:** restricción de borrado (en `Book_Edition__c`)
+- **Se dispara:** al borrar un Libro-Edición de la edición.
+- **Hace:** no se puede borrar el último Libro-Edición de una edición, ni uno a uno ni en bloque. El borrado de la edición con sus Libro-Edición en cascada sigue funcionando. Una edición creada con `Skip_Copy_Guard__c` puede quedar sin libros hasta que se le añadan (excepción aceptada). Detalle en [Book_Edition__c — Una edición siempre tiene al menos un libro](Book_Edition__c.md#una-edición-siempre-tiene-al-menos-un-libro).
+- **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`)
+- **Desde:** 018-feat-home-latest-additions
+
 ## Al borrarla, sus libros conservan una edición por defecto (resumen)
 
 - **Tipo:** trigger (before delete, after delete)
@@ -109,10 +117,10 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 ## Alta de ediciones (`BookService.createEdition`)
 
 - **Tipo:** servicio Apex
-- **Se dispara:** cuando código Apex llama a `BookService.createEdition`, o a `BookService.createBook` con edición (en esta versión no hay pantalla que lo llame).
+- **Se dispara:** al pulsar «Guardar» en la pantalla «Nuevo libro» con «Añadir una edición con su copia» marcada (a través de `NewBookController.saveBook` → `BookService.createBook`), al pulsar «Guardar» en «Corregir la edición» (a través de `NewBookController.saveEdition` → `BookService.createEdition`), al pulsar «Guardar» en la pantalla «Nueva edición» (botón «Nueva edición» de la home), con los libros elegidos (a través de `NewEditionController.saveEdition` → `BookService.createEdition`), o cuando otro código Apex llama a `BookService.createEdition` o a `BookService.createBook` con edición.
 - **Hace:** crea, todo o nada, la edición, un Libro-Edición por cada libro indicado (libros que ya existen) y una copia en la balda indicada. Si falla cualquier parte, no queda nada y devuelve los mensajes de por qué. Sin libros: «Indica al menos un libro para la edición.»; sin balda: «Indica la balda donde está la copia.»; el mismo libro dos veces: «Este libro ya está en esta edición.». Un Id que no existe devuelve el mensaje de la plataforma. Nunca lanza una excepción. Al terminar, todos los libros indicados quedan con «Lo tengo» en true (ver [Book__c — «Lo tengo» se calcula solo](Book__c.md#lo-tengo-se-calcula-solo)).
-- **Código:** `force-app/main/default/classes/BookService.cls`
-- **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag
+- **Código:** `force-app/main/default/classes/BookService.cls`; `force-app/main/default/classes/NewBookController.cls`; `force-app/main/default/classes/NewEditionController.cls`
+- **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag; cambia en 021-feat-new-book-screen; cambia en 022-feat-new-edition-screen
 
 ## Se borra sola al quedarse sin copias (resumen)
 

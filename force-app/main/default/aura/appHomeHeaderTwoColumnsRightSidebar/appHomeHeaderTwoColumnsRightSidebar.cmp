@@ -1,0 +1,16 @@
+<aura:component
+  implements="lightning:appHomeTemplate"
+  description="Cabecera a todo el ancho y, debajo, una columna ancha a la izquierda y una estrecha a la derecha."
+  access="global"
+>
+  <aura:attribute name="region1" type="Aura.Component[]" />
+  <aura:attribute name="region2" type="Aura.Component[]" />
+  <aura:attribute name="region3" type="Aura.Component[]" />
+  <div class="content">
+    <div class="header">{!v.region1}</div>
+    <div class="row">
+      <div class="main">{!v.region2}</div>
+      <div class="side">{!v.region3}</div>
+    </div>
+  </div>
+</aura:component>

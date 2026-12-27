@@ -1,0 +1,158 @@
+<template>
+  <div class="page">
+    <h1 class="heading">Nueva edición</h1>
+
+    <template lwc:if={showLoadError}>
+      <section class="card">
+        <p class="alert" role="alert">
+          No se ha podido cargar la pantalla. Inténtalo de nuevo.
+        </p>
+        <div class="actions">
+          <button type="button" class="button" onclick={handleCancel}>
+            Cancelar
+          </button>
+        </div>
+      </section>
+    </template>
+
+    <template lwc:elseif={showForm}>
+      <section class="card">
+        <c-isbn-lookup
+          disabled={saving}
+          found-message={googleFoundMessage}
+          not-found-message={googleNotFoundMessage}
+          error-message={googleErrorMessage}
+          onfound={handleIsbnFound}
+        ></c-isbn-lookup>
+      </section>
+
+      <div class="columns">
+        <section class="card card_books">
+          <h2 class="card-title">Libros que contiene *</h2>
+          <div class="field">
+            <label for="book-search">Buscar por título o autor</label>
+            <input
+              id="book-search"
+              type="search"
+              class={searchClass}
+              aria-invalid={searchInvalidAttribute}
+              autocomplete="off"
+              value={searchText}
+              oninput={handleSearchInput}
+            />
+            <template lwc:if={booksInvalid}>
+              <p class="field-error">Falta al menos un libro.</p>
+            </template>
+          </div>
+
+          <template lwc:if={searchError}>
+            <p class="field-error" role="alert">
+              No se ha podido buscar. Inténtalo otra vez.
+            </p>
+          </template>
+
+          <template lwc:if={hasFound}>
+            <div class="results">
+              <template for:each={found} for:item="book">
+                <button
+                  key={book.id}
+                  type="button"
+                  class="result"
+                  data-id={book.id}
+                  onclick={handleChoose}
+                >
+                  <strong>{book.title}</strong>
+                  <span class="authors">{book.authors}</span>
+                </button>
+              </template>
+            </div>
+          </template>
+          <template lwc:if={noneFound}>
+            <p class="results results_empty">
+              Ningún libro coincide. Si no lo tienes dado de alta, créalo desde
+              «Nuevo libro».
+            </p>
+          </template>
+          <template lwc:if={showMore}>
+            <p class="note">Hay más libros: escribe más para afinar.</p>
+          </template>
+
+          <template lwc:if={noBooksChosen}>
+            <p class="note">
+              Busca y elige al menos un libro. Una antología puede llevar
+              varios.
+            </p>
+          </template>
+          <template for:each={chosen} for:item="book">
+            <div key={book.id} class="chosen">
+              <div class="chosen-text">
+                <strong>{book.title}</strong>
+                <span class="authors">{book.authors}</span>
+              </div>
+              <button
+                type="button"
+                class="button button_quiet"
+                data-id={book.id}
+                disabled={saving}
+                onclick={handleRemove}
+              >
+                Quitar
+              </button>
+            </div>
+          </template>
+        </section>
+
+        <section class="card card_edition">
+          <h2 class="card-title">Edición y copia</h2>
+          <c-edition-fields
+            edition-types={editionTypeOptions}
+            languages={languageOptions}
+            collections={collectionOptions}
+            houses={houseOptions}
+            rooms={roomOptions}
+            bookcases={bookcaseOptions}
+            shelves={shelfOptions}
+            value={editionValue}
+            disabled={saving}
+            dialog-note={dialogNote}
+            onchange={handleEditionChange}
+            onoptionschange={handleEditionOptions}
+          ></c-edition-fields>
+        </section>
+      </div>
+
+      <template lwc:if={hasSaveErrors}>
+        <section class="card card_error">
+          <h2 class="card-title card-title_error">No se ha guardado nada</h2>
+          <template for:each={saveErrors} for:item="error">
+            <p key={error.key} class="line">{error.text}</p>
+          </template>
+          <p class="line line_muted">
+            No se ha creado ni la edición ni la copia. Corrige los datos y
+            vuelve a guardar.
+          </p>
+        </section>
+      </template>
+
+      <div class="card bar">
+        <p class={barClass} role="status">{barText}</p>
+        <button
+          type="button"
+          class="button"
+          disabled={saving}
+          onclick={handleCancel}
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="button button_primary"
+          disabled={saving}
+          onclick={handleSave}
+        >
+          {saveLabel}
+        </button>
+      </div>
+    </template>
+  </div>
+</template>

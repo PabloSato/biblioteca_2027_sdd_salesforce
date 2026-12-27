@@ -1,0 +1,21 @@
+:host {
+  --library-color-text: #16233a;
+  --library-color-text-muted: #44506a;
+  --library-color-brand: #0b57a4;
+  --library-color-surface: #ffffff;
+  --library-color-border: #cfd6e2;
+  --library-color-field-border: #76829a;
+  --library-color-divider: #dfe4ec;
+  --library-color-focus: #0b57a4;
+  --library-color-disabled-background: #f3f3f3;
+  --library-color-disabled-border: #c9c9c9;
+  --library-color-disabled-text: #747474;
+  --library-color-error: #a3211b;
+  --library-color-selected-background: #cfe2f6;
+  --library-color-overlay: rgba(22, 35, 58, 0.55);
+  --library-color-info-background: #e3eefa;
+  --library-color-warning-background: #fdebd8;
+  --library-color-warning-text: #8a3b00;
+  --library-color-placeholder-background: #d5dbe6;
+  --library-color-placeholder-text: #3b475e;
+}

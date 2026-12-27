@@ -18,6 +18,7 @@ Personal app to manage a home library, as a Salesforce DX project. The owner wri
 - Before creating metadata, look in `force-app/` for something equivalent. If it exists, ask whether to reuse, extend or create new, so we don't end up with duplicates.
 - Use an `sf` generator only when it runs with flags alone; otherwise write the XML by hand following existing files in `force-app/`. A class without its `-meta.xml` doesn't deploy.
 - Apex tests are written only by `test-writer`, so they stay independent of the code they check. You don't write or edit them.
+- Jest tests are written by you, not by `test-writer`. Every new LWC, and every change to an LWC's behaviour, includes them in the same task. Expected results come from the spec, never from the code: if a test fails because the component doesn't meet the spec, fix the component, not the test.
 - A dependency or impact analysis is never complete, because metadata alone doesn't show everything that depends on it. Present it as partial.
 
 ## Workflow
@@ -32,7 +33,7 @@ Every feature goes through three phases. Each runs in its own session and ends w
 
 - Every phase closes the same way: update `status.md` so it tells the truth, commit, and stop. An outdated `status.md` makes the next session ask again what is already decided.
 - Only my explicit yes moves work to the next phase or task.
-- I don't verify by hand in the org. Behaviour is covered by tests, and what is visual (layouts, Lightning pages, tabs, LWC) is taken as good if the deploy passes. I review the interface once, at the end, with the whole app. `On review` is only for when I have to configure something by clicks because it can't be metadata, never to check a result.
+- I don't verify by hand in the org. Behaviour is covered by tests, LWC included, and what is visual (layouts, Lightning pages, tabs, how an LWC looks) is taken as good if the deploy passes. I review the interface once, at the end, with the whole app. `On review` is only for when I have to configure something by clicks because it can't be metadata, never to check a result.
 - Journal and status files are always copies of `.claude/templates/`.
 - Don't push: I push and open the PR.
 - Don't bypass or edit the quality gates (`--no-verify`, `HUSKY=0`, `core.hooksPath`). If one blocks you, tell me.

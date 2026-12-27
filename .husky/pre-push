@@ -7,8 +7,8 @@ if [ -n "$(git status --porcelain -- force-app)" ]; then
 fi
 
 # Si la rama solo lleva .md, no hay nada que probar contra la org.
-# Si no existe origin/main, se lanza la suite.
-if files=$(git -c core.quotePath=false diff --name-only --no-renames origin/main...HEAD 2>/dev/null) \
+# Si no existe origin/develop, se lanza la suite.
+if files=$(git -c core.quotePath=false diff --name-only --no-renames origin/develop...HEAD 2>/dev/null) \
   && [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qv '\.md$'; then
   echo "Solo .md: se salta la suite."
   exit 0

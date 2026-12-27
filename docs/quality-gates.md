@@ -52,7 +52,7 @@ La decisión se toma por los ficheros en staging, incluidos los borrados, y no p
 El push lo hago yo, cuando la rama está terminada. `.husky/pre-push`:
 
 1. **Exige `force-app` sin cambios pendientes de commitear.** La suite prueba lo que hay en disco, así que tiene que ser lo mismo que se sube.
-2. **Si la rama solo cambia `.md`** respecto a `origin/main`, termina sin tocar la org. Si `origin/main` no existe en local, no se salta nada.
+2. **Si la rama solo cambia `.md`** respecto a `origin/develop`, termina sin tocar la org. Si `origin/develop` no existe en local, no se salta nada.
 3. **Ejecuta la suite completa** (`run-tests.sh`): Jest, y despliegue en seco con todos los tests de Apex y cobertura. Si falla, no hay push.
 
 ## Comprobar que husky está enganchado
@@ -415,3 +415,9 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - **Causa:** Code Analyzer sustituye el `eslint-plugin-jest` del proyecto por el suyo, que es más nuevo. Esa copia está fuera del proyecto y no encuentra su `jest`. Con `npx eslint` no pasa.
 - `eslint.config.js` indica la versión en `settings.jest.version`, leída de `jest/package.json` para que siga a la instalada.
 - No se desactiva ninguna regla ni cambia el umbral de `run-lint.sh`.
+
+## Decisiones (25 de diciembre de 2026, rama base `develop`)
+
+- **Motivo:** `develop` pasa a ser la rama por defecto en GitHub, y las ramas de trabajo salen de ella.
+- `.husky/pre-push` compara con `origin/develop`, y no con `origin/main`, para saber si la rama solo cambia `.md`.
+- Si `origin/develop` no existe en local, se lanza la suite, igual que antes.

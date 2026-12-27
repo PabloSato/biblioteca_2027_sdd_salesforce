@@ -1,0 +1,29 @@
+<template>
+  <div class="row row_end">
+    <div class="field field_google">
+      <label for="isbn-query">Rellenar con el ISBN (Google Books)</label>
+      <input
+        id="isbn-query"
+        class="control"
+        inputmode="numeric"
+        value={query}
+        oninput={handleQueryInput}
+        onkeydown={handleQueryKeydown}
+      />
+    </div>
+    <button
+      type="button"
+      class="button"
+      data-id="isbn-search"
+      disabled={searchDisabled}
+      onclick={handleSearch}
+    >
+      {searchLabel}
+    </button>
+  </div>
+  <template lwc:if={message}>
+    <p class={messageClass} data-id="google-message" aria-live="polite">
+      {message}
+    </p>
+  </template>
+</template>

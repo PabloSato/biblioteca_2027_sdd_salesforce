@@ -14,9 +14,9 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - Use `sf` generators when they run non-interactively (Apex class/trigger, tab); otherwise
   hand-write the XML at its standard path/name and validate by deploy — owner decision,
   because the sobject/field generators are interactive.
-- Custom objects and fields, and their `LibraryManager` permissions, are written by the
-  `sf-admin` subagent (owner verdict, branch 001: yes).
-
+- Custom objects, fields, validation rules and global value sets, and the `LibraryManager`
+  permissions for objects and fields, are written following the `custom-object-metadata`
+  skill.
 - A system-written field is read-only in `LibraryManager` (`editable=false`,
   `readable=true`); `LibraryReader` gets no entry, because `viewAllFields` without edit
   already makes it read-only — branch 014.
@@ -40,12 +40,23 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - App Page template: `flexipage:appHomeTemplateHeaderTwoColumnsRightSidebar` does NOT
   exist. The closest is `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` (narrow
   column on the left) — owner decision, branch 016.
+- Aura App Page template `.design`: a region carries only `name` and `defaultWidth`
+  (required). Do not add `<flexipage:formfactor>` to regions: its `type` only accepts
+  Medium and Large, and `SMALL` fails the deploy («The formfactor type 'SMALL' isn't
+  valid»). `design:supportedFormFactors` stays (required in an App Page) — owner decision,
+  branch 018.
 
 ## Permission sets
 
 - `LibraryReader` cannot get `classAccesses` (nor a tab for a page that needs the class):
   its license `SalesforceAPIIntegrationPsl` does not allow Apex class access. Permissions
   of new classes go only to `LibraryManager` — owner decision, branch 016.
+
+## Credentials
+
+- The API key of an external service is never in the repo, never asked for and never written
+  as an example, not even a fake one. The owner types it by hand in the org (recorded as a
+  manual exception in the branch's `NNN-decisions.md`) — owner rule, branch 020.
 
 ## Verifying in the org
 

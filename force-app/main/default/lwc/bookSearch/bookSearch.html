@@ -1,60 +1,86 @@
 <template>
-  <lightning-card title="Buscar libros">
-    <div class="slds-var-p-horizontal_small">
-      <lightning-layout multiple-rows>
-        <lightning-layout-item
-          size="12"
-          medium-device-size="6"
-          padding="horizontal-small"
+  <section class="card">
+    <h2 class="title">Buscar libros</h2>
+    <div class="fields">
+      <div class="field field_search">
+        <label class="label" for="search-text"
+          >Título, autor, saga, universo o colección</label
         >
-          <lightning-input
+        <div class="search">
+          <lightning-icon
+            class="search-icon"
+            icon-name="utility:search"
+            size="x-small"
+          ></lightning-icon>
+          <input
+            id="search-text"
             type="search"
-            label="Título, autor, saga, universo o colección"
+            class={inputClass}
             value={searchText}
-            onchange={handleTextChange}
-          ></lightning-input>
-        </lightning-layout-item>
-        <lightning-layout-item
-          size="12"
-          medium-device-size="3"
-          padding="horizontal-small"
-        >
-          <lightning-combobox
-            label="Etiqueta"
-            value={tag}
-            options={tagOptions}
-            onchange={handleTagChange}
-          ></lightning-combobox>
-        </lightning-layout-item>
-        <lightning-layout-item
-          size="12"
-          medium-device-size="3"
-          padding="horizontal-small"
-        >
-          <lightning-combobox
-            label="Idioma"
-            value={language}
-            options={languageOptions}
-            onchange={handleLanguageChange}
-          ></lightning-combobox>
-        </lightning-layout-item>
-      </lightning-layout>
-      <template lwc:if={hasLoadError}>
-        <div
-          class="slds-notify slds-notify_alert slds-alert_error slds-var-m-top_small"
-          role="alert"
-        >
-          No se han podido cargar las etiquetas y los idiomas.
-        </div>
-      </template>
-      <template lwc:if={hasActiveCriteria}>
-        <div class="slds-is-relative slds-var-m-top_small">
-          <template lwc:if={loading}>
-            <lightning-spinner
-              alternative-text="Cargando"
-              size="medium"
-            ></lightning-spinner>
+            oninput={handleTextInput}
+          />
+          <template lwc:if={hasText}>
+            <button
+              type="button"
+              class="clear-text"
+              aria-label="Borrar texto"
+              onclick={handleClearText}
+            >
+              <lightning-icon
+                icon-name="utility:clear"
+                size="x-small"
+              ></lightning-icon>
+            </button>
           </template>
+        </div>
+      </div>
+      <div class="field field_filter">
+        <label class="label" for="filter-tag">Etiqueta</label>
+        <select id="filter-tag" class="select" onchange={handleTagChange}>
+          <template for:each={tagItems} for:item="option">
+            <option
+              key={option.value}
+              value={option.value}
+              selected={option.selected}
+            >
+              {option.label}
+            </option>
+          </template>
+        </select>
+      </div>
+      <div class="field field_filter">
+        <label class="label" for="filter-language">Idioma</label>
+        <select
+          id="filter-language"
+          class="select"
+          onchange={handleLanguageChange}
+        >
+          <template for:each={languageItems} for:item="option">
+            <option
+              key={option.value}
+              value={option.value}
+              selected={option.selected}
+            >
+              {option.label}
+            </option>
+          </template>
+        </select>
+      </div>
+    </div>
+    <template lwc:if={hasLoadError}>
+      <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+        No se han podido cargar las etiquetas y los idiomas.
+      </div>
+    </template>
+    <template lwc:if={hasActiveCriteria}>
+      <div class="results">
+        <template lwc:if={loading}>
+          <lightning-spinner
+            alternative-text="Cargando"
+            size="medium"
+          ></lightning-spinner>
+        </template>
+        <div class="summary">
           <template lwc:if={hasSearchError}>
             <div
               class="slds-notify slds-notify_alert slds-alert_error"
@@ -64,45 +90,35 @@
             </div>
           </template>
           <template lwc:elseif={hasResult}>
-            <p class="slds-text-heading_small">{counterText}</p>
+            <p class="count">{counterText}</p>
           </template>
-          <div class="slds-var-m-vertical_small">
-            <lightning-button
-              variant="neutral"
-              label="Borrar búsqueda"
-              onclick={handleClear}
-            ></lightning-button>
-          </div>
-          <template lwc:if={noSearchError}>
-            <template lwc:if={showMoreThanPageWarning}>
-              <p class="slds-var-m-bottom_small">
-                Se muestran los 50 primeros. Escribe algo más concreto o usa los
-                filtros para acotar.
-              </p>
-            </template>
-            <lightning-layout multiple-rows>
-              <template for:each={books} for:item="book">
-                <lightning-layout-item
-                  key={book.id}
-                  size="6"
-                  medium-device-size="3"
-                  large-device-size="2"
-                  padding="around-small"
-                >
-                  <a
-                    href={book.href}
-                    data-id={book.id}
-                    onclick={handleOpenBook}
-                  >
-                    <img class="cover" src={book.coverUrl} alt={book.name} />
-                    <p class="slds-var-m-top_x-small">{book.name}</p>
-                  </a>
-                </lightning-layout-item>
-              </template>
-            </lightning-layout>
-          </template>
+          <button type="button" class="clear-all" onclick={handleClear}>
+            Borrar búsqueda
+          </button>
         </div>
-      </template>
-    </div>
-  </lightning-card>
+        <template lwc:if={noSearchError}>
+          <template lwc:if={showMoreThanPageWarning}>
+            <p class="text">
+              Se muestran los 50 primeros. Escribe algo más concreto o usa los
+              filtros para acotar.
+            </p>
+          </template>
+          <div class="grid">
+            <template for:each={books} for:item="book">
+              <a
+                key={book.id}
+                class="item"
+                href={book.href}
+                data-id={book.id}
+                onclick={handleOpenBook}
+              >
+                <img class="cover" src={book.coverUrl} alt={book.name} />
+                <p class="name">{book.name}</p>
+              </a>
+            </template>
+          </div>
+        </template>
+      </div>
+    </template>
+  </section>
 </template>

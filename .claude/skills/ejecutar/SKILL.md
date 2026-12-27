@@ -8,9 +8,13 @@ You are running Phase 3 (Execute) for one task.
 
 ## What you read
 
-On start, read only `.claude/status.md`, the task file it points to (`.claude/journal/NNN-<branch>/tasks/NN-<slug>.md`) and any instruction file whose trigger fires (CLAUDE.md § Instructions). Don't read `NNN-plan.md`, `NNN-spec.md`, other task files or the decisions log: the task file is meant to be complete on its own.
+On start, read only `.claude/status.md`, the task file it points to (`.claude/journal/NNN-<branch>/tasks/NN-<slug>.md`), the files in its `Files to read` and any instruction file whose trigger fires (CLAUDE.md § Instructions). Don't read `NNN-plan.md`, `NNN-spec.md`, other task files or the decisions log: the task file is meant to be complete on its own.
 
-Before Gate A, check that it is: list anything ambiguous, missing or contradictory (names, values, behaviour, acceptance criteria). If there is anything, report it and stop, because that is a Phase 2 defect, not something to fill in by guessing. If there is nothing, say so explicitly and go to Gate A.
+Don't explore the project: no searches or listings to look for examples or context. Phase 2 already did that, including the search for equivalent metadata (CLAUDE.md § Org and metadata). Besides the files above, you may open the ones this task creates and the files a later step names. If you need any other file, say which one and why, and wait for the owner's approval.
+
+The task fixes what to deliver; how to code it is yours. Before Gate A, check the what: list anything ambiguous, missing or contradictory in names, values, texts, observable behaviour or acceptance criteria. If there is anything, report it and stop, because that is a Phase 2 defect, not something to fill in by guessing. If there is nothing, say so explicitly and go to Gate A.
+
+A missing how (code structure, private methods, queries, markup) is not a defect: don't stop for it. Decide it, following the style of the files you read, and propose it at Gate A.
 
 You may read `NNN-plan.md` only at step 7, to tick the task.
 
@@ -23,13 +27,13 @@ Don't implement: the previous task is waiting for the owner to configure somethi
 
 ## Steps
 
-1. **Gate A — plan.** Before writing code, tell the owner what you will do, which files you will create or change and how you will verify each acceptance criterion. Wait for the owner's approval.
+1. **Gate A — plan.** Before writing code, tell the owner what you will do, the technical decisions you made and why, in one line each, which files you will create or change and how you will verify each acceptance criterion. If the task marks something `UNVERIFIED`, say how you will check it. Wait for the owner's approval.
 2. **Tests first**, if the task assigns them to `test-writer`.
    - Create the metadata and the stub the task lists, then invoke `@agent-test-writer` with the task file path. It returns the tests and their red. Don't run the red again yourself, because every trip to the org waits in Salesforce's queue.
    - Before accepting the red, read the test file (Read tool, no deploy) against `.claude/agents/test-writer.md` § Known platform traps. If a test breaks one, stop and tell the owner.
    - If `test-writer` stops, or the red is missing or not on assertions, stop and report it.
    - If a test looks wrong, stop and tell the owner. Don't ask `test-writer` to change a test so the code passes, because then the test no longer checks anything.
-3. **Implement** what makes the tests pass, and nothing beyond the task's scope. Review the code against every test before going to the org: green is checked by the deploy in step 4, not by a separate `run-red.sh`.
+3. **Implement** what makes the tests pass, and nothing beyond the task's scope. If something the task fixes doesn't work, stop and tell the owner instead of replacing it yourself. Review the code against every test before going to the org: green is checked by the deploy in step 4, not by a separate `run-red.sh`.
 4. **Run the checks** in order (see Definition of done). If the deploy fails, nothing was saved: fix all the reported failures together, then repeat the checks.
 5. **Gate B — result.** Present what was done, the files touched, the output of each check and any deviation from the task. Wait for the owner's approval.
 6. **Owner setup.** Only if the task needs something the owner must configure by clicks because it can't be metadata: leave the checkbox `[ ]`, set `status.md` to `On review`, stop and tell the owner what to configure. Only the owner's confirmation advances it. Never use `On review` to have the owner check a result: the owner doesn't verify by hand in the org (CLAUDE.md § Workflow).
