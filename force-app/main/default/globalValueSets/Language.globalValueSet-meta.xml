@@ -3,12 +3,12 @@
     <customValue>
         <fullName>Spanish</fullName>
         <default>true</default>
-        <label>Español</label>
+        <label>Castellano</label>
     </customValue>
     <customValue>
-        <fullName>English</fullName>
+        <fullName>Catalan</fullName>
         <default>false</default>
-        <label>Inglés</label>
+        <label>Catalán</label>
     </customValue>
     <customValue>
         <fullName>French</fullName>
@@ -16,14 +16,14 @@
         <label>Francés</label>
     </customValue>
     <customValue>
+        <fullName>English</fullName>
+        <default>false</default>
+        <label>Inglés</label>
+    </customValue>
+    <customValue>
         <fullName>Latin</fullName>
         <default>false</default>
         <label>Latín</label>
-    </customValue>
-    <customValue>
-        <fullName>Portuguese</fullName>
-        <default>false</default>
-        <label>Portugués</label>
     </customValue>
     <masterLabel>Idioma</masterLabel>
     <sorted>false</sorted>

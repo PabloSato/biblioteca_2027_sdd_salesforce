@@ -82,7 +82,7 @@ const FORM_DATA = {
     { label: "Tapa dura", value: "Hardcover" }
   ],
   languages: [
-    { label: "Español", value: "Spanish" },
+    { label: "Castellano", value: "Spanish" },
     { label: "Inglés", value: "English" }
   ],
   collections: [{ label: "Austral", value: COLLECTION_ID }],

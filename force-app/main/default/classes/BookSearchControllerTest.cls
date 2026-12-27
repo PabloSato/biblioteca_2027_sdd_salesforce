@@ -17,8 +17,8 @@ private class BookSearchControllerTest {
     assertSameOptions('languages', expectedLanguages, result.languages);
 
     Assert.isTrue(
-      containsOption(result.languages, 'Spanish', 'Español'),
-      'languages must include Spanish / Español'
+      containsOption(result.languages, 'Spanish', 'Castellano'),
+      'languages must include Spanish / Castellano'
     );
     Assert.isTrue(
       containsOption(result.tags, 'Africa', 'África'),

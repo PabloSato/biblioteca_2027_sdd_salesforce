@@ -126,10 +126,10 @@ public with sharing class NewBookController {
   // Google's language codes the org has, as the API values of Edition__c.Languages__c.
   private static final Map<String, String> GOOGLE_LANGUAGES = new Map<String, String>{
     'es' => 'Spanish',
+    'ca' => 'Catalan',
     'en' => 'English',
     'fr' => 'French',
-    'la' => 'Latin',
-    'pt' => 'Portuguese'
+    'la' => 'Latin'
   };
 
   /**
