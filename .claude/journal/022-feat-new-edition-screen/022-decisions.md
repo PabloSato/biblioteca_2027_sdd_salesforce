@@ -38,3 +38,28 @@ también para los autores de cada libro.
 Why: la spec no lo decía; decisión del propietario en la fase 2.
 Alternatives rejected: ninguna.
 Files touched: ninguno (fase 2).
+
+### 2026-12-27 — Tarea 01: `dualList` (estado de marcas y tests)
+
+Decision:
+
+- `dualList` guarda internamente lo marcado y recibe lo seleccionado por `value`. El setter
+  de `value` borra las marcas: así la búsqueda por ISBN, que fija un idioma desde fuera,
+  sigue dejando la lista sin marcas, como antes. `change` lleva `detail.value` en el orden
+  de `options`.
+- Consecuencia aceptada: las marcas de Idiomas ya no sobreviven a desmarcar y volver a
+  marcar «Añadir una edición con su copia», porque el componente se destruye con el
+  `lwc:if`. Los valores seleccionados sí se conservan. Las marcas son estado visual, no datos.
+- Tests: el test J4 de `newBook.test.js` pasa a `dualList.test.js` repartido en D1, D2 y D3,
+  con las mismas comprobaciones. Se añaden dos tests propios del componente (opciones y
+  cabeceras; el `value` externo borra las marcas). En `newBook.test.js`, `groupButtons` y
+  `buttonByAriaLabel` buscan dentro del `shadowRoot` de cada `c-dual-list`: los elementos
+  del selector ya no están en el de `newBook`. Los mismos helpers servirán a `newEdition`.
+- CSS: las reglas del selector se mueven a `dualList.css`; `.button`, `.field` y `.label`
+  quedan duplicadas en los dos componentes por el shadow DOM. `.group-title` se queda en
+  `newBook.css` porque lo usa la ubicación.
+  Why: mantener el comportamiento y el aspecto de «Nuevo libro» sin cambios.
+  Alternatives rejected: que `newBook` guardara también las marcas y se las pasara al
+  componente (más estado compartido por un detalle visual).
+  Files touched: `lwc/dualList/*` (nuevo), `lwc/newBook/newBook.{js,html,css}`,
+  `lwc/newBook/__tests__/newBook.test.js`.

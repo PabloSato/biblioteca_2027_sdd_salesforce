@@ -79,7 +79,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   readingStatus = INITIAL_STATUS;
   isComic = false;
   selectedTags = [];
-  markedTags = [];
   sagaId = NONE;
   sagaNumber = "";
   universeId = NONE;
@@ -98,7 +97,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   pages = "";
   editionType = NONE;
   selectedLanguages = [DEFAULT_LANGUAGE];
-  markedLanguages = [];
   collectionId = NONE;
   collectionNumber = "";
   houseId = NONE;
@@ -156,7 +154,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.pages = "";
     this.editionType = NONE;
     this.selectedLanguages = [DEFAULT_LANGUAGE];
-    this.markedLanguages = [];
     this.collectionId = NONE;
     this.collectionNumber = "";
     this.houseId = NONE;
@@ -174,7 +171,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.readingStatus = INITIAL_STATUS;
     this.isComic = false;
     this.selectedTags = [];
-    this.markedTags = [];
     this.sagaId = NONE;
     this.sagaNumber = "";
     this.universeId = NONE;
@@ -300,55 +296,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       label: o.label,
       selected: o.value === this.readingStatus
     }));
-  }
-
-  get availableTags() {
-    return this.dualItems("tags", false);
-  }
-
-  get chosenTags() {
-    return this.dualItems("tags", true);
-  }
-
-  get availableLanguages() {
-    return this.dualItems("languages", false);
-  }
-
-  get chosenLanguages() {
-    return this.dualItems("languages", true);
-  }
-
-  // The two dual lists (tags and languages) share the same code: this says which
-  // properties each one uses.
-  listKeys(list) {
-    return list === "languages"
-      ? {
-          options: this.languageOptions,
-          selected: "selectedLanguages",
-          marked: "markedLanguages"
-        }
-      : {
-          options: this.tagOptions,
-          selected: "selectedTags",
-          marked: "markedTags"
-        };
-  }
-
-  dualItems(list, chosen) {
-    const keys = this.listKeys(list);
-    const selected = this[keys.selected];
-    const marked = this[keys.marked];
-    return keys.options
-      .filter((o) => selected.includes(o.value) === chosen)
-      .map((o) => {
-        const isMarked = marked.includes(o.value);
-        return {
-          value: o.value,
-          label: o.label,
-          pressed: isMarked ? "true" : "false",
-          className: isMarked ? "item item_marked" : "item"
-        };
-      });
   }
 
   // ---- Edition and copy ----
@@ -691,42 +638,14 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.universeId = event.target.value;
   }
 
-  // ---- Dual lists (tags and languages, chosen with data-list) ----
+  // ---- Dual lists (tags and languages) ----
 
-  handleListToggle(event) {
-    const keys = this.listKeys(event.currentTarget.dataset.list);
-    const value = event.currentTarget.dataset.value;
-    this[keys.marked] = this[keys.marked].includes(value)
-      ? this[keys.marked].filter((v) => v !== value)
-      : [...this[keys.marked], value];
+  handleTagsChange(event) {
+    this.selectedTags = event.detail.value;
   }
 
-  // ▶ passes to «Seleccionadas» every marked value of «Disponibles».
-  handleListAdd(event) {
-    const keys = this.listKeys(event.currentTarget.dataset.list);
-    const moving = keys.options
-      .map((o) => o.value)
-      .filter(
-        (v) => !this[keys.selected].includes(v) && this[keys.marked].includes(v)
-      );
-    if (moving.length === 0) {
-      return;
-    }
-    this[keys.selected] = [...this[keys.selected], ...moving];
-    this[keys.marked] = [];
-  }
-
-  // ◀ gives back to «Disponibles» every marked value of «Seleccionadas».
-  handleListRemove(event) {
-    const keys = this.listKeys(event.currentTarget.dataset.list);
-    const staying = this[keys.selected].filter(
-      (v) => !this[keys.marked].includes(v)
-    );
-    if (staying.length === this[keys.selected].length) {
-      return;
-    }
-    this[keys.selected] = staying;
-    this[keys.marked] = [];
+  handleLanguagesChange(event) {
+    this.selectedLanguages = event.detail.value;
   }
 
   // ---- Edition and copy ----
@@ -963,7 +882,6 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       this.languageOptions.some((o) => o.value === found.language)
     ) {
       this.selectedLanguages = [found.language];
-      this.markedLanguages = [];
     }
     this.addEdition = true;
     const authors = found.authors || [];

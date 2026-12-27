@@ -8,7 +8,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — dual-list → tasks/01-dual-list.md
+- [x] 01 — dual-list → tasks/01-dual-list.md
 - [ ] 02 — create-dialog → tasks/02-create-dialog.md <!-- depends on: 01 -->
 - [ ] 03 — copy-location → tasks/03-copy-location.md <!-- depends on: 02 -->
 - [ ] 04 — edition-fields → tasks/04-edition-fields.md <!-- depends on: 03 -->

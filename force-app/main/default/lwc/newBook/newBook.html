@@ -115,91 +115,15 @@
                 </label>
               </div>
 
-              <div class="field" role="group" aria-label="Etiquetas">
-                <span class="group-title">Etiquetas</span>
-                <div class="dual">
-                  <div class="field dual-list">
-                    <span class="label">Disponibles</span>
-                    <div
-                      class="list"
-                      role="group"
-                      aria-label="Etiquetas: disponibles"
-                    >
-                      <template for:each={availableTags} for:item="o">
-                        <button
-                          key={o.value}
-                          type="button"
-                          class={o.className}
-                          aria-pressed={o.pressed}
-                          data-value={o.value}
-                          data-list="tags"
-                          onclick={handleListToggle}
-                        >
-                          {o.label}
-                        </button>
-                      </template>
-                    </div>
-                  </div>
-                  <div class="arrows">
-                    <button
-                      type="button"
-                      class="button button_arrow"
-                      aria-label="Pasar a seleccionadas"
-                      data-list="tags"
-                      onclick={handleListAdd}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                      >
-                        <path d="M5 2l7 6-7 6z"></path>
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="button button_arrow"
-                      aria-label="Quitar de seleccionadas"
-                      data-list="tags"
-                      onclick={handleListRemove}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                      >
-                        <path d="M11 2L4 8l7 6z"></path>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="field dual-list">
-                    <span class="label">Seleccionadas</span>
-                    <div
-                      class="list"
-                      role="group"
-                      aria-label="Etiquetas: seleccionadas"
-                    >
-                      <template for:each={chosenTags} for:item="o">
-                        <button
-                          key={o.value}
-                          type="button"
-                          class={o.className}
-                          aria-pressed={o.pressed}
-                          data-value={o.value}
-                          data-list="tags"
-                          onclick={handleListToggle}
-                        >
-                          {o.label}
-                        </button>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <c-dual-list
+                label="Etiquetas"
+                selected-label="Seleccionadas"
+                add-label="Pasar a seleccionadas"
+                remove-label="Quitar de seleccionadas"
+                options={tagOptions}
+                value={selectedTags}
+                onchange={handleTagsChange}
+              ></c-dual-list>
 
               <div class="row">
                 <div class="field field_saga">
@@ -476,91 +400,15 @@
               </template>
             </div>
 
-            <div class="field" role="group" aria-label="Idiomas">
-              <span class="group-title">Idiomas</span>
-              <div class="dual">
-                <div class="field dual-list">
-                  <span class="label">Disponibles</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Idiomas: disponibles"
-                  >
-                    <template for:each={availableLanguages} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="languages"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-                <div class="arrows">
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Pasar idiomas a seleccionados"
-                    data-list="languages"
-                    onclick={handleListAdd}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M5 2l7 6-7 6z"></path>
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Quitar idiomas de seleccionados"
-                    data-list="languages"
-                    onclick={handleListRemove}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M11 2L4 8l7 6z"></path>
-                    </svg>
-                  </button>
-                </div>
-                <div class="field dual-list">
-                  <span class="label">Seleccionados</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Idiomas: seleccionados"
-                  >
-                    <template for:each={chosenLanguages} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="languages"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <c-dual-list
+              label="Idiomas"
+              selected-label="Seleccionados"
+              add-label="Pasar idiomas a seleccionados"
+              remove-label="Quitar idiomas de seleccionados"
+              options={languageOptions}
+              value={selectedLanguages}
+              onchange={handleLanguagesChange}
+            ></c-dual-list>
 
             <div class="row">
               <div class="field field_collection">

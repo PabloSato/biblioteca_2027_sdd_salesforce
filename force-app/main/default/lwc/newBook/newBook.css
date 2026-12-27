@@ -232,7 +232,6 @@ select.control:not(.control_role) {
 
 .control:focus-visible,
 .button:focus-visible,
-.item:focus-visible,
 .check input:focus-visible {
   outline: 2px solid var(--library-color-focus);
   outline-offset: 2px;
@@ -292,49 +291,6 @@ select.control:not(.control_role) {
   accent-color: var(--library-color-brand);
 }
 
-.dual {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.dual-list {
-  flex: 1 1 0;
-}
-
-.list {
-  box-sizing: border-box;
-  height: 148px;
-  padding: 4px 0;
-  overflow-y: auto;
-  border: 1px solid var(--library-color-field-border);
-  border-radius: 6px;
-}
-
-.item {
-  display: block;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 12px;
-  font: inherit;
-  color: var(--library-color-text);
-  text-align: left;
-  background: var(--library-color-surface);
-  border: 0;
-  cursor: pointer;
-}
-
-.item_marked {
-  background: var(--library-color-selected-background);
-}
-
-.arrows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 24px;
-}
-
 .button {
   box-sizing: border-box;
   min-height: 44px;
@@ -352,11 +308,6 @@ select.control:not(.control_role) {
 .button_primary {
   color: var(--library-color-surface);
   background: var(--library-color-brand);
-}
-
-.button_arrow {
-  width: 44px;
-  padding: 0;
 }
 
 .button_quiet {

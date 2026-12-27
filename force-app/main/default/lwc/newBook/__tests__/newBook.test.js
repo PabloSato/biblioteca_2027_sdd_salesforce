@@ -265,11 +265,20 @@ function roleSelects(element) {
   );
 }
 
-function groupButtons(element, groupLabel) {
-  const group = element.shadowRoot.querySelector(
-    `[role='group'][aria-label='${groupLabel}']`
+// The dual lists are child components: their elements live in their own shadow roots.
+function dualListRoots(element) {
+  return Array.from(element.shadowRoot.querySelectorAll("c-dual-list")).map(
+    (list) => list.shadowRoot
   );
-  expect(group).not.toBeNull();
+}
+
+function groupButtons(element, groupLabel) {
+  const group = dualListRoots(element)
+    .map((root) =>
+      root.querySelector(`[role='group'][aria-label='${groupLabel}']`)
+    )
+    .find((found) => found !== null);
+  expect(group).toBeDefined();
   return Array.from(group.querySelectorAll("button"));
 }
 
@@ -287,10 +296,6 @@ function groupItem(element, groupLabel, text) {
 
 const AVAILABLE = "Etiquetas: disponibles";
 const SELECTED = "Etiquetas: seleccionadas";
-
-function pressedCount(element) {
-  return element.shadowRoot.querySelectorAll("[aria-pressed='true']").length;
-}
 
 function barElement(element) {
   return element.shadowRoot.querySelector("[role='status']");
@@ -342,10 +347,10 @@ async function moveTags(element, labels, arrowLabel, fromGroup) {
 }
 
 function buttonByAriaLabel(element, label) {
-  const button = element.shadowRoot.querySelector(
-    `button[aria-label='${label}']`
-  );
-  expect(button).not.toBeNull();
+  const button = dualListRoots(element)
+    .map((root) => root.querySelector(`button[aria-label='${label}']`))
+    .find((found) => found !== null);
+  expect(button).toBeDefined();
   return button;
 }
 
@@ -438,56 +443,6 @@ describe("c-new-book", () => {
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }
     });
-  });
-
-  // J4
-  it("moves tags between the two lists in the order of the metadata", async () => {
-    const element = await mount();
-
-    // Two marked values go to «Seleccionadas», in the order of the metadata.
-    await click(groupItem(element, AVAILABLE, "Fantasía"));
-    await click(groupItem(element, AVAILABLE, "Ciencia ficción"));
-    expect(pressedCount(element)).toBe(2);
-    await click(buttonByAriaLabel(element, "Pasar a seleccionadas"));
-    expect(groupTexts(element, AVAILABLE)).toEqual(["Aventuras", "Clásico"]);
-    expect(groupTexts(element, SELECTED)).toEqual([
-      "Ciencia ficción",
-      "Fantasía"
-    ]);
-    expect(pressedCount(element)).toBe(0);
-
-    // Pressing a value twice unmarks it.
-    await click(groupItem(element, AVAILABLE, "Clásico"));
-    expect(
-      groupItem(element, AVAILABLE, "Clásico").getAttribute("aria-pressed")
-    ).toBe("true");
-    await click(groupItem(element, AVAILABLE, "Clásico"));
-    expect(
-      groupItem(element, AVAILABLE, "Clásico").getAttribute("aria-pressed")
-    ).toBe("false");
-
-    // ◀ gives the value back at its original position.
-    await click(groupItem(element, SELECTED, "Ciencia ficción"));
-    await click(buttonByAriaLabel(element, "Quitar de seleccionadas"));
-    expect(groupTexts(element, AVAILABLE)).toEqual([
-      "Aventuras",
-      "Ciencia ficción",
-      "Clásico"
-    ]);
-    expect(groupTexts(element, SELECTED)).toEqual(["Fantasía"]);
-
-    // ▶ with nothing marked in «Disponibles» does nothing, even if «Seleccionadas» has marks.
-    await click(groupItem(element, SELECTED, "Fantasía"));
-    await click(buttonByAriaLabel(element, "Pasar a seleccionadas"));
-    expect(groupTexts(element, AVAILABLE)).toEqual([
-      "Aventuras",
-      "Ciencia ficción",
-      "Clásico"
-    ]);
-    expect(groupTexts(element, SELECTED)).toEqual(["Fantasía"]);
-    expect(
-      groupItem(element, SELECTED, "Fantasía").getAttribute("aria-pressed")
-    ).toBe("true");
   });
 
   // J5
