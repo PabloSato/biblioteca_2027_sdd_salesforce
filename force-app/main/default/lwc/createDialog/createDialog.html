@@ -1,0 +1,65 @@
+<template>
+  <div class="overlay">
+    <div
+      class="card dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label={heading}
+      onkeydown={handleKeydown}
+    >
+      <h2 class="dialog-title">{heading}</h2>
+      <template lwc:if={hasPath}>
+        <p class="dialog-line">En: {path}</p>
+      </template>
+      <div class="field">
+        <label for="dialog-name">Nombre *</label>
+        <input
+          id="dialog-name"
+          data-id="dialog-name"
+          class={nameClass}
+          aria-invalid={nameInvalid}
+          value={typedName}
+          oninput={handleNameInput}
+        />
+        <template lwc:if={error}>
+          <p class="field-error">{error}</p>
+        </template>
+      </div>
+      <template lwc:if={hasUniverse}>
+        <div class="field">
+          <label for="dialog-universe">Universo</label>
+          <select
+            id="dialog-universe"
+            class="control"
+            onchange={handleUniverseChange}
+          >
+            <template for:each={universeItems} for:item="o">
+              <option key={o.key} value={o.value} selected={o.selected}>
+                {o.label}
+              </option>
+            </template>
+          </select>
+        </div>
+      </template>
+      <p class="dialog-note">{note}</p>
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="button"
+          disabled={creating}
+          onclick={handleCancel}
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="button button_primary"
+          disabled={creating}
+          onclick={handleCreate}
+        >
+          Crear
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

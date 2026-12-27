@@ -30,5 +30,6 @@ Durable lessons on running `sf` commands and the gates, moved from `status.md` (
 - `run-deploy.sh` deploys only the changed `force-app` files and runs the changed tests
   plus `<Class>Test` of each changed class: a class covered only by a test with another
   name fails the 75 % per-class coverage unless that test changes too (branch 012).
+- A `cd` (or `&&` with one) leaves the shell, and the subagents that inherit it, outside `/app/workspace`: `scripts/gates/*` is then not found and `test-writer` cannot run the red. Never use them; work with paths from `/app/workspace` — branch 022.
 - `run-deploy.sh` does not print the coverage percentage of a class: the pre-push measures it
   (≥ 90 % per class). Do not report a coverage figure after the deploy — branch 020.

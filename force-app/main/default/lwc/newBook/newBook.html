@@ -18,35 +18,13 @@
     <template lwc:elseif={showForm}>
       <template lwc:if={showBookCards}>
         <section class="card">
-          <div class="row row_end">
-            <div class="field field_google">
-              <label for="isbn-query"
-                >Rellenar con el ISBN (Google Books)</label
-              >
-              <input
-                id="isbn-query"
-                class="control"
-                inputmode="numeric"
-                value={isbnQuery}
-                oninput={handleIsbnQueryInput}
-                onkeydown={handleIsbnQueryKeydown}
-              />
-            </div>
-            <button
-              type="button"
-              class="button"
-              data-id="isbn-search"
-              disabled={searchDisabled}
-              onclick={handleSearch}
-            >
-              {searchLabel}
-            </button>
-          </div>
-          <template lwc:if={googleMessage}>
-            <p class={googleClass} data-id="google-message" aria-live="polite">
-              {googleMessage}
-            </p>
-          </template>
+          <c-isbn-lookup
+            disabled={saving}
+            found-message={isbnFoundMessage}
+            not-found-message={isbnNotFoundMessage}
+            error-message={isbnErrorMessage}
+            onfound={handleIsbnFound}
+          ></c-isbn-lookup>
         </section>
       </template>
 
@@ -115,91 +93,15 @@
                 </label>
               </div>
 
-              <div class="field" role="group" aria-label="Etiquetas">
-                <span class="group-title">Etiquetas</span>
-                <div class="dual">
-                  <div class="field dual-list">
-                    <span class="label">Disponibles</span>
-                    <div
-                      class="list"
-                      role="group"
-                      aria-label="Etiquetas: disponibles"
-                    >
-                      <template for:each={availableTags} for:item="o">
-                        <button
-                          key={o.value}
-                          type="button"
-                          class={o.className}
-                          aria-pressed={o.pressed}
-                          data-value={o.value}
-                          data-list="tags"
-                          onclick={handleListToggle}
-                        >
-                          {o.label}
-                        </button>
-                      </template>
-                    </div>
-                  </div>
-                  <div class="arrows">
-                    <button
-                      type="button"
-                      class="button button_arrow"
-                      aria-label="Pasar a seleccionadas"
-                      data-list="tags"
-                      onclick={handleListAdd}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                      >
-                        <path d="M5 2l7 6-7 6z"></path>
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="button button_arrow"
-                      aria-label="Quitar de seleccionadas"
-                      data-list="tags"
-                      onclick={handleListRemove}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                      >
-                        <path d="M11 2L4 8l7 6z"></path>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="field dual-list">
-                    <span class="label">Seleccionadas</span>
-                    <div
-                      class="list"
-                      role="group"
-                      aria-label="Etiquetas: seleccionadas"
-                    >
-                      <template for:each={chosenTags} for:item="o">
-                        <button
-                          key={o.value}
-                          type="button"
-                          class={o.className}
-                          aria-pressed={o.pressed}
-                          data-value={o.value}
-                          data-list="tags"
-                          onclick={handleListToggle}
-                        >
-                          {o.label}
-                        </button>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <c-dual-list
+                label="Etiquetas"
+                selected-label="Seleccionadas"
+                add-label="Pasar a seleccionadas"
+                remove-label="Quitar de seleccionadas"
+                options={tagOptions}
+                value={selectedTags}
+                onchange={handleTagsChange}
+              ></c-dual-list>
 
               <div class="row">
                 <div class="field field_saga">
@@ -395,370 +297,20 @@
             <p class="note">Se guardará solo el libro, sin ejemplar.</p>
           </template>
           <template lwc:else>
-            <div class="row row_nowrap">
-              <template lwc:if={showCover}>
-                <img
-                  class="cover"
-                  src={coverUrl}
-                  alt=""
-                  onerror={handleCoverError}
-                />
-              </template>
-              <template lwc:else>
-                <div class="cover cover_empty">Sin portada</div>
-              </template>
-              <div class="stack">
-                <div class="field">
-                  <label for="edition-name">Nombre de la edición *</label>
-                  <input
-                    id="edition-name"
-                    class={editionNameClass}
-                    aria-invalid={editionNameInvalidAttribute}
-                    value={editionName}
-                    oninput={handleEditionNameInput}
-                  />
-                  <template lwc:if={editionNameInvalid}>
-                    <p class="field-error">Falta el nombre de la edición.</p>
-                  </template>
-                </div>
-                <div class="field">
-                  <label for="cover-url">URL de portada</label>
-                  <input
-                    id="cover-url"
-                    class="control"
-                    value={coverUrl}
-                    oninput={handleCoverInput}
-                  />
-                </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="field field_isbn">
-                <label for="edition-isbn">ISBN</label>
-                <input
-                  id="edition-isbn"
-                  class="control"
-                  value={isbn}
-                  oninput={handleIsbnInput}
-                />
-              </div>
-              <div class="field field_pages">
-                <label for="edition-pages">Páginas *</label>
-                <input
-                  id="edition-pages"
-                  type="number"
-                  class={pagesClass}
-                  aria-invalid={pagesInvalidAttribute}
-                  value={pages}
-                  oninput={handlePagesInput}
-                />
-                <template lwc:if={pagesError}>
-                  <p class="field-error">{pagesError}</p>
-                </template>
-              </div>
-            </div>
-            <div class="field">
-              <label for="edition-type">Tipo de edición *</label>
-              <select
-                id="edition-type"
-                class={editionTypeClass}
-                aria-invalid={editionTypeInvalidAttribute}
-                onchange={handleEditionTypeChange}
-              >
-                <template for:each={editionTypeItems} for:item="o">
-                  <option key={o.key} value={o.value} selected={o.selected}>
-                    {o.label}
-                  </option>
-                </template>
-              </select>
-              <template lwc:if={editionTypeInvalid}>
-                <p class="field-error">Falta el tipo de edición.</p>
-              </template>
-            </div>
-
-            <div class="field" role="group" aria-label="Idiomas">
-              <span class="group-title">Idiomas</span>
-              <div class="dual">
-                <div class="field dual-list">
-                  <span class="label">Disponibles</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Idiomas: disponibles"
-                  >
-                    <template for:each={availableLanguages} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="languages"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-                <div class="arrows">
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Pasar idiomas a seleccionados"
-                    data-list="languages"
-                    onclick={handleListAdd}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M5 2l7 6-7 6z"></path>
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    class="button button_arrow"
-                    aria-label="Quitar idiomas de seleccionados"
-                    data-list="languages"
-                    onclick={handleListRemove}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                    >
-                      <path d="M11 2L4 8l7 6z"></path>
-                    </svg>
-                  </button>
-                </div>
-                <div class="field dual-list">
-                  <span class="label">Seleccionados</span>
-                  <div
-                    class="list"
-                    role="group"
-                    aria-label="Idiomas: seleccionados"
-                  >
-                    <template for:each={chosenLanguages} for:item="o">
-                      <button
-                        key={o.value}
-                        type="button"
-                        class={o.className}
-                        aria-pressed={o.pressed}
-                        data-value={o.value}
-                        data-list="languages"
-                        onclick={handleListToggle}
-                      >
-                        {o.label}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="field field_collection">
-                <label for="edition-collection">Colección</label>
-                <div class="inline">
-                  <select
-                    id="edition-collection"
-                    class="control"
-                    onchange={handleCollectionChange}
-                  >
-                    <template for:each={collectionItems} for:item="o">
-                      <option key={o.key} value={o.value} selected={o.selected}>
-                        {o.label}
-                      </option>
-                    </template>
-                  </select>
-                  <button
-                    type="button"
-                    class="button"
-                    aria-label="Nueva colección"
-                    data-kind="collection"
-                    disabled={saving}
-                    onclick={handleNew}
-                  >
-                    Nueva
-                  </button>
-                </div>
-              </div>
-              <div class="field field_number">
-                <label for="collection-number">Nº en la colección</label>
-                <input
-                  id="collection-number"
-                  type="number"
-                  class={collectionNumberClass}
-                  aria-invalid={collectionNumberInvalidAttribute}
-                  disabled={noCollection}
-                  value={collectionNumber}
-                  oninput={handleCollectionNumberInput}
-                />
-                <template lwc:if={collectionNumberError}>
-                  <p class="field-error">{collectionNumberError}</p>
-                </template>
-              </div>
-            </div>
-
-            <div
-              class="location"
-              role="group"
-              aria-label="Ubicación de la copia"
-            >
-              <span class="group-title">Ubicación de la copia</span>
-              <div class="row">
-                <div class="field field_location">
-                  <label for="location-house">Casa *</label>
-                  <div class="inline">
-                    <select
-                      id="location-house"
-                      class={houseField.className}
-                      aria-invalid={houseField.invalid}
-                      disabled={houseField.disabled}
-                      data-level="house"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={houseField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva casa"
-                      data-kind="house"
-                      disabled={houseField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={houseField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-room">Habitación *</label>
-                  <div class="inline">
-                    <select
-                      id="location-room"
-                      class={roomField.className}
-                      aria-invalid={roomField.invalid}
-                      disabled={roomField.disabled}
-                      data-level="room"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={roomField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva habitación"
-                      data-kind="room"
-                      disabled={roomField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={roomField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-bookcase">Estantería *</label>
-                  <div class="inline">
-                    <select
-                      id="location-bookcase"
-                      class={bookcaseField.className}
-                      aria-invalid={bookcaseField.invalid}
-                      disabled={bookcaseField.disabled}
-                      data-level="bookcase"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={bookcaseField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva estantería"
-                      data-kind="bookcase"
-                      disabled={bookcaseField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={bookcaseField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-                <div class="field field_location">
-                  <label for="location-shelf">Balda *</label>
-                  <div class="inline">
-                    <select
-                      id="location-shelf"
-                      class={shelfField.className}
-                      aria-invalid={shelfField.invalid}
-                      disabled={shelfField.disabled}
-                      data-level="shelf"
-                      onchange={handleLocationChange}
-                    >
-                      <template for:each={shelfField.items} for:item="o">
-                        <option
-                          key={o.key}
-                          value={o.value}
-                          selected={o.selected}
-                        >
-                          {o.label}
-                        </option>
-                      </template>
-                    </select>
-                    <button
-                      type="button"
-                      class="button"
-                      aria-label="Nueva balda"
-                      data-kind="shelf"
-                      disabled={shelfField.newDisabled}
-                      onclick={handleNew}
-                    >
-                      Nueva
-                    </button>
-                  </div>
-                  <template lwc:if={shelfField.hasError}>
-                    <p class="field-error">Falta la ubicación de la copia.</p>
-                  </template>
-                </div>
-              </div>
-            </div>
+            <c-edition-fields
+              edition-types={editionTypeOptions}
+              languages={languageOptions}
+              collections={collectionOptions}
+              houses={houseOptions}
+              rooms={roomOptions}
+              bookcases={bookcaseOptions}
+              shelves={shelfOptions}
+              value={editionValue}
+              disabled={saving}
+              dialog-note={dialogNote}
+              onchange={handleEditionChange}
+              onoptionschange={handleEditionOptions}
+            ></c-edition-fields>
           </template>
         </section>
       </div>
@@ -784,71 +336,15 @@
       </div>
 
       <template lwc:if={dialog}>
-        <div class="overlay">
-          <div
-            class="card dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={dialog.title}
-            onkeydown={handleDialogKeydown}
-          >
-            <h2 class="dialog-title">{dialog.title}</h2>
-            <template lwc:if={dialog.where}>
-              <p class="dialog-line">En: {dialog.where}</p>
-            </template>
-            <div class="field">
-              <label for="dialog-name">Nombre *</label>
-              <input
-                id="dialog-name"
-                data-id="dialog-name"
-                class={dialogNameClass}
-                aria-invalid={dialogNameInvalid}
-                value={dialog.name}
-                oninput={handleDialogNameInput}
-              />
-              <template lwc:if={dialog.error}>
-                <p class="field-error">{dialog.error}</p>
-              </template>
-            </div>
-            <template lwc:if={dialog.isSaga}>
-              <div class="field">
-                <label for="dialog-universe">Universo</label>
-                <select
-                  id="dialog-universe"
-                  class="control"
-                  onchange={handleDialogUniverseChange}
-                >
-                  <template for:each={dialogUniverseItems} for:item="o">
-                    <option key={o.key} value={o.value} selected={o.selected}>
-                      {o.label}
-                    </option>
-                  </template>
-                </select>
-              </div>
-            </template>
-            <p class="dialog-note">
-              Se crea ahora y se queda aunque canceles el libro.
-            </p>
-            <div class="dialog-actions">
-              <button
-                type="button"
-                class="button"
-                disabled={dialog.creating}
-                onclick={handleDialogCancel}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                class="button button_primary"
-                disabled={dialog.creating}
-                onclick={handleDialogCreate}
-              >
-                Crear
-              </button>
-            </div>
-          </div>
-        </div>
+        <c-create-dialog
+          heading={dialog.title}
+          name={dialog.name}
+          object-api-name={dialog.objectApiName}
+          note={dialog.note}
+          universe-options={dialogUniverseOptions}
+          oncreated={handleDialogCreated}
+          onclose={handleDialogClose}
+        ></c-create-dialog>
       </template>
     </template>
 

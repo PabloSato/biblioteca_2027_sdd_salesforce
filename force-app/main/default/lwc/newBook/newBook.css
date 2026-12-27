@@ -74,61 +74,6 @@
   gap: 12px;
 }
 
-.row_nowrap {
-  flex-wrap: nowrap;
-}
-
-.stack {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.cover {
-  box-sizing: border-box;
-  flex: 0 0 104px;
-  width: 104px;
-  height: 156px;
-  border-radius: 4px;
-  object-fit: cover;
-}
-
-.cover_empty {
-  display: flex;
-  align-items: flex-end;
-  padding: 10px;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--library-color-placeholder-text);
-  background: var(--library-color-placeholder-background);
-}
-
-.field_isbn {
-  flex: 2 1 180px;
-}
-
-.field_pages {
-  flex: 1 1 100px;
-}
-
-.field_collection {
-  flex: 1 1 230px;
-}
-
-.field_location {
-  flex: 1 1 200px;
-}
-
-.location {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 18px;
-  border-top: 1px solid var(--library-color-divider);
-}
-
 .card_error {
   border-color: var(--library-color-error);
 }
@@ -158,10 +103,6 @@ label,
 .label {
   font-size: 14px;
   color: var(--library-color-text-muted);
-}
-
-.group-title {
-  font-weight: 600;
 }
 
 .field_saga {
@@ -232,7 +173,6 @@ select.control:not(.control_role) {
 
 .control:focus-visible,
 .button:focus-visible,
-.item:focus-visible,
 .check input:focus-visible {
   outline: 2px solid var(--library-color-focus);
   outline-offset: 2px;
@@ -255,26 +195,6 @@ select.control:not(.control_role) {
   color: var(--library-color-text-muted);
 }
 
-/* The «Rellenar con el ISBN (Google Books)» card. */
-.field_google {
-  flex: 0 1 380px;
-}
-
-.google-message {
-  margin: 0;
-  padding: 12px 14px;
-  color: var(--library-color-text);
-  border-radius: 6px;
-}
-
-.google-message_info {
-  background: var(--library-color-info-background);
-}
-
-.google-message_warning {
-  background: var(--library-color-warning-background);
-}
-
 .check {
   display: inline-flex;
   align-items: center;
@@ -290,49 +210,6 @@ select.control:not(.control_role) {
   height: 18px;
   margin: 0;
   accent-color: var(--library-color-brand);
-}
-
-.dual {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.dual-list {
-  flex: 1 1 0;
-}
-
-.list {
-  box-sizing: border-box;
-  height: 148px;
-  padding: 4px 0;
-  overflow-y: auto;
-  border: 1px solid var(--library-color-field-border);
-  border-radius: 6px;
-}
-
-.item {
-  display: block;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 12px;
-  font: inherit;
-  color: var(--library-color-text);
-  text-align: left;
-  background: var(--library-color-surface);
-  border: 0;
-  cursor: pointer;
-}
-
-.item_marked {
-  background: var(--library-color-selected-background);
-}
-
-.arrows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 24px;
 }
 
 .button {
@@ -352,11 +229,6 @@ select.control:not(.control_role) {
 .button_primary {
   color: var(--library-color-surface);
   background: var(--library-color-brand);
-}
-
-.button_arrow {
-  width: 44px;
-  padding: 0;
 }
 
 .button_quiet {
@@ -428,44 +300,4 @@ select.control:not(.control_role) {
 
 .inline .control {
   min-width: 0;
-}
-
-/* The dialog to create a record on the fly. */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  box-sizing: border-box;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--library-color-overlay);
-}
-
-.dialog {
-  width: 100%;
-  max-width: 440px;
-}
-
-.dialog-title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.2;
-}
-
-.dialog-line {
-  margin: 0;
-}
-
-.dialog-note {
-  margin: 0;
-  font-size: 14px;
-  color: var(--library-color-text-muted);
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
 }

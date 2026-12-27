@@ -1,0 +1,75 @@
+<template>
+  <div class="field" role="group" aria-label={label}>
+    <span class="group-title">{label}</span>
+    <div class="dual">
+      <div class="field dual-list">
+        <span class="label">Disponibles</span>
+        <div class="list" role="group" aria-label={availableGroupLabel}>
+          <template for:each={availableItems} for:item="o">
+            <button
+              key={o.value}
+              type="button"
+              class={o.className}
+              aria-pressed={o.pressed}
+              data-value={o.value}
+              onclick={handleToggle}
+            >
+              {o.label}
+            </button>
+          </template>
+        </div>
+      </div>
+      <div class="arrows">
+        <button
+          type="button"
+          class="button button_arrow"
+          aria-label={addLabel}
+          onclick={handleAdd}
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+          >
+            <path d="M5 2l7 6-7 6z"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="button button_arrow"
+          aria-label={removeLabel}
+          onclick={handleRemove}
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+          >
+            <path d="M11 2L4 8l7 6z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="field dual-list">
+        <span class="label">{selectedLabel}</span>
+        <div class="list" role="group" aria-label={chosenGroupLabel}>
+          <template for:each={chosenItems} for:item="o">
+            <button
+              key={o.value}
+              type="button"
+              class={o.className}
+              aria-pressed={o.pressed}
+              data-value={o.value}
+              onclick={handleToggle}
+            >
+              {o.label}
+            </button>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
