@@ -1,24 +1,24 @@
 ---
 name: custom-object-metadata
-description: Project rules for writing Salesforce custom object metadata in force-app/main/default/objects/ - custom objects, custom fields (including lookups, master-detail, formulas, picklists bound to global value sets) and validation rules, for new or existing objects, plus their entries in the LibraryManager permission set. Use whenever you create or change an .object-meta.xml, .field-meta.xml or .validationRule-meta.xml file. Do NOT use for Apex, triggers, LWC, global value set definitions, layouts or data.
+description: Project rules for writing Salesforce custom object metadata in force-app/main/default/ - custom objects, custom fields (including lookups, master-detail, formulas, picklists bound to global value sets), validation rules and global value sets, new or existing, plus the entries for objects and fields in the LibraryManager permission set. Use whenever you create or change an .object-meta.xml, .field-meta.xml, .validationRule-meta.xml or .globalValueSet-meta.xml file. Do NOT use for Apex, triggers, LWC, layouts or data.
 ---
 
 # Custom object metadata (biblioteca)
 
-Source-format XML in `force-app/main/default/objects/<Object>/`. Project rules first, then the Salesforce rules that prevent deploy errors.
+Source-format XML in `force-app/main/default/objects/<Object>/` and `force-app/main/default/globalValueSets/`. Project rules first, then the Salesforce rules that prevent deploy errors.
 
 ## How to work
 
 1. **No generators.** `sf schema generate sobject` and `sf schema generate field` are interactive: write the XML by hand.
 2. **Look before you write.** Search `force-app/main/default/` for an existing equivalent (object, field, global value set). Reuse or report it; never duplicate.
 3. **Copy the house style.** Before writing a file, open an existing file of the same kind (same field type, same kind of object) and follow its structure and tag order.
-4. **Never invent** names, values, types, lengths, relationship options or messages. If the task does not state something you need and this skill gives no default for it, stop and say what is missing.
+4. **Never invent** names, values, types, lengths, relationship options or messages. If the task does not state something you need and this skill gives no default for it, or the task contradicts itself, stop before writing any file and say what is missing or unclear. No partial work.
 
 ## Project conventions
 
 - **API names in English, labels in Spanish.** Object and field API names: `Words_With_Underscores__c`. Validation rule names: same style, without `__c`.
 - **Picklist values:** `<fullName>` in English PascalCase (`InProgress`), `<label>` in Spanish Title Case («En Progreso»).
-- **Global value sets:** fields reference them with `<valueSetName>` (bare name, no `__gvs`) and `<restricted>true</restricted>`. Creating or changing a global value set is not part of this skill.
+- **Global value sets:** fields reference them with `<valueSetName>` (bare name, no `__gvs`) and `<restricted>true</restricted>`. Values are created and changed in the metadata file, never in Setup.
 - **Descriptions:** every NEW object and every NEW field gets a one-line `<description>` in Spanish saying why it exists. When you change an object that has a description, update it if it no longer fits. Existing objects or fields without a description: leave them as they are unless the task asks. No confirmation step.
 - **Help text:** `<inlineHelpText>` in Spanish only when it adds something the label does not say (e.g. «Solo para libros sin saga»). Otherwise omit it.
 - **Object features:** main objects (books, editions, authors, catalogs, locations) get `<enableSearch>` and `<enableReports>` `true`. No activities, no history. Junction objects get none of these tags.
@@ -46,6 +46,7 @@ Source-format XML in `force-app/main/default/objects/<Object>/`. Project rules f
 - `<sharingModel>`: `ReadWrite`, or `ControlledByParent` if the object has a master-detail field. Adding a master-detail to an existing object means changing its `<sharingModel>` too.
 - AutoNumber name field: `<displayFormat>` with `{0…}` and `<startingNumber>1`.
 - No `<fullName>` at the root: the API name comes from the file name.
+- NEVER `<gender>`: the org default language is `en_US` and the deploy fails.
 - Reserved words are not valid API names (`Select`, `From`, `Where`, `Limit`, `Order`, `Group`, `User`, `External`, `View`, `Type`, `Date`, `Number`).
 
 ### Fields (`fields/<Field>__c.field-meta.xml`)
@@ -65,6 +66,13 @@ Source-format XML in `force-app/main/default/objects/<Object>/`. Project rules f
 
 - `<fullName>`, `<active>true`, `<errorConditionFormula>`, `<errorMessage>`.
 - Name: letters, digits and single underscores; starts with a letter; no `__c`; does not end with `_`.
+
+### Global value sets (`globalValueSets/<Name>.globalValueSet-meta.xml`)
+
+- One `<customValue>` per value, with `<fullName>`, `<default>` and `<label>` in that order; then `<masterLabel>` (in Spanish) and `<sorted>`.
+- `<default>false</default>` on every value and `<sorted>false</sorted>`, unless the task says otherwise. With `<sorted>false`, users see the values in file order.
+- No `<fullName>` at the root: the API name comes from the file name. Name new ones like the files already there.
+- No entry in `LibraryManager`: only the fields that use the set need one.
 
 ## Report
 

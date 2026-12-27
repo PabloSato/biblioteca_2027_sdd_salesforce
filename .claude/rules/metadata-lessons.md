@@ -14,9 +14,9 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - Use `sf` generators when they run non-interactively (Apex class/trigger, tab); otherwise
   hand-write the XML at its standard path/name and validate by deploy — owner decision,
   because the sobject/field generators are interactive.
-- Custom objects and fields, and their `LibraryManager` permissions, are written by the
-  `sf-admin` subagent (owner verdict, branch 001: yes).
-
+- Custom objects, fields, validation rules and global value sets, and the `LibraryManager`
+  permissions for objects and fields, are written following the `custom-object-metadata`
+  skill.
 - A system-written field is read-only in `LibraryManager` (`editable=false`,
   `readable=true`); `LibraryReader` gets no entry, because `viewAllFields` without edit
   already makes it read-only — branch 014.
