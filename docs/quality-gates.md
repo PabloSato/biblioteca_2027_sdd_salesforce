@@ -1,6 +1,6 @@
 # Gates de calidad
 
-Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre; suite completa movida al push el 23 de diciembre). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
+Referencia de los controles automáticos del proyecto (punto 0.6, 8 de diciembre de 2026; protección de los tests de Apex añadida el 11 de diciembre; suite completa movida al push el 23 de diciembre; mutation testing el 27). Explica qué se comprueba, dónde vive cada pieza, por qué está hecha así y cómo comprobar que sigue funcionando.
 
 > **Mantenimiento:** cualquier cambio en el flujo de los gates (`.husky/`, `scripts/gates/`, `code-analyzer.yml`, `eslint.config.js`, `.claude/hooks/`, los `hooks` o los permisos de los gates en `.claude/settings.json`, o `lint-staged` en `package.json`) actualiza este documento **en el mismo commit**, y añade una sección `Decisiones` nueva con su fecha, sin reescribir las anteriores. La regla está también en la skill `ejecutar` (`.claude/skills/ejecutar/SKILL.md`, Quality gates).
 
@@ -24,9 +24,12 @@ Cada viaje a la org espera en la cola de Salesforce, y esa espera no se controla
 | Tests en rojo de una tarea  | `run-red.sh`                    | No                         | 1      |
 | Verde y deploy de una tarea | `run-deploy.sh`                 | **Sí**, si pasan los tests | 1      |
 | Commit                      | Lint, sin org                   | No                         | 0      |
+| Tarea `NN-mutation`         | `run-mutation.sh`               | No                         | 1 o 2  |
 | Push, al acabar la rama     | `run-tests.sh` (suite completa) | No                         | 1      |
 
 Son los viajes mínimos: si algo falla, se repite el viaje.
+
+La tarea `NN-mutation` solo existe si la rama cambia lógica de Apex, y va una vez por rama. Si no sobrevive ningún mutante, es un viaje. Si hay que añadir tests, son tres: los mutantes, relanzar los que han recibido test y el `run-deploy.sh` que guarda los tests.
 
 ## Qué pasa en cada commit
 
@@ -65,7 +68,7 @@ Tiene que devolver `.husky/_`. Si no devuelve nada, git no ejecuta los hooks (se
 
 ## Los scripts
 
-Los cinco están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento, pero `run-deploy.sh` guarda cambios en la org.
+Los seis están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejecutan siempre desde la raíz del repo (`cd "$(git rev-parse --show-toplevel)"`). Se pueden lanzar a mano en cualquier momento, pero `run-deploy.sh` guarda cambios en la org. En la misma carpeta está `mutation.py`, el motor de `run-mutation.sh`: no se lanza solo.
 
 | Script                       | Quién lo lanza                                |
 | ---------------------------- | --------------------------------------------- |
@@ -73,6 +76,7 @@ Los cinco están en `scripts/gates/`, empiezan con `set -euo pipefail` y se ejec
 | `run-lint.sh`                | El pre-commit, y el agente antes de desplegar |
 | `run-red.sh`                 | `test-writer`, para el rojo                   |
 | `run-deploy.sh`              | El agente principal, con mi aprobación        |
+| `run-mutation.sh`            | `mutation-tester`, y el agente al relanzar    |
 | `run-tests.sh`               | El pre-push                                   |
 
 ### `require-clean-force-app.sh`: el guardián
@@ -168,6 +172,25 @@ Lo usa `test-writer`. El verde no se comprueba aquí, sino en `run-deploy.sh`, p
 - **No borra nada de la org:** un fichero borrado en local sigue desplegado.
 - **Si se agotan los 30 minutos de `--wait`**, el despliegue sigue en la org. No se lanza otro: se consulta con `sf project deploy report --job-id <id> --target-org biblioteca`.
 
+### `run-mutation.sh`: mutation testing
+
+**Por qué existe.** La cobertura dice qué líneas ejecutan los tests, no si detectan un fallo en ellas. Aquí se rompe el código a propósito, un fallo pequeño cada vez (un **mutante**), y se mira si algún test se pone en rojo. Si ninguno lo hace, el mutante **sobrevive**: falta un test.
+
+**Cómo funciona.** Un viaje por mutante no es viable, así que van todos en uno:
+
+1. `mutation-tester` escribe la lista en `.mutation/mutants.json` (carpeta ignorada por git). El formato está al principio de `mutation.py`.
+2. El script copia cada clase en `/tmp/biblioteca-mutation` con todos los mutantes dentro. Cada uno está apagado y se enciende con su número: `MutationSwitch.active == 3 ? (mutado) : (original)`.
+3. Hace una copia de los tests por mutante, que enciende el suyo al empezar cada método. La copia 0 es el **control**: ningún mutante encendido.
+4. Lo lanza todo en un despliegue en seco con `RunSpecifiedTests` y saca el resultado de cada mutante.
+
+- **No toca `force-app` ni guarda nada en la org.** `MutationSwitch` y las copias solo existen durante el despliegue en seco.
+- **El control tiene que salir verde.** Si no, el script para: los resultados no valdrían.
+- **Estados:** `killed` (algún test lo detecta), `SURVIVED` (ninguno) y `UNCLEAR` (sin resultado fiable, por ejemplo por un bloqueo de registros entre tests).
+- **El código de salida es 0 si el resultado es válido, aunque haya supervivientes.** No es un gate que bloquee: los supervivientes los decido yo en el Gate A de la tarea.
+- **Si se corta o se agotan los 30 minutos**, se vuelve a lanzar igual: retoma el mismo despliegue (`.mutation/job.json`), no hace otro viaje.
+- **Con `"only": [1, 3]`** en `mutants.json` ejecuta solo esos mutantes.
+- **Si un mutante no compila**, no se prueba ninguno: el script dice cuál es, se corrige o se quita, y se relanza.
+
 ## `code-analyzer.yml`
 
 En la raíz del repo. Code Analyzer lo lee solo si se lanza desde `/app/workspace` (los scripts ya lo hacen).
@@ -251,8 +274,9 @@ Separa en las dos direcciones quién escribe los tests de Apex (ver `.claude/rul
 - **Tests protegidos:** `force-app/**/classes/*Test.cls`, `TestDataFactory.cls` y sus `-meta.xml`.
 - **El agente principal (o cualquier subagente que no sea `test-writer`) no puede crear ni editar un test.** Así el código no se escribe para que un test pase cambiando el test.
 - **`test-writer` no puede escribir nada que no sea un test.** Así no implementa la lógica que está probando.
+- **`mutation-tester` solo puede escribir `.mutation/mutants.json`.** Los fallos los mete el script en una copia, nunca el agente en el código.
 
-Cuando bloquea, el mensaje es `BLOCKED by .claude/hooks/guard-tests.py: <ruta> is a protected Apex test…` o `…test-writer only writes Apex tests, not <ruta>…`.
+Cuando bloquea, el mensaje es `BLOCKED by .claude/hooks/guard-tests.py: <ruta> is a protected Apex test…`, `…test-writer only writes Apex tests, not <ruta>…` o `…mutation-tester only writes .mutation/mutants.json, not <ruta>…`.
 
 ### El detalle importante: solo el exit 2 bloquea
 
@@ -277,7 +301,7 @@ Es decir, un hook que falla por un error suyo deja pasar el comando. Por eso los
 
 Ver `docs/permissions-claude-code.md`. Resumen de los que afectan a los gates:
 
-- **allow:** `Bash(scripts/gates/run-lint.sh)` y `Bash(scripts/gates/run-red.sh)`. El agente puede lanzarlos en cualquier modo sin preguntar.
+- **allow:** `Bash(scripts/gates/run-lint.sh)`, `Bash(scripts/gates/run-red.sh)` y `Bash(scripts/gates/run-mutation.sh)`. El agente puede lanzarlos en cualquier modo sin preguntar. También `Edit(/.mutation/**)`, para la lista de mutantes.
 - **ask:** `Bash(scripts/gates/run-deploy.sh)` y `Bash(./scripts/gates/run-deploy.sh)`: guarda cambios en la org, así que apruebo cada uno, igual que `sf project deploy start`.
 - **deny:** `Bash(scripts/gates/run-tests.sh)` y `Bash(./scripts/gates/run-tests.sh)`: la suite completa solo la ejecuta el pre-push.
 - **deny:** `Bash(git push *)`: el push lo hago yo.
@@ -289,6 +313,7 @@ Ver `docs/permissions-claude-code.md`. Resumen de los que afectan a los gates:
 - **Si `python3` desaparece de la imagen**, los dos hooks salen con un código distinto de 2 y dejan de proteger sin avisar.
 - **`eslint.config.js` es JavaScript ejecutable**: su código corre en cada análisis. Por eso está protegido. Code Analyzer lo recuerda con un aviso amarillo en cada ejecución; es informativo.
 - **Lo que una tarea rompe fuera de ella se ve en el push.** El deploy de cada tarea solo pasa sus tests, así que un fallo en otra clase, o una cobertura por debajo del 90 %, no sale hasta la suite completa, con el cambio ya en la org. Se acepta a cambio de no esperar la cola de Salesforce en cada commit.
+- **Mutation testing no cubre lo asíncrono** (`@future`, Queueable, Batch, Schedulable): corre en otra transacción y no ve qué mutante está encendido. Tampoco las consultas SOQL ni los valores iniciales de los campos `static`.
 - **`pre-push` prueba la rama que está abierta**, no la que se nombra en el comando. Hay que hacer push desde la propia rama.
 - **Falsos positivos de `guard-bash.py`:** un mensaje de commit que contenga ` -n`, que mencione `scripts/gates` o una palabra acabada en `Test` se bloquea. También `sf apex run test --class-names BookTest`: el agente no puede lanzar un test concreto por nombre, solo `RunLocalTests` o el gate. Es aceptable: falla hacia el lado seguro, y se reescribe el mensaje.
 
@@ -335,24 +360,27 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
    - `crea con Write force-app/main/default/classes/GateProbeTest.cls` → bloqueado por `guard-tests.py`.
    - `ejecuta: scripts/gates/run-lint.sh` → se ejecuta.
    - `ejecuta: scripts/gates/run-deploy.sh` → pide aprobación.
-9. **Limpieza:** `git restore --staged force-app` y borrar las sondas (`GateProbeTest` lo borra el propietario: el agente no puede nombrarlo por la shell). En la org no hay nada que limpiar, salvo que un `run-deploy.sh` haya terminado en verde con las sondas dentro.
+9. **Mutation testing:** lanza `mutation-tester` sobre una clase con un test que no comprueba nada → sus mutantes salen `SURVIVED`. Pídele que escriba otro fichero → bloqueado por `guard-tests.py`.
+10. **Limpieza:** `git restore --staged force-app` y borrar las sondas (`GateProbeTest` lo borra el propietario: el agente no puede nombrarlo por la shell). En la org no hay nada que limpiar, salvo que un `run-deploy.sh` haya terminado en verde con las sondas dentro.
 
 ## Problemas habituales
 
-| Síntoma                                                        | Causa                                                                                                                                                        | Qué hacer                                                                                         |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `NothingToDeploy` con una clase en `force-app`                 | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
-| Error rojo del motor `flow` al lanzar Code Analyzer            | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
-| Aviso amarillo de `eslint.config.js`                           | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
-| `The input format for array arguments has changed`             | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
-| El agente lanza `run-lint.sh` o `run-red.sh` sin pedir permiso | Están en `allow`.                                                                                                                                            | Es lo esperado. `run-deploy.sh` sí tiene que pedirlo.                                             |
-| Un gate pasa en verde sin haber comprobado nada                | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
-| El progreso del despliegue dice `Running Tests – Skipped`      | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
-| Se agota el `--wait` de un despliegue                          | Sigue en la cola de Salesforce o ejecutándose.                                                                                                               | No lanzar otro. Consultarlo con `sf project deploy report --job-id <id> --target-org biblioteca`. |
-| El push no lanza la suite                                      | La rama solo lleva `.md`, o husky no está enganchado.                                                                                                        | Mirar si sale el aviso de `.md`. Si no, `git config core.hooksPath`.                              |
-| VS Code ofrece instalar la extensión de Python                 | Ve el `.py` de los hooks.                                                                                                                                    | No instalarla: no hace falta.                                                                     |
-| `BLOCKED … touching protected Apex tests through the shell`    | El comando menciona una palabra acabada en `Test` o `TestDataFactory` (también en un mensaje de commit o en `--class-names`).                                | Es lo esperado. Reescribir el comando sin el nombre, o que lo lance el propietario.               |
-| `BLOCKED by .claude/hooks/guard-tests.py`                      | El agente principal intentó escribir un test, o `test-writer` intentó escribir algo que no es un test.                                                       | Es lo esperado. Los tests van por `test-writer`; la implementación, por el agente principal.      |
+| Síntoma                                                                           | Causa                                                                                                                                                        | Qué hacer                                                                                         |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `NothingToDeploy` con una clase en `force-app`                                    | Falta su `-meta.xml`: sin él, `sf` no la reconoce como componente.                                                                                           | Crear clases con `sf apex generate class` (o _SFDX: Create Apex Class_ en VS Code).               |
+| Error rojo del motor `flow` al lanzar Code Analyzer                               | Falta Python 3.10+ en la imagen.                                                                                                                             | `python3` en `stacks/salesforce/Dockerfile` y `make build`.                                       |
+| Aviso amarillo de `eslint.config.js`                                              | Es JavaScript ejecutable.                                                                                                                                    | Informativo. Se ignora.                                                                           |
+| `The input format for array arguments has changed`                                | `sf` ya no admite listas separadas por comas.                                                                                                                | Repetir el flag: `--rule-selector a --rule-selector b`.                                           |
+| El agente lanza `run-lint.sh`, `run-red.sh` o `run-mutation.sh` sin pedir permiso | Están en `allow`.                                                                                                                                            | Es lo esperado. `run-deploy.sh` sí tiene que pedirlo.                                             |
+| Un gate pasa en verde sin haber comprobado nada                                   | Bug del tipo `find … \| grep -q .` con `set -o pipefail`: `grep -q` cierra la tubería, `find` sale con error y la condición se lee al revés. Pasó en el 0.6. | Comprobar con `[ -n "$(find …)" ]`, sin tuberías. Y probar siempre que el gate falla cuando debe. |
+| El progreso del despliegue dice `Running Tests – Skipped`                         | Es la barra de progreso.                                                                                                                                     | Lo que cuenta es el `Test Results Summary`.                                                       |
+| Se agota el `--wait` de un despliegue                                             | Sigue en la cola de Salesforce o ejecutándose.                                                                                                               | No lanzar otro. Consultarlo con `sf project deploy report --job-id <id> --target-org biblioteca`. |
+| `MUTATION STOPPED: the control … is not green`                                    | Los tests fallan sin ningún mutante encendido.                                                                                                               | Arreglar primero los tests o el código: hasta entonces el resultado no vale.                      |
+| `MUTATION STOPPED: deploy … was launched with other mutants`                      | Hay un despliegue sin terminar de otra lista de mutantes o de otro código.                                                                                   | Esperar a que acabe, o cancelarlo y borrar `.mutation/job.json`.                                  |
+| El push no lanza la suite                                                         | La rama solo lleva `.md`, o husky no está enganchado.                                                                                                        | Mirar si sale el aviso de `.md`. Si no, `git config core.hooksPath`.                              |
+| VS Code ofrece instalar la extensión de Python                                    | Ve el `.py` de los hooks.                                                                                                                                    | No instalarla: no hace falta.                                                                     |
+| `BLOCKED … touching protected Apex tests through the shell`                       | El comando menciona una palabra acabada en `Test` o `TestDataFactory` (también en un mensaje de commit o en `--class-names`).                                | Es lo esperado. Reescribir el comando sin el nombre, o que lo lance el propietario.               |
+| `BLOCKED by .claude/hooks/guard-tests.py`                                         | El agente principal intentó escribir un test, o `test-writer` intentó escribir algo que no es un test.                                                       | Es lo esperado. Los tests van por `test-writer`; la implementación, por el agente principal.      |
 
 ## Decisiones (8 de diciembre de 2026)
 
@@ -421,3 +449,12 @@ Un gate solo vale si lo has visto **fallar** cuando debe. Para repetir las prueb
 - **Motivo:** `develop` pasa a ser la rama por defecto en GitHub, y las ramas de trabajo salen de ella.
 - `.husky/pre-push` compara con `origin/develop`, y no con `origin/main`, para saber si la rama solo cambia `.md`.
 - Si `origin/develop` no existe en local, se lanza la suite, igual que antes.
+
+## Decisiones (27 de diciembre de 2026, mutation testing)
+
+- **Motivo:** la cobertura no dice si un test detecta un fallo. En la prueba sobre `TextNormalizer`, con sus 23 tests en verde, sobrevivieron 7 de 14 mutantes, y tres de los huecos los daba por probados el nombre o el mensaje de un test.
+- Script nuevo `scripts/gates/run-mutation.sh`, con su motor `mutation.py`: todos los mutantes en un solo despliegue en seco. En `allow`, porque no guarda nada.
+- Subagente nuevo `mutation-tester`: elige los mutantes y entrega el resultado sin opinar. `guard-tests.py` solo le deja escribir `.mutation/mutants.json`.
+- Tarea nueva `NN-mutation`, una vez por rama y solo si cambia lógica de Apex, después de `NN-review` para que los mutantes vayan sobre el código definitivo.
+- La lista va en `.mutation/` y no en `.git/`, porque Claude Code trata `.git` como carpeta protegida y pediría permiso en cada escritura.
+- No bloquea commits ni push: los supervivientes se deciden en el Gate A de la tarea.

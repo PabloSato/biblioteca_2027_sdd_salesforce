@@ -62,7 +62,29 @@ Every task with tests says what red to expect. Answer "without the new code, wha
 - If any test is expected to pass, or to fail in another way, list only those tests and why.
 - A criterion that only describes platform behaviour (for example `Name` trimming, or a delete with no children under Restrict) gets no test: list it as "not tested — platform". Check the decisions log for known cases first.
 
-## Documentation task
+## Closing tasks
+
+After the last implementation task, the plan ends with these, in this order:
+
+1. `NN-review`, if any task changes something under `force-app/`.
+2. `NN-mutation`, if any task adds or changes Apex logic: conditions, calculations or loops. Apex that only queries or passes data on doesn't count, and neither does a branch with only metadata or LWC.
+3. `NN-documentation`, always.
+
+### Review task
+
+- It assigns the review to `spec-reviewer` and `code-reviewer`, and says that it runs as described in `ejecutar` § Review task.
+- Its `Files to read` lists `NNN-spec.md` and `NNN-decisions.md`.
+- It has no acceptance criteria and no expected red. The executor adds the approved fixes after its Gate A.
+- Don't write in it what to look for or which parts are delicate, because the reviewers must arrive without your assumptions.
+
+### Mutation task
+
+- It assigns the mutants to `mutation-tester`, and says that it runs as described in `ejecutar` § Mutation task.
+- Its `Files to read` lists `NNN-spec.md`, `NNN-decisions.md` and `.claude/rules/testing.md`.
+- It has no acceptance criteria and no expected red. The executor adds the approved tests after its Gate A.
+- Don't write in it which mutants to try or which tests look weak, for the same reason as in the review.
+
+### Documentation task
 
 The last task is always `NN-documentation`, even if there turns out to be nothing to document.
 
