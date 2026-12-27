@@ -9,6 +9,12 @@ const NONE = "";
 const DEFAULT_LANGUAGE = "Spanish";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
 const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles la edición.";
+const GOOGLE_FOUND =
+  "Datos rellenados. Revísalos y elige el libro: no se guarda nada hasta que pulses «Guardar».";
+const GOOGLE_NOT_FOUND =
+  "Google Books no conoce este ISBN. Rellena la edición a mano.";
+const GOOGLE_ERROR =
+  "Google Books no responde. Puedes intentarlo otra vez o rellenar la edición a mano.";
 
 // The value «Edición y copia» starts with. The screen keeps it, so it survives when the
 // edition fields are unmounted.
@@ -128,6 +134,18 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
     return DIALOG_NOTE;
   }
 
+  get googleFoundMessage() {
+    return GOOGLE_FOUND;
+  }
+
+  get googleNotFoundMessage() {
+    return GOOGLE_NOT_FOUND;
+  }
+
+  get googleErrorMessage() {
+    return GOOGLE_ERROR;
+  }
+
   get hasSaveErrors() {
     return this.saveErrors.length > 0;
   }
@@ -234,6 +252,32 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
         break;
       default:
         this.shelfOptions = options;
+    }
+  }
+
+  // What Google brings is written into the edition value. Languages, type, collection and
+  // location are never touched, and no book is ever chosen: at most the title is proposed.
+  handleIsbnFound(event) {
+    const found = event.detail;
+    const edition = { ...this.editionValue };
+    if (found.title) {
+      edition.name = found.title;
+    }
+    if (found.pages !== null && found.pages !== undefined) {
+      edition.pages = String(found.pages);
+    }
+    if (found.coverUrl) {
+      edition.coverUrl = found.coverUrl;
+    }
+    if (found.isbn) {
+      edition.isbn = found.isbn;
+    }
+    this.editionValue = edition;
+
+    if (found.title && this.chosen.length === 0) {
+      this.cancelPending();
+      this.searchText = found.title;
+      this.runSearch();
     }
   }
 

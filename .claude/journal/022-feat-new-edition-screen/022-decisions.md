@@ -288,3 +288,21 @@ Decision:
   Why: la tarea fija el qué; el resto es el «cómo» aprobado en el Gate A.
   Files touched: `classes/NewEditionController.cls`, `classes/NewEditionControllerTest.cls`,
   `lwc/newEdition/{newEdition.js,newEdition.html,newEdition.css,__tests__/newEdition.test.js}`.
+
+### 2026-12-27 — Tarea 08: Google Books en «Nueva edición»
+
+- La tarjeta `c-isbn-lookup` va en un `<section class="card">` encima de las dos columnas,
+  con `disabled={saving}` y los tres textos de esta pantalla como constantes de `newEdition.js`.
+- `handleIsbnFound` escribe en `editionValue` solo `name`, `pages` (como texto, si no es
+  null ni undefined), `coverUrl` e `isbn`. No toca `languages` aunque Google traiga idioma, ni
+  tipo de edición, colección, número ni ubicación. No usa `subtitle` ni `description`: esta
+  pantalla no tiene dónde ponerlos.
+- La propuesta de libro: sin libros elegidos y con título, `searchText` pasa a ser el título y
+  se llama a `runSearch()` de inmediato, sin debounce (se cancela el temporizador pendiente).
+  Con libros elegidos, o sin título, el buscador no cambia y no se llama a `searchBooks`.
+  Nunca elige un libro.
+- Jest: N14–N16 en `newEdition.test.js`, con `found(element, data)` que dispara el evento
+  `found` de `c-isbn-lookup` real; lo esperado sale de la tarea. Los de las tareas 06–07 no
+  cambian.
+  Why: la tarea fija el qué; el resto es el «cómo» aprobado en el Gate A.
+  Files touched: `lwc/newEdition/{newEdition.js,newEdition.html,__tests__/newEdition.test.js}`.

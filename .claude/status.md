@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-27
 Branch: feat/new-edition-screen
 Journal: .claude/journal/022-feat-new-edition-screen/
-Current task: .claude/journal/022-feat-new-edition-screen/tasks/08-google-books.md
+Current task: .claude/journal/022-feat-new-edition-screen/tasks/09-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-tasks 01–07 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`, `isbnLookup` extracted from `newBook`; `newEdition` opens from the home, chooses the books, shows «Edición y copia» and saves); task 08 (Google Books in `newEdition`) next
+tasks 01–08 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`, `isbnLookup` extracted from `newBook`; `newEdition` opens from the home, chooses the books, shows «Edición y copia», saves and fills in from Google Books); task 09 (documentation) next
 
 ## Key decisions (durable)
 
@@ -30,8 +30,9 @@ tasks 01–07 done (`dualList`, `createDialog`, `copyLocation`, `editionFields`,
 - `newEdition` reuses `NewBookController.getFormData`, `createOption`, `searchIsbn` unchanged; `NewEditionController` only has `searchBooks` and `saveEdition` — owner decision.
 - `newEdition` and `searchBooks` are done (task 06): `searchBooks(text, excludedIds)` → `{ searched, books: [{ id, title, authors }], hasMore }`, 10 per page, words as in the home search (a lone «el» is a valid word) but only title and authors. `newEdition` keeps `chosen` (`{ id, title, authors }`, in order) and `requestId`; its bar has an empty `role="status"` message and «Cancelar», ready for task 07 — owner decision, task 06.
 - `newEdition` and «Guardar» are done (task 07): `NewEditionController.saveEdition(edition, bookIds, shelfId)` → `{ editionId, errors }`, a plain translation of `BookService.createEdition`. The screen loads with `getFormData` on mount and paints nothing until it loads; it keeps `editionValue` (like `newBook`), `saving`, `booksInvalid`, `barText` / `barIsError` and `saveErrors` (the «No se ha guardado nada» card). Google's data (task 08) is written into `editionValue`. In `newEdition.test.js` `mount()` is async (waits for the load) and `stubFields(element, check)` replaces `validate()` / `getEdition()` of the child — owner decision, task 07.
+- Google Books in `newEdition` is done (task 08): `handleIsbnFound` writes only `name`, `pages`, `coverUrl` and `isbn` into `editionValue` (never languages, type, collection or location). With no chosen books and a title, it writes the title into the search and runs `searchBooks` at once; it never chooses a book — owner decision, task 08.
 - Never use `cd` or `&&` in a command: it leaves the shell (and subagents) outside `/app/workspace` and `scripts/gates/*` is not found.
 
 ## Next steps
 
-- `/start` to execute task 08.
+- `/start` to execute task 09.

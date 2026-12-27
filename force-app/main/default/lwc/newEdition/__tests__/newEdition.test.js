@@ -66,6 +66,12 @@ const NOTHING_CREATED =
   "No se ha creado ni la edición ni la copia. Corrige los datos y vuelve a guardar.";
 const COLLECTION_FORMAT =
   "El nº en la colección debe ser un número entero mayor que 0.";
+const GOOGLE_FOUND =
+  "Datos rellenados. Revísalos y elige el libro: no se guarda nada hasta que pulses «Guardar».";
+const GOOGLE_NOT_FOUND =
+  "Google Books no conoce este ISBN. Rellena la edición a mano.";
+const GOOGLE_ERROR =
+  "Google Books no responde. Puedes intentarlo otra vez o rellenar la edición a mano.";
 const EDITION_ID = "a0E000000000001AAA";
 const SHELF_ID = "a09000000000001AAA";
 const COLLECTION_ID = "a05000000000001AAA";
@@ -100,6 +106,17 @@ const INITIAL_VALUE = {
 
 function editionFields(element) {
   return element.shadowRoot.querySelector("c-edition-fields");
+}
+
+function isbnLookup(element) {
+  return element.shadowRoot.querySelector("c-isbn-lookup");
+}
+
+// What isbnLookup tells when Google knows the ISBN.
+function found(element, data) {
+  isbnLookup(element).dispatchEvent(
+    new CustomEvent("found", { detail: { status: "FOUND", ...data } })
+  );
 }
 
 // What validate() and getEdition() answer is decided by the test, not by the fields.
@@ -715,5 +732,120 @@ describe("c-new-edition", () => {
     expect(barMessage(element)).toBe(SAVE_ERROR);
     expect(fullText(element)).not.toContain(NOTHING_SAVED);
     expect(buttonByText(element, "Guardar").disabled).toBe(false);
+  });
+
+  // N14
+  it("shows the Google Books card above the columns with this screen's texts", async () => {
+    const element = await mount();
+
+    const lookup = isbnLookup(element);
+    expect(lookup).not.toBeNull();
+    expect(lookup.foundMessage).toBe(GOOGLE_FOUND);
+    expect(lookup.notFoundMessage).toBe(GOOGLE_NOT_FOUND);
+    expect(lookup.errorMessage).toBe(GOOGLE_ERROR);
+    expect(lookup.disabled).toBe(false);
+    const columns = element.shadowRoot.querySelector(".columns");
+    expect(
+      // eslint-disable-next-line no-bitwise
+      lookup.compareDocumentPosition(columns) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  // N14
+  it("disables the Google Books card while saving", async () => {
+    saveEdition.mockReturnValue(new Promise(() => {}));
+    const element = await mount();
+    stubFields(element);
+    await chooseBook(element, ISLA);
+
+    buttonByText(element, "Guardar").click();
+    await flush();
+
+    expect(isbnLookup(element).disabled).toBe(true);
+  });
+
+  // N15
+  it("writes what Google brings into the edition value and leaves the rest as it was", async () => {
+    const element = await mount();
+    const before = editionFields(element).value;
+
+    found(element, {
+      title: "La Isla del Tesoro",
+      pages: 320,
+      coverUrl: "https://example.com/isla.jpg",
+      isbn: "9788437604947",
+      language: "English"
+    });
+    await flush();
+
+    expect(editionFields(element).value).toEqual({
+      ...before,
+      name: "La Isla del Tesoro",
+      pages: "320",
+      coverUrl: "https://example.com/isla.jpg",
+      isbn: "9788437604947"
+    });
+    expect(editionFields(element).value.languages).toEqual(["Spanish"]);
+  });
+
+  // N15
+  it("keeps the pages as they were when Google brings none", async () => {
+    const element = await mount();
+    editionFields(element).dispatchEvent(
+      new CustomEvent("change", {
+        detail: { value: { ...INITIAL_VALUE, pages: "100" } }
+      })
+    );
+    await flush();
+
+    found(element, { title: "La Isla del Tesoro", pages: null });
+    await flush();
+
+    expect(editionFields(element).value.pages).toBe("100");
+    expect(editionFields(element).value.name).toBe("La Isla del Tesoro");
+  });
+
+  // N16
+  it("proposes the title in the search and searches it when no book is chosen", async () => {
+    searchBooks.mockResolvedValue(answer([ISLA]));
+    const element = await mount();
+
+    found(element, { title: "La Isla del Tesoro" });
+    await flush();
+
+    expect(searchInput(element).value).toBe("La Isla del Tesoro");
+    expect(searchBooks).toHaveBeenCalledTimes(1);
+    expect(searchBooks).toHaveBeenCalledWith({
+      text: "La Isla del Tesoro",
+      excludedIds: []
+    });
+    expect(resultButtons(element)).toHaveLength(1);
+    expect(chosenRows(element)).toHaveLength(0);
+  });
+
+  // N16
+  it("leaves the search alone when a book is already chosen", async () => {
+    const element = await mount();
+    await chooseBook(element, ISLA);
+    searchBooks.mockClear();
+
+    found(element, { title: "Otro libro" });
+    await flush();
+
+    expect(searchInput(element).value).toBe("");
+    expect(searchBooks).not.toHaveBeenCalled();
+    expect(chosenRows(element)).toHaveLength(1);
+  });
+
+  // N16
+  it("leaves the search alone when Google brings no title", async () => {
+    const element = await mount();
+    type(element, "algo");
+
+    found(element, { title: null, pages: 10 });
+    await flush();
+
+    expect(searchInput(element).value).toBe("algo");
+    expect(searchBooks).not.toHaveBeenCalled();
   });
 });

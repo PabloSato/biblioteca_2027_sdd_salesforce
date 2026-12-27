@@ -16,6 +16,16 @@
     </template>
 
     <template lwc:elseif={showForm}>
+      <section class="card">
+        <c-isbn-lookup
+          disabled={saving}
+          found-message={googleFoundMessage}
+          not-found-message={googleNotFoundMessage}
+          error-message={googleErrorMessage}
+          onfound={handleIsbnFound}
+        ></c-isbn-lookup>
+      </section>
+
       <div class="columns">
         <section class="card card_books">
           <h2 class="card-title">Libros que contiene *</h2>
