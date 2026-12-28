@@ -1,5 +1,5 @@
 import { createElement } from "lwc";
-import { navigate } from "lightning/navigation";
+import { navigate, CurrentPageReference } from "lightning/navigation";
 import NewBook from "c/newBook";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
@@ -51,7 +51,14 @@ jest.mock("lightning/navigation", () => {
     };
   NavigationMixin.Navigate = Navigate;
   NavigationMixin.GenerateUrl = GenerateUrl;
-  return { NavigationMixin, navigate: navigateMock };
+  const {
+    createTestWireAdapter
+  } = require("@salesforce/wire-service-jest-util");
+  return {
+    NavigationMixin,
+    navigate: navigateMock,
+    CurrentPageReference: createTestWireAdapter(jest.fn())
+  };
 });
 
 const AUTHOR_VVAA = "a02000000000001AAA";
@@ -980,27 +987,6 @@ describe("c-new-book", () => {
     expect(book.Universe__c).toBe(UNIVERSE_WELLS);
   });
 
-  // J14
-  it("shows the initial values again when it is mounted again", async () => {
-    const element = await mount();
-    await type(labelControl(element, "Título *"), "La isla");
-    await choose(authorSelects(element)[0], AUTHOR_A);
-    await click(buttonByText(element, "Añadir autor"));
-    await click(groupItem(element, AVAILABLE, "Fantasía"));
-    await click(buttonByAriaLabel(element, "Pasar a seleccionadas"));
-
-    document.body.removeChild(element);
-    document.body.appendChild(element);
-    await flushPromises();
-
-    expect(getFormData).toHaveBeenCalledTimes(2);
-    expect(labelControl(element, "Título *").value).toBe("");
-    expect(authorSelects(element)).toHaveLength(1);
-    expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
-    expect(groupTexts(element, SELECTED)).toEqual([]);
-    expect(labelControl(element, "Estado de lectura").value).toBe("Pending");
-  });
-
   // J20
   it("shows the edition card with the initial values the screen keeps", async () => {
     const element = await mount();
@@ -1218,10 +1204,10 @@ describe("c-new-book", () => {
     await fillEdition(element);
     await click(groupItem(element, "Idiomas: seleccionados", "Castellano"));
     await click(buttonByAriaLabel(element, "Quitar idiomas de seleccionados"));
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([]);
 
     await click(buttonByText(element, "Guardar"));
 
-    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([]);
     expect(saveBook.mock.calls[0][0].edition.Languages__c).toBeNull();
     expect(saveBook.mock.calls[0][0].edition.ISBN__c).toBeNull();
     expect(saveBook.mock.calls[0][0].edition.Collection__c).toBeNull();
@@ -2185,5 +2171,234 @@ describe("c-new-book", () => {
     expect(searchButton(element).disabled).toBe(true);
     pending.resolve(savedResult());
     await flushPromises();
+  });
+
+  // ---- Clean forms (ticket 37) ----
+
+  describe("clean forms", () => {
+    const HOME = {
+      type: "standard__navItemPage",
+      attributes: { apiName: "Library_Home" }
+    };
+    const BOOK_PAGE = {
+      type: "standard__recordPage",
+      attributes: {
+        recordId: BOOK_ID,
+        objectApiName: "Book__c",
+        actionName: "view"
+      }
+    };
+
+    function page(componentName) {
+      return { type: "standard__component", attributes: { componentName } };
+    }
+
+    async function emitPage(componentName) {
+      CurrentPageReference.emit(page(componentName));
+      await flushPromises();
+    }
+
+    async function reconnect(element) {
+      document.body.removeChild(element);
+      document.body.appendChild(element);
+      await flushPromises();
+    }
+
+    // Writes in every field, those of the child components included.
+    async function fillAll(element) {
+      searchIsbn.mockResolvedValue({ status: "NOT_FOUND" });
+      await search(element, "123");
+      await type(labelControl(element, "Título *"), "La isla");
+      await type(labelControl(element, "Subtítulo"), "Sub");
+      await type(labelControl(element, "Sinopsis"), "Syn");
+      await choose(labelControl(element, "Estado de lectura"), "Read");
+      await click(labelControl(element, "Es cómic"));
+      await moveTags(element, ["Fantasía"], "Pasar a seleccionadas", AVAILABLE);
+      await choose(labelControl(element, "Saga"), SAGA_NEMO);
+      await type(labelControl(element, "Nº en la saga *"), "3");
+      await choose(authorSelects(element)[0], AUTHOR_A);
+      await click(buttonByText(element, "Añadir autor"));
+      await fillEdition(element);
+      await type(labelControl(element, "ISBN"), "978-84");
+    }
+
+    function expectFilled(element) {
+      expect(labelControl(element, "Título *").value).toBe("La isla");
+      expect(labelControl(element, ISBN_LABEL).value).toBe("123");
+      expect(googleText(element)).toBe(ISBN_NOT_FOUND);
+      expect(groupTexts(element, SELECTED)).toEqual(["Fantasía"]);
+      expect(authorSelects(element)).toHaveLength(2);
+      expect(labelControl(element, "Páginas *").value).toBe("320");
+      expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
+    }
+
+    function expectClean(element) {
+      expect(
+        normalize(element.shadowRoot.querySelector("h1").textContent)
+      ).toBe("Nuevo libro");
+      expect(labelControl(element, ISBN_LABEL).value).toBe("");
+      expect(googleBox(element)).toBeNull();
+      expect(labelControl(element, "Título *").value).toBe("");
+      expect(invalid(element, "Título *")).toBe(false);
+      expect(labelControl(element, "Subtítulo").value).toBe("");
+      expect(labelControl(element, "Sinopsis").value).toBe("");
+      expect(labelControl(element, "Estado de lectura").value).toBe("Pending");
+      expect(labelControl(element, "Es cómic").checked).toBe(false);
+      expect(groupTexts(element, SELECTED)).toEqual([]);
+      expect(selectedText(labelControl(element, "Saga"))).toBe("Sin saga");
+      expect(authorSelects(element)).toHaveLength(1);
+      expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
+      expect(labelControl(element, EDITION_CHECK).checked).toBe(true);
+      expect(labelControl(element, "Nombre de la edición *").value).toBe("");
+      expect(labelControl(element, "Páginas *").value).toBe("");
+      expect(labelControl(element, "ISBN").value).toBe("");
+      expect(selectedText(labelControl(element, "Casa *"))).toBe(
+        "Elige una casa"
+      );
+      expect(barText(element)).toBe("");
+      expect(buttonByText(element, "Guardar").disabled).toBe(false);
+      expect(buttonByText(element, "Cancelar").disabled).toBe(false);
+    }
+
+    // C1
+    it("opens the book and leaves the form clean when everything was saved", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await click(buttonByText(element, "Guardar"));
+
+      expect(navigate).toHaveBeenCalledWith(BOOK_PAGE);
+      expectClean(element);
+    });
+
+    // C2
+    it("goes home and leaves the form clean on «Cancelar»", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await click(buttonByText(element, "Cancelar"));
+
+      expect(navigate).toHaveBeenCalledWith(HOME);
+      expectClean(element);
+    });
+
+    // C2
+    it("tries to load again on «Cancelar» after the load failed", async () => {
+      getFormData.mockRejectedValueOnce(new Error("fallo"));
+      const element = await mount();
+
+      await click(buttonByText(element, "Cancelar"));
+
+      expect(navigate).toHaveBeenCalledWith(HOME);
+      expect(alertTexts(element)).toEqual([]);
+      expectClean(element);
+    });
+
+    // C3
+    it("leaves a clean form without the warning after «Ir al libro»", async () => {
+      const element = await mountHalfSaved();
+
+      await click(buttonByText(element, "Ir al libro"));
+
+      expect(navigate).toHaveBeenCalledWith(BOOK_PAGE);
+      expectClean(element);
+    });
+
+    // C4
+    it("leaves a clean form after the corrected edition is saved", async () => {
+      saveEdition.mockResolvedValue({ editionId: EDITION_ID, errors: [] });
+      const element = await mountCorrecting();
+
+      await click(buttonByText(element, "Guardar"));
+
+      expect(navigate).toHaveBeenCalledWith(BOOK_PAGE);
+      expectClean(element);
+    });
+
+    // C4
+    it("leaves a clean form after «Cancelar» while correcting the edition", async () => {
+      const element = await mountCorrecting();
+
+      await click(buttonByText(element, "Cancelar"));
+
+      expect(navigate).toHaveBeenCalledWith(BOOK_PAGE);
+      expectClean(element);
+    });
+
+    // C5
+    it("keeps everything when it is reconnected without creating or cancelling", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await reconnect(element);
+
+      expectFilled(element);
+      expect(getFormData).toHaveBeenCalledTimes(1);
+    });
+
+    // C6
+    it("loads the lists again on clearing and once per return, by reconnection first", async () => {
+      const element = await mount();
+      await click(buttonByText(element, "Cancelar"));
+      expect(getFormData).toHaveBeenCalledTimes(2);
+
+      getFormData.mockResolvedValue({
+        ...FORM_DATA,
+        authors: [...FORM_DATA.authors, { label: "Carla", value: NEW_ID }]
+      });
+      await reconnect(element);
+      await emitPage("c__newBook");
+
+      expect(getFormData).toHaveBeenCalledTimes(3);
+      expect(optionTexts(authorSelects(element)[0])).toContain("Carla");
+    });
+
+    // C6
+    it("loads once per return when the page reference arrives, with or without reconnection", async () => {
+      const element = await mount();
+      await click(buttonByText(element, "Cancelar"));
+
+      await emitPage("c__newEdition");
+      expect(getFormData).toHaveBeenCalledTimes(2);
+
+      await emitPage("c__newBook");
+      expect(getFormData).toHaveBeenCalledTimes(3);
+
+      await reconnect(element);
+      await emitPage("c__newBook");
+      expect(getFormData).toHaveBeenCalledTimes(3);
+
+      await click(buttonByText(element, "Cancelar"));
+      await emitPage("c__newBook");
+      expect(getFormData).toHaveBeenCalledTimes(5);
+    });
+
+    // C6
+    it("does not load again when returning to a form left half written", async () => {
+      const element = await mount();
+      await type(labelControl(element, "Título *"), "La isla");
+
+      await emitPage("c__newBook");
+      await reconnect(element);
+
+      expect(getFormData).toHaveBeenCalledTimes(1);
+      expect(labelControl(element, "Título *").value).toBe("La isla");
+    });
+
+    // C7
+    it("loads again when it was disconnected before the answer", async () => {
+      const pending = deferred();
+      getFormData.mockReturnValueOnce(pending.promise);
+      const element = await mount();
+      document.body.removeChild(element);
+      pending.resolve(FORM_DATA);
+      await flushPromises();
+
+      document.body.appendChild(element);
+      await flushPromises();
+
+      expect(getFormData).toHaveBeenCalledTimes(2);
+      expectClean(element);
+    });
   });
 });

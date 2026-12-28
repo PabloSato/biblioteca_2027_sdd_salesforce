@@ -238,4 +238,27 @@ describe("c-isbn-lookup", () => {
     await flushPromises();
     expect(onFound).not.toHaveBeenCalled();
   });
+
+  // C8
+  it("keeps the ISBN and offers «Buscar» again when it is reconnected during a search", async () => {
+    const pending = deferred();
+    searchIsbn.mockReturnValue(pending.promise);
+    const element = await mount();
+    await search(element, "9788437604947");
+    const onFound = jest.fn();
+    element.addEventListener("found", onFound);
+
+    document.body.removeChild(element);
+    document.body.appendChild(element);
+    await flushPromises();
+
+    expect(field(element).value).toBe("9788437604947");
+    expect(normalize(searchButton(element).textContent)).toBe("Buscar");
+    expect(searchButton(element).disabled).toBe(false);
+
+    pending.resolve(isbnResult());
+    await flushPromises();
+    expect(onFound).not.toHaveBeenCalled();
+    expect(box(element)).toBeNull();
+  });
 });

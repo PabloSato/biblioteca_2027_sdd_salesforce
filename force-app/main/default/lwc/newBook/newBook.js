@@ -1,5 +1,5 @@
-import { LightningElement } from "lwc";
-import { NavigationMixin } from "lightning/navigation";
+import { LightningElement, wire } from "lwc";
+import { CurrentPageReference, NavigationMixin } from "lightning/navigation";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
 import saveBook from "@salesforce/apex/NewBookController.saveBook";
 import saveEdition from "@salesforce/apex/NewBookController.saveEdition";
@@ -51,6 +51,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   loaded = false;
   loadError = false;
   loadId = 0;
+  loading = false;
+  // Cleared after creating or cancelling: it loads again when the user comes back.
+  stale = false;
 
   // Options received from the org
   readingOptions = [];
@@ -99,8 +102,25 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
 
+  // Lightning may keep the page alive: what was written stays unless it was cleared.
   connectedCallback() {
-    // Fresh state every time the component is mounted: nothing is kept between visits.
+    if (this.stale || !(this.loaded || this.loadError || this.loading)) {
+      this.reset();
+    }
+  }
+
+  // Coming back to a page that stayed alive may not reconnect the component.
+  @wire(CurrentPageReference)
+  handlePageReference(reference) {
+    if (this.stale && reference?.attributes?.componentName === "c__newBook") {
+      this.reset();
+    }
+  }
+
+  // The initial values and fresh lists. Hiding the form also resets its children.
+  reset() {
+    this.stale = false;
+    this.loading = true;
     this.loaded = false;
     this.loadError = false;
     this.readingOptions = [];
@@ -145,6 +165,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         if (id !== this.loadId) {
           return;
         }
+        this.loading = false;
         this.readingOptions = data.readingStatuses;
         this.tagOptions = data.tags;
         this.roleOptions = data.roles;
@@ -163,6 +184,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       () => {
         // The error detail is never shown nor logged.
         if (id === this.loadId) {
+          this.loading = false;
           this.loadError = true;
         }
       }
@@ -180,6 +202,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   disconnectedCallback() {
     this.loadId++;
+    this.loading = false;
   }
 
   // `proposed` is the name Google gave when no author of the org matches it.
@@ -808,6 +831,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }
     });
+    this.clear();
   }
 
   handleOpenBook() {
@@ -823,5 +847,12 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         actionName: "view"
       }
     });
+    this.clear();
+  }
+
+  // The book was created or cancelled: nothing of it stays on the screen.
+  clear() {
+    this.reset();
+    this.stale = true;
   }
 }

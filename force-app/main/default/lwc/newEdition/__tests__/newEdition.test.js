@@ -1,9 +1,16 @@
 import { createElement } from "lwc";
-import { navigate } from "lightning/navigation";
+import { navigate, CurrentPageReference } from "lightning/navigation";
 import NewEdition from "c/newEdition";
 import searchBooks from "@salesforce/apex/NewEditionController.searchBooks";
 import saveEdition from "@salesforce/apex/NewEditionController.saveEdition";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
+import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
+
+jest.mock(
+  "@salesforce/apex/NewBookController.searchIsbn",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
 
 jest.mock(
   "@salesforce/apex/NewEditionController.searchBooks",
@@ -39,7 +46,14 @@ jest.mock("lightning/navigation", () => {
     };
   NavigationMixin.Navigate = Navigate;
   NavigationMixin.GenerateUrl = GenerateUrl;
-  return { NavigationMixin, navigate: navigateMock };
+  const {
+    createTestWireAdapter
+  } = require("@salesforce/wire-service-jest-util");
+  return {
+    NavigationMixin,
+    navigate: navigateMock,
+    CurrentPageReference: createTestWireAdapter(jest.fn())
+  };
 });
 
 const BOOK_1 = "a01000000000001AAA";
@@ -847,5 +861,227 @@ describe("c-new-edition", () => {
 
     expect(searchInput(element).value).toBe("algo");
     expect(searchBooks).not.toHaveBeenCalled();
+  });
+
+  // ---- Clean forms (ticket 37) ----
+
+  describe("clean forms", () => {
+    const HOME = {
+      type: "standard__navItemPage",
+      attributes: { apiName: "Library_Home" }
+    };
+    const FILLED_VALUE = {
+      ...INITIAL_VALUE,
+      name: "Bolsillo",
+      isbn: "978-84",
+      pages: "320",
+      collectionId: COLLECTION_ID
+    };
+
+    async function settle() {
+      for (let i = 0; i < 4; i++) {
+        // eslint-disable-next-line no-await-in-loop
+        await flush();
+      }
+    }
+
+    async function emitPage(componentName) {
+      CurrentPageReference.emit({
+        type: "standard__component",
+        attributes: { componentName }
+      });
+      await settle();
+    }
+
+    async function reconnect(element) {
+      document.body.removeChild(element);
+      document.body.appendChild(element);
+      await settle();
+    }
+
+    async function click(element, text) {
+      buttonByText(element, text).click();
+      await settle();
+    }
+
+    const lookupPart = (element, selector) =>
+      isbnLookup(element).shadowRoot.querySelector(selector);
+
+    // A chosen book, a search text, the edition and the Google Books card.
+    async function fillAll(element) {
+      searchIsbn.mockResolvedValue({ status: "NOT_FOUND" });
+      await chooseBook(element, ISLA);
+      type(element, "otra");
+      const input = lookupPart(element, "input");
+      input.value = "123";
+      input.dispatchEvent(new CustomEvent("input"));
+      lookupPart(element, "button[data-id='isbn-search']").click();
+      editionFields(element).dispatchEvent(
+        new CustomEvent("change", { detail: { value: FILLED_VALUE } })
+      );
+      await settle();
+    }
+
+    function expectClean(element) {
+      expect(chosenRows(element)).toHaveLength(0);
+      expect(searchInput(element).value).toBe("");
+      expect(searchInput(element).classList).not.toContain("control_error");
+      expect(resultButtons(element)).toHaveLength(0);
+      expect(editionFields(element).value).toEqual(INITIAL_VALUE);
+      expect(lookupPart(element, "input").value).toBe("");
+      expect(lookupPart(element, "[data-id='google-message']")).toBeNull();
+      expect(barMessage(element)).toBe("");
+      expect(fullText(element)).not.toContain(NOTHING_SAVED);
+      expect(buttonByText(element, "Guardar").disabled).toBe(false);
+      expect(buttonByText(element, "Cancelar").disabled).toBe(false);
+    }
+
+    // C1
+    it("opens the edition and leaves the form clean when it was saved", async () => {
+      saveEdition.mockResolvedValue({ editionId: EDITION_ID, errors: [] });
+      const element = await mount();
+      await fillAll(element);
+      stubFields(element);
+
+      await click(element, "Guardar");
+
+      expect(navigate).toHaveBeenCalledWith({
+        type: "standard__recordPage",
+        attributes: {
+          recordId: EDITION_ID,
+          objectApiName: "Edition__c",
+          actionName: "view"
+        }
+      });
+      expectClean(element);
+    });
+
+    // C2
+    it("goes home and leaves the form clean on «Cancelar»", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await click(element, "Cancelar");
+
+      expect(navigate).toHaveBeenCalledWith(HOME);
+      expectClean(element);
+    });
+
+    // C2
+    it("tries to load again on «Cancelar» after the load failed", async () => {
+      getFormData.mockRejectedValueOnce(new Error("fallo"));
+      const element = await mount();
+
+      await click(element, "Cancelar");
+
+      expect(navigate).toHaveBeenCalledWith(HOME);
+      expect(fullText(element)).not.toContain(LOAD_ERROR);
+      expectClean(element);
+    });
+
+    // C5
+    it("keeps everything when it is reconnected without creating or cancelling", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await reconnect(element);
+
+      expect(chosenRows(element)).toHaveLength(1);
+      expect(searchInput(element).value).toBe("otra");
+      expect(editionFields(element).value).toEqual(FILLED_VALUE);
+      expect(lookupPart(element, "input").value).toBe("123");
+      expect(getFormData).toHaveBeenCalledTimes(1);
+    });
+
+    // C5
+    it.each([
+      ["pending", 100],
+      ["in flight", 300]
+    ])(
+      "searches again the text written when it was left with a search %s",
+      async (_, elapsed) => {
+        searchBooks.mockReturnValueOnce(new Promise(() => {}));
+        const element = await mount();
+        type(element, "isla");
+        jest.advanceTimersByTime(elapsed);
+        searchBooks.mockReset();
+        searchBooks.mockResolvedValue(answer([ISLA]));
+
+        await reconnect(element);
+
+        expect(searchBooks).toHaveBeenCalledWith({
+          text: "isla",
+          excludedIds: []
+        });
+        expect(resultButtons(element)).toHaveLength(1);
+      }
+    );
+
+    // C6
+    it("loads the lists again on clearing and once per return, by reconnection first", async () => {
+      const element = await mount();
+      await click(element, "Cancelar");
+      expect(getFormData).toHaveBeenCalledTimes(2);
+
+      const collections = [{ label: "Nueva", value: "a05000000000009AAA" }];
+      getFormData.mockResolvedValue({ ...FORM_DATA, collections });
+      await reconnect(element);
+      await emitPage("c__newEdition");
+
+      expect(getFormData).toHaveBeenCalledTimes(3);
+      expect(editionFields(element).collections).toEqual(collections);
+    });
+
+    // C6
+    it("loads once per return when the page reference arrives, with or without reconnection", async () => {
+      const element = await mount();
+      await click(element, "Cancelar");
+
+      await emitPage("c__newBook");
+      expect(getFormData).toHaveBeenCalledTimes(2);
+
+      await emitPage("c__newEdition");
+      expect(getFormData).toHaveBeenCalledTimes(3);
+
+      await reconnect(element);
+      await emitPage("c__newEdition");
+      expect(getFormData).toHaveBeenCalledTimes(3);
+
+      await click(element, "Cancelar");
+      await emitPage("c__newEdition");
+      expect(getFormData).toHaveBeenCalledTimes(5);
+    });
+
+    // C6
+    it("does not load again when returning to a form left half written", async () => {
+      const element = await mount();
+      await fillAll(element);
+
+      await emitPage("c__newEdition");
+      await reconnect(element);
+
+      expect(getFormData).toHaveBeenCalledTimes(1);
+      expect(chosenRows(element)).toHaveLength(1);
+    });
+
+    // C7
+    it("loads again when it was disconnected before the answer", async () => {
+      let resolveLoad;
+      getFormData.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        })
+      );
+      const element = await mount();
+      document.body.removeChild(element);
+      resolveLoad(FORM_DATA);
+      await settle();
+
+      document.body.appendChild(element);
+      await settle();
+
+      expect(getFormData).toHaveBeenCalledTimes(2);
+      expectClean(element);
+    });
   });
 });

@@ -6,19 +6,23 @@ Status: In progress
 Date: 2026-12-28
 Branch: feat/new-book-tickets
 Journal: .claude/journal/023-feat-new-book-tickets/
-Current task: .claude/journal/023-feat-new-book-tickets/tasks/01-clean-forms.md
+Current task: .claude/journal/023-feat-new-book-tickets/tasks/02-space-tag.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Plan approved. Task 01 (clean forms, ticket 37) is next.
+Task 01 (clean forms, ticket 37) is done. Task 02 (space-tag) is next.
 
 ## Key decisions (durable)
 
 <!-- Short, durable decisions the NEXT executor must know without reading the log.
      Full detail lives in NNN-decisions.md. -->
 
+- `newBook` and `newEdition`: new form state is initialised in `reset()`, not in
+  `connectedCallback`; `clear()` runs after creating or cancelling.
+- Keeping what was typed after leaving the screen is nice to have, not critical (owner).
+
 ## Next steps
 
-- 02 space-tag, 03 tag-dialog, 04 book-tags, 05 review, 06 documentation.
+- 03 tag-dialog, 04 book-tags, 05 review, 06 documentation.
