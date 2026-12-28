@@ -13,3 +13,8 @@ Branch: feat/new-book-tickets
 - **Vuelta a la pantalla:** llega por `connectedCallback` o por `CurrentPageReference`; la primera consume `stale`. Que Lightning emita la referencia al volver a una página viva sigue sin comprobar en la org.
 - **`getFormData` no es `cacheable=true`**, así que cada recarga va a la org.
 - **Tests:** «sends no languages as null» comprueba los idiomas antes de guardar, porque después el formulario queda limpio. Los dos tests de C7 pasaban ya en rojo y quedan como protección.
+
+### 2026-12-28 — Tarea 02: etiqueta «Espacio»
+
+- **Valor `Space` («Espacio») en el value set `Tag`**, no predeterminado, entre `Climbing` y `Fables`, como fijaba la tarea. Sin desviaciones.
+- **Sin tests:** que un valor de picklist exista y se pueda guardar es comportamiento de la plataforma.
