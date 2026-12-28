@@ -11,6 +11,6 @@ Status: In progress
 - [x] 01 — clean-forms → tasks/01-clean-forms.md
 - [x] 02 — space-tag → tasks/02-space-tag.md
 - [x] 03 — tag-dialog → tasks/03-tag-dialog.md
-- [ ] 04 — book-tags → tasks/04-book-tags.md <!-- depends on: 01, 03 -->
+- [x] 04 — book-tags → tasks/04-book-tags.md <!-- depends on: 01, 03 -->
 - [ ] 05 — review → tasks/05-review.md <!-- depends on: 01–04 -->
 - [ ] 06 — documentation → tasks/06-documentation.md <!-- always last; always present -->

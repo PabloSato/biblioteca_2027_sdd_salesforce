@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-28
 Branch: feat/new-book-tickets
 Journal: .claude/journal/023-feat-new-book-tickets/
-Current task: .claude/journal/023-feat-new-book-tickets/tasks/04-book-tags.md
+Current task: .claude/journal/023-feat-new-book-tickets/tasks/05-review.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Tasks 01 (clean forms, ticket 37), 02 (space tag, ticket 41) and 03 (`tagDialog`, ticket 42) are done. Task 04 (book-tags) is next.
+Tasks 01 (clean forms, ticket 37), 02 (space tag, ticket 41), 03 (`tagDialog`, ticket 42) and 04 (tag summary in `newBook`, tickets 42 and 40) are done. Task 05 (review) is next.
 
 ## Key decisions (durable)
 
@@ -25,4 +25,4 @@ Tasks 01 (clean forms, ticket 37), 02 (space tag, ticket 41) and 03 (`tagDialog`
 
 ## Next steps
 
-- 04 book-tags, 05 review, 06 documentation.
+- 05 review, 06 documentation.

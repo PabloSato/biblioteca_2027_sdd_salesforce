@@ -380,13 +380,74 @@ async function choose(control, value) {
   await flushPromises();
 }
 
-async function moveTags(element, labels, arrowLabel, fromGroup) {
-  await labels.reduce(
-    (chain, label) =>
-      chain.then(() => click(groupItem(element, fromGroup, label))),
-    Promise.resolve()
+const CHOOSE_TAGS = "Elegir etiquetas";
+
+function tagDialog(element) {
+  return element.shadowRoot.querySelector("c-tag-dialog");
+}
+
+function tagDialogButtons(element, selector) {
+  const dialog = tagDialog(element);
+  expect(dialog).not.toBeNull();
+  return Array.from(dialog.shadowRoot.querySelectorAll(selector));
+}
+
+function tagDialogTexts(element, groupLabel) {
+  return tagDialogButtons(
+    element,
+    `[role='group'][aria-label='${groupLabel}'] button`
+  ).map((b) => normalize(b.textContent));
+}
+
+async function openTags(element) {
+  await click(buttonByText(element, CHOOSE_TAGS));
+  expect(tagDialog(element)).not.toBeNull();
+}
+
+async function closeTags(element, text) {
+  const button = tagDialogButtons(element, "button").find(
+    (b) => normalize(b.textContent) === text
   );
-  await click(buttonByAriaLabel(element, arrowLabel));
+  expect(button).toBeDefined();
+  await click(button);
+}
+
+// Marks the tags of a list of the open dialog and moves them with its arrow.
+async function moveInDialog(element, labels, arrowLabel, fromGroup) {
+  for (const label of labels) {
+    const item = tagDialogButtons(
+      element,
+      `[role='group'][aria-label='${fromGroup}'] button`
+    ).find((b) => normalize(b.textContent) === label);
+    expect(item).toBeDefined();
+    // eslint-disable-next-line no-await-in-loop
+    await click(item);
+  }
+  await click(
+    tagDialogButtons(element, `button[aria-label='${arrowLabel}']`)[0]
+  );
+}
+
+// Opens the dialog, adds the tags and accepts.
+async function chooseTags(element, labels) {
+  await openTags(element);
+  await moveInDialog(element, labels, "Pasar a seleccionadas", AVAILABLE);
+  await closeTags(element, "Aceptar");
+}
+
+function summaryTitle(element) {
+  const title = element.shadowRoot.querySelector("[data-id='tags-title']");
+  return title ? normalize(title.textContent) : null;
+}
+
+function summaryTags(element) {
+  return Array.from(element.shadowRoot.querySelectorAll("[data-id='tag']")).map(
+    (t) => normalize(t.textContent)
+  );
+}
+
+function summaryMore(element) {
+  return element.shadowRoot.querySelector("[data-id='tags-more']");
 }
 
 function buttonByAriaLabel(element, label) {
@@ -434,13 +495,15 @@ describe("c-new-book", () => {
 
     expect(labelControl(element, "Es cómic").checked).toBe(false);
 
-    expect(groupTexts(element, AVAILABLE)).toEqual([
+    await openTags(element);
+    expect(tagDialogTexts(element, AVAILABLE)).toEqual([
       "Aventuras",
       "Ciencia ficción",
       "Clásico",
       "Fantasía"
     ]);
-    expect(groupTexts(element, SELECTED)).toEqual([]);
+    expect(tagDialogTexts(element, SELECTED)).toEqual([]);
+    await closeTags(element, "Cancelar");
 
     const authors = authorSelects(element);
     expect(authors).toHaveLength(1);
@@ -589,12 +652,7 @@ describe("c-new-book", () => {
     await type(labelControl(element, "Sinopsis"), "Syn");
     await choose(labelControl(element, "Estado de lectura"), "Read");
     await click(labelControl(element, "Es cómic"));
-    await moveTags(
-      element,
-      ["Fantasía", "Aventuras"],
-      "Pasar a seleccionadas",
-      AVAILABLE
-    );
+    await chooseTags(element, ["Fantasía", "Aventuras"]);
     await click(buttonByText(element, "Añadir autor"));
     await click(buttonByText(element, "Añadir autor"));
     const selects = authorSelects(element);
@@ -1963,8 +2021,7 @@ describe("c-new-book", () => {
     await type(labelControl(element, "ISBN"), "111");
     await choose(labelControl(element, "Estado de lectura"), "Read");
     await click(labelControl(element, "Es cómic"));
-    await click(groupItem(element, AVAILABLE, "Aventuras"));
-    await click(buttonByAriaLabel(element, "Pasar a seleccionadas"));
+    await chooseTags(element, ["Aventuras"]);
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
     await type(labelControl(element, "Nº en la saga *"), "3");
     await choose(labelControl(element, "Colección"), COLLECTION_A);
@@ -2011,7 +2068,7 @@ describe("c-new-book", () => {
       "Leído"
     );
     expect(labelControl(element, "Es cómic").checked).toBe(true);
-    expect(groupTexts(element, SELECTED)).toEqual(["Aventuras"]);
+    expect(summaryTags(element)).toEqual(["Aventuras"]);
     expect(selectedText(labelControl(element, "Saga"))).toBe("Capitán Nemo");
     expect(labelControl(element, "Nº en la saga *").value).toBe("3");
     expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
@@ -2213,7 +2270,7 @@ describe("c-new-book", () => {
       await type(labelControl(element, "Sinopsis"), "Syn");
       await choose(labelControl(element, "Estado de lectura"), "Read");
       await click(labelControl(element, "Es cómic"));
-      await moveTags(element, ["Fantasía"], "Pasar a seleccionadas", AVAILABLE);
+      await chooseTags(element, ["Fantasía"]);
       await choose(labelControl(element, "Saga"), SAGA_NEMO);
       await type(labelControl(element, "Nº en la saga *"), "3");
       await choose(authorSelects(element)[0], AUTHOR_A);
@@ -2226,7 +2283,7 @@ describe("c-new-book", () => {
       expect(labelControl(element, "Título *").value).toBe("La isla");
       expect(labelControl(element, ISBN_LABEL).value).toBe("123");
       expect(googleText(element)).toBe(ISBN_NOT_FOUND);
-      expect(groupTexts(element, SELECTED)).toEqual(["Fantasía"]);
+      expect(summaryTags(element)).toEqual(["Fantasía"]);
       expect(authorSelects(element)).toHaveLength(2);
       expect(labelControl(element, "Páginas *").value).toBe("320");
       expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
@@ -2244,7 +2301,7 @@ describe("c-new-book", () => {
       expect(labelControl(element, "Sinopsis").value).toBe("");
       expect(labelControl(element, "Estado de lectura").value).toBe("Pending");
       expect(labelControl(element, "Es cómic").checked).toBe(false);
-      expect(groupTexts(element, SELECTED)).toEqual([]);
+      expect(summaryTags(element)).toEqual([]);
       expect(selectedText(labelControl(element, "Saga"))).toBe("Sin saga");
       expect(authorSelects(element)).toHaveLength(1);
       expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
@@ -2399,6 +2456,156 @@ describe("c-new-book", () => {
 
       expect(getFormData).toHaveBeenCalledTimes(2);
       expectClean(element);
+    });
+  });
+
+  // ---- Tags: summary and dialog (tickets 42 and 40) ----
+
+  describe("tags", () => {
+    // Eight tags, already in the alphabetical order getFormData returns them in.
+    const EIGHT_TAGS = [
+      { label: "Aventuras", value: "Adventure" },
+      { label: "Ciencia ficción", value: "SciFi" },
+      { label: "Clásico", value: "Classic" },
+      { label: "Fantasía", value: "Fantasy" },
+      { label: "Histórica", value: "Historical" },
+      { label: "Novela", value: "Novel" },
+      { label: "Terror", value: "Horror" },
+      { label: "Western", value: "Western" }
+    ];
+    const LABELS = EIGHT_TAGS.map((t) => t.label);
+
+    async function mountEightTags() {
+      getFormData.mockResolvedValue({ ...FORM_DATA, tags: EIGHT_TAGS });
+      return mount();
+    }
+
+    // E1
+    it("shows an empty summary and its button instead of the dual list", async () => {
+      const element = await mount();
+
+      expect(summaryTitle(element)).toBe("Etiquetas (0)");
+      expect(summaryTags(element)).toEqual([]);
+      expect(summaryMore(element)).toBeNull();
+      expect(buttonByText(element, CHOOSE_TAGS).disabled).toBe(false);
+      expect(element.shadowRoot.querySelectorAll("c-dual-list")).toHaveLength(
+        0
+      );
+      expect(tagDialog(element)).toBeNull();
+    });
+
+    // E2
+    it("shows all of six chosen tags", async () => {
+      const element = await mountEightTags();
+
+      await chooseTags(element, LABELS.slice(0, 6));
+
+      expect(summaryTitle(element)).toBe("Etiquetas (6)");
+      expect(summaryTags(element)).toEqual(LABELS.slice(0, 6));
+      expect(summaryMore(element)).toBeNull();
+    });
+
+    // E2
+    it("shows the first six of eight by alphabetical order and how many are left", async () => {
+      const element = await mountEightTags();
+
+      // Chosen in two goes, the last ones first.
+      await chooseTags(element, ["Western", "Terror"]);
+      await chooseTags(element, LABELS.slice(0, 6));
+
+      expect(summaryTitle(element)).toBe("Etiquetas (8)");
+      expect(summaryTags(element)).toEqual(LABELS.slice(0, 6));
+      const more = summaryMore(element);
+      expect(more).not.toBeNull();
+      expect(normalize(more.textContent)).toBe("(2 más)");
+      expect(more.closest("button, a")).toBeNull();
+      expect(more.querySelector("button, a")).toBeNull();
+    });
+
+    // E3
+    it("opens the dialog with the chosen tags and shows the new selection after «Aceptar»", async () => {
+      const element = await mount();
+      await chooseTags(element, ["Fantasía"]);
+
+      await openTags(element);
+      expect(tagDialogTexts(element, SELECTED)).toEqual(["Fantasía"]);
+      await moveInDialog(
+        element,
+        ["Clásico"],
+        "Pasar a seleccionadas",
+        AVAILABLE
+      );
+      await closeTags(element, "Aceptar");
+
+      expect(tagDialog(element)).toBeNull();
+      expect(summaryTags(element)).toEqual(["Clásico", "Fantasía"]);
+    });
+
+    // E4
+    it("leaves the summary as it was after «Cancelar»", async () => {
+      const element = await mount();
+      await chooseTags(element, ["Fantasía"]);
+
+      await openTags(element);
+      await moveInDialog(
+        element,
+        ["Fantasía"],
+        "Quitar de seleccionadas",
+        SELECTED
+      );
+      await moveInDialog(
+        element,
+        ["Clásico"],
+        "Pasar a seleccionadas",
+        AVAILABLE
+      );
+      await closeTags(element, "Cancelar");
+
+      expect(tagDialog(element)).toBeNull();
+      expect(summaryTitle(element)).toBe("Etiquetas (1)");
+      expect(summaryTags(element)).toEqual(["Fantasía"]);
+    });
+
+    // E5
+    it.each(["Aceptar", "Cancelar"])(
+      "gives the focus back to «Elegir etiquetas» after «%s»",
+      async (text) => {
+        const element = await mount();
+        await openTags(element);
+
+        await closeTags(element, text);
+
+        expect(element.shadowRoot.activeElement).toBe(
+          buttonByText(element, CHOOSE_TAGS)
+        );
+      }
+    );
+
+    // E6
+    it("disables «Elegir etiquetas» while the book is saved", async () => {
+      const pending = deferred();
+      saveBook.mockReturnValue(pending.promise);
+      const element = await mountBookOnly();
+      await type(labelControl(element, "Título *"), "La isla");
+
+      await click(buttonByText(element, "Guardar"));
+
+      expect(buttonByText(element, CHOOSE_TAGS).disabled).toBe(true);
+      pending.resolve(savedResult());
+      await flushPromises();
+    });
+
+    // E7
+    it("saves the tags chosen in the dialog in alphabetical order", async () => {
+      const element = await mountEightTags();
+      await click(labelControl(element, EDITION_CHECK));
+      await type(labelControl(element, "Título *"), "La isla");
+      await chooseTags(element, ["Western"]);
+      await chooseTags(element, ["Aventuras"]);
+
+      await click(buttonByText(element, "Guardar"));
+
+      expect(saveBook.mock.calls[0][0].book.Tags__c).toBe("Adventure;Western");
     });
   });
 });

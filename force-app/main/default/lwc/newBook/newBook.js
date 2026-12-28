@@ -9,6 +9,8 @@ const INITIAL_ROLE = "Author";
 const DEFAULT_AUTHOR_LABEL = "VV.AA.";
 const NO_AUTHOR = "";
 const NONE = "";
+// The tags the summary shows; the rest are only counted.
+const SUMMARY_TAGS = 6;
 const NEGATIVE_NUMBER = "El número en la saga no puede ser negativo.";
 const MISSING_NUMBER_FIELD = "Falta el nº en la saga.";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
@@ -101,6 +103,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
+  tagDialogOpen = false;
 
   // Lightning may keep the page alive: what was written stays unless it was cleared.
   connectedCallback() {
@@ -158,6 +161,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.result = null;
     this.correcting = false;
     this.dialog = null;
+    this.tagDialogOpen = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -249,6 +253,26 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       label: o.label,
       selected: o.value === this.readingStatus
     }));
+  }
+
+  // ---- Tags ----
+
+  // The chosen tags in the order of the options, which is the alphabetical one.
+  get chosenTags() {
+    return this.tagOptions.filter((o) => this.selectedTags.includes(o.value));
+  }
+
+  get tagsTitle() {
+    return `Etiquetas (${this.chosenTags.length})`;
+  }
+
+  get summaryTags() {
+    return this.chosenTags.slice(0, SUMMARY_TAGS);
+  }
+
+  get moreTagsText() {
+    const more = this.chosenTags.length - SUMMARY_TAGS;
+    return more > 0 ? `(${more} más)` : "";
   }
 
   // ---- Edition and copy ----
@@ -430,10 +454,21 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.universeId = event.target.value;
   }
 
-  // ---- Dual list (tags) ----
+  // ---- Tag dialog ----
 
-  handleTagsChange(event) {
+  handleChooseTags() {
+    this.tagDialogOpen = true;
+  }
+
+  handleTagsAccept(event) {
     this.selectedTags = event.detail.value;
+    this.closeTagDialog();
+  }
+
+  // The button is always on screen, so it takes the focus before the dialog goes.
+  closeTagDialog() {
+    this.tagDialogOpen = false;
+    this.template.querySelector("[data-id='tags-button']").focus();
   }
 
   // ---- Edition and copy ----
@@ -690,9 +725,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.saving = true;
     const sentEdition = edition ? this.editionFields.getEdition() : null;
     const sentRows = this.rows.filter((r) => r.authorId !== NO_AUTHOR);
-    const tags = this.tagOptions
-      .map((o) => o.value)
-      .filter((v) => this.selectedTags.includes(v));
+    const tags = this.chosenTags.map((o) => o.value);
     saveBook({
       book: {
         Name: this.bookTitle,

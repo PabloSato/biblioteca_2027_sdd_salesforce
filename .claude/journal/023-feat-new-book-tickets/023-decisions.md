@@ -29,3 +29,13 @@ Branch: feat/new-book-tickets
 - **Jest:** escrito antes que el código; rojo 10 de 10 en la aserción, verde 10 de 10. Deploy sin tests de Apex. Sin desviaciones.
 
 Files touched: `force-app/main/default/lwc/tagDialog/`
+
+### 2026-12-28 — Tarea 04: etiquetas en «Nuevo libro»
+
+- **Resumen:** se calcula filtrando `tagOptions` por `selectedTags` (orden de `getFormData`) y muestra 6 como máximo; el mismo getter (`chosenTags`) sirve para guardar `Tags__c`.
+- **Modal:** `tagDialogOpen` se inicializa en `reset()`, así la limpieza del formulario también lo cierra.
+- **Foco:** al aceptar o cancelar se enfoca «Elegir etiquetas» en el mismo manejador, porque el botón siempre está en pantalla.
+- **Aspecto:** etiquetas y «(N más)» como `span` sin nada pulsable; borde `--library-color-field-border` y esquinas de 6 px; el botón, debajo y alineado a la izquierda. El título no es un `h2`, para que no parezca otra tarjeta.
+- **Jest:** escrito antes que el código; rojo 15 fallos (nuevos y adaptados), todos en aserción; verde 91 de 91 con `tagDialog`. Deploy sin tests de Apex. Sin desviaciones.
+
+Files touched: `force-app/main/default/lwc/newBook/`
