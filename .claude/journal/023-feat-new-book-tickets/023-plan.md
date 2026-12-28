@@ -1,6 +1,6 @@
 # Plan — 023 feat/new-book-tickets
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -13,4 +13,4 @@ Status: In progress
 - [x] 03 — tag-dialog → tasks/03-tag-dialog.md
 - [x] 04 — book-tags → tasks/04-book-tags.md <!-- depends on: 01, 03 -->
 - [x] 05 — review → tasks/05-review.md <!-- depends on: 01–04 -->
-- [ ] 06 — documentation → tasks/06-documentation.md <!-- always last; always present -->
+- [x] 06 — documentation → tasks/06-documentation.md <!-- always last; always present -->

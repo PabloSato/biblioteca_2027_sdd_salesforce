@@ -54,3 +54,8 @@ Files touched: `force-app/main/default/lwc/newBook/`
 - **Verificación:** Jest 250 de 250 (5 tests nuevos, antes en rojo en la aserción), lint sin Critical ni High, deploy sin tests de Apex. Segunda pasada sin requisitos incumplidos.
 
 Files touched: `force-app/main/default/lwc/newBook/`, `force-app/main/default/lwc/newEdition/`
+
+### 2026-12-28 — Tarea 06: documentación y cierre
+
+- **Nada que documentar** (confirmado por el propietario): la rama no cambia lo que pasa al guardar o borrar un registro.
+- **Cierre:** no se mueve ninguna lección a las reglas generales; las dos decisiones de `status.md` solo valían para esta rama y ya constan en las entradas de las tareas 01 y 05.
