@@ -39,3 +39,18 @@ Files touched: `force-app/main/default/lwc/tagDialog/`
 - **Jest:** escrito antes que el código; rojo 15 fallos (nuevos y adaptados), todos en aserción; verde 91 de 91 con `tagDialog`. Deploy sin tests de Apex. Sin desviaciones.
 
 Files touched: `force-app/main/default/lwc/newBook/`
+
+### 2026-12-28 — Tarea 05: revisión
+
+- **Arreglado:** si la carga falla, `newBook` y `newEdition` la reintentan al volver (antes el error se quedaba hasta «Cancelar»).
+- **Arreglado:** el modal de etiquetas se cierra cuando el libro se guarda pero no entero; antes reaparecía en «Corregir la edición» y daba error al cerrarlo.
+- **Criterio del propietario sobre lo dejado a medias:** si al volver está, bien, y si no está, también; no se añade lógica para limpiarlo. Tras crear o cancelar, el formulario sí tiene que aparecer limpio.
+- **Asumido:** al volver a un formulario sin guardar ni cancelar, las listas no se recargan.
+- **Asumido:** el aviso «se ha guardado, pero no entero» sigue al volver por el menú, aunque el libro ya esté creado; limpiarlo perdería la corrección de la edición.
+- **Asumido:** el modal de etiquetas no retiene el foco (con Tab se pasa a la página de detrás); la spec no lo pide.
+- **Asumido:** con un diálogo abierto, si la pantalla se reconecta se pierde lo no aceptado.
+- **Se deja, sin confirmar en la org:** Escape con la página oculta cerraría el modal; si Lightning no avisa al volver, las listas serían las de cuando se limpió, o lo escrito después podría borrarse en la vuelta siguiente.
+- **Se deja:** la disposición frente a la maqueta se mira en la revisión final de la app. Conservar lo escrito depende de Lightning (ya aceptado en la tarea 01).
+- **Verificación:** Jest 250 de 250 (5 tests nuevos, antes en rojo en la aserción), lint sin Critical ni High, deploy sin tests de Apex. Segunda pasada sin requisitos incumplidos.
+
+Files touched: `force-app/main/default/lwc/newBook/`, `force-app/main/default/lwc/newEdition/`

@@ -2393,6 +2393,34 @@ describe("c-new-book", () => {
       expect(getFormData).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ["it is reconnected", reconnect],
+      ["the page reference arrives", () => emitPage("c__newBook")]
+    ])("loads again after a failed load when %s", async (_, comeBack) => {
+      getFormData.mockRejectedValueOnce(new Error("fallo"));
+      const element = await mount();
+
+      await comeBack(element);
+
+      expect(getFormData).toHaveBeenCalledTimes(2);
+      expect(alertTexts(element)).toEqual([]);
+      expectClean(element);
+    });
+
+    it("does not bring the tag dialog back when the edition is corrected", async () => {
+      saveBook.mockResolvedValue(savedResult({ editionErrors: ["Fallo."] }));
+      const element = await mount();
+      await type(labelControl(element, "Título *"), "La isla");
+      await fillEdition(element);
+      // The keyboard reaches «Guardar» behind the open dialog.
+      await openTags(element);
+      await click(buttonByText(element, "Guardar"));
+
+      await click(buttonByText(element, FIX_EDITION));
+
+      expect(tagDialog(element)).toBeNull();
+    });
+
     // C6
     it("loads the lists again on clearing and once per return, by reconnection first", async () => {
       const element = await mount();

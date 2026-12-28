@@ -106,8 +106,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   tagDialogOpen = false;
 
   // Lightning may keep the page alive: what was written stays unless it was cleared.
+  // A failed load left nothing to keep, so it is tried again.
   connectedCallback() {
-    if (this.stale || !(this.loaded || this.loadError || this.loading)) {
+    if (this.stale || !(this.loaded || this.loading)) {
       this.reset();
     }
   }
@@ -115,7 +116,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   // Coming back to a page that stayed alive may not reconnect the component.
   @wire(CurrentPageReference)
   handlePageReference(reference) {
-    if (this.stale && reference?.attributes?.componentName === "c__newBook") {
+    if (
+      (this.stale || this.loadError) &&
+      reference?.attributes?.componentName === "c__newBook"
+    ) {
       this.reset();
     }
   }
@@ -825,6 +829,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       linked = [DEFAULT_AUTHOR_LABEL];
     }
     this.saving = false;
+    // Otherwise it would come back over «Corregir la edición».
+    this.tagDialogOpen = false;
     this.result = {
       bookId: saved.bookId,
       title: saved.bookName,

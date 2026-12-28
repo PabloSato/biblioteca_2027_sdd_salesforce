@@ -73,8 +73,9 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   searchDue = false;
 
   // Lightning may keep the page alive: what was written stays unless it was cleared.
+  // A failed load left nothing to keep, so it is tried again.
   connectedCallback() {
-    if (this.stale || !(this.loaded || this.loadError || this.loading)) {
+    if (this.stale || !(this.loaded || this.loading)) {
       this.reset();
     } else if (this.searchDue) {
       this.runSearch();
@@ -85,7 +86,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   @wire(CurrentPageReference)
   handlePageReference(reference) {
     if (
-      this.stale &&
+      (this.stale || this.loadError) &&
       reference?.attributes?.componentName === "c__newEdition"
     ) {
       this.reset();

@@ -1017,6 +1017,20 @@ describe("c-new-edition", () => {
       }
     );
 
+    it.each([
+      ["it is reconnected", reconnect],
+      ["the page reference arrives", () => emitPage("c__newEdition")]
+    ])("loads again after a failed load when %s", async (_, comeBack) => {
+      getFormData.mockRejectedValueOnce(new Error("fallo"));
+      const element = await mount();
+
+      await comeBack(element);
+
+      expect(getFormData).toHaveBeenCalledTimes(2);
+      expect(fullText(element)).not.toContain(LOAD_ERROR);
+      expectClean(element);
+    });
+
     // C6
     it("loads the lists again on clearing and once per return, by reconnection first", async () => {
       const element = await mount();
