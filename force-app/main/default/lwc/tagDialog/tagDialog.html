@@ -1,0 +1,102 @@
+<template>
+  <div class="overlay">
+    <div class="card" role="dialog" aria-modal="true" aria-label="Etiquetas">
+      <h2 class="dialog-title">Etiquetas</h2>
+      <input
+        type="text"
+        class="control"
+        aria-label="Buscar etiqueta"
+        placeholder="Buscar etiqueta"
+        value={searchText}
+        oninput={handleSearch}
+      />
+      <div class="dual">
+        <div class="column">
+          <span class="list-header">{availableHeader}</span>
+          <div class="list" role="group" aria-label="Etiquetas: disponibles">
+            <template lwc:if={noMatches}>
+              <p class="empty">
+                Ninguna etiqueta disponible contiene ese texto
+              </p>
+            </template>
+            <template for:each={availableItems} for:item="o">
+              <button
+                key={o.value}
+                type="button"
+                class={o.className}
+                aria-pressed={o.pressed}
+                data-value={o.value}
+                onclick={handleToggle}
+              >
+                {o.label}
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="arrows">
+          <button
+            type="button"
+            class="button button_arrow"
+            aria-label="Pasar a seleccionadas"
+            onclick={handleAdd}
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+            >
+              <path d="M5 2l7 6-7 6z"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="button button_arrow"
+            aria-label="Quitar de seleccionadas"
+            onclick={handleRemove}
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+            >
+              <path d="M11 2L4 8l7 6z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="column">
+          <span class="list-header">{chosenHeader}</span>
+          <div class="list" role="group" aria-label="Etiquetas: seleccionadas">
+            <template for:each={chosenItems} for:item="o">
+              <button
+                key={o.value}
+                type="button"
+                class={o.className}
+                aria-pressed={o.pressed}
+                data-value={o.value}
+                onclick={handleToggle}
+              >
+                {o.label}
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button" onclick={handleCancel}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="button button_primary"
+          onclick={handleAccept}
+        >
+          Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

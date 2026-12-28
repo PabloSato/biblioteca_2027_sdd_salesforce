@@ -18,3 +18,14 @@ Branch: feat/new-book-tickets
 
 - **Valor `Space` («Espacio») en el value set `Tag`**, no predeterminado, entre `Climbing` y `Fables`, como fijaba la tarea. Sin desviaciones.
 - **Sin tests:** que un valor de picklist exista y se pueda guardar es comportamiento de la plataforma.
+
+### 2026-12-28 — Tarea 03: modal de etiquetas (`tagDialog`)
+
+- **Componente independiente:** repite la forma de las listas y flechas de `dualList` sin compartir código, porque la tarea pedía no tocarlo.
+- **Escape** se escucha en `window` (y se suelta en `disconnectedCallback`): un `onkeydown` en el modal no se entera si el foco está fuera de sus controles.
+- **Búsqueda:** se comparan textos en NFD sin diacríticos y en minúsculas, así que la «ñ» cuenta como «n». Solo en este buscador.
+- **Copia propia del valor:** `value` se copia al montar; quien usa el modal lo monta solo mientras está abierto.
+- **Ventanas bajas:** el modal se desplaza con scroll dentro del fondo.
+- **Jest:** escrito antes que el código; rojo 10 de 10 en la aserción, verde 10 de 10. Deploy sin tests de Apex. Sin desviaciones.
+
+Files touched: `force-app/main/default/lwc/tagDialog/`

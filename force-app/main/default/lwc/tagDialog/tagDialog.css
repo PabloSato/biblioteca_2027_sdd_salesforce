@@ -1,0 +1,154 @@
+@import "c/libraryTheme";
+
+:host {
+  display: block;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--library-color-text);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  overflow-y: auto;
+  background: var(--library-color-overlay);
+}
+
+/* Auto margins centre the card and still let a tall one scroll. */
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 800px;
+  min-width: 0;
+  margin: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-border);
+  border-radius: 8px;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--library-color-text);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.dual {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.column {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.list-header {
+  font-size: 14px;
+  color: var(--library-color-text-muted);
+}
+
+.list {
+  box-sizing: border-box;
+  height: 312px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.empty {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--library-color-text-muted);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--library-color-text);
+  text-align: left;
+  background: var(--library-color-surface);
+  border: 0;
+  cursor: pointer;
+}
+
+.item_marked {
+  background: var(--library-color-selected-background);
+}
+
+.control:focus-visible,
+.item:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--library-color-focus);
+  outline-offset: 2px;
+}
+
+.arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 24px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--library-color-brand);
+  background: var(--library-color-surface);
+  border: 1px solid var(--library-color-brand);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button_arrow {
+  width: 44px;
+  padding: 0;
+}
+
+.button_primary {
+  color: var(--library-color-surface);
+  background: var(--library-color-brand);
+}
