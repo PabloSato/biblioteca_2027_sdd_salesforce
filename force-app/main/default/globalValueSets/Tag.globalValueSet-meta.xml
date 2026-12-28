@@ -216,6 +216,11 @@
         <label>Escalada</label>
     </customValue>
     <customValue>
+        <fullName>Space</fullName>
+        <default>false</default>
+        <label>Espacio</label>
+    </customValue>
+    <customValue>
         <fullName>Fables</fullName>
         <default>false</default>
         <label>Fábulas</label>

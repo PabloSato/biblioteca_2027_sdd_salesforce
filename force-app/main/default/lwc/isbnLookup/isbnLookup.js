@@ -21,6 +21,7 @@ export default class IsbnLookup extends LightningElement {
   disconnectedCallback() {
     // An answer that arrives after this is discarded.
     this.searchId++;
+    this.searching = false;
   }
 
   get searchLabel() {

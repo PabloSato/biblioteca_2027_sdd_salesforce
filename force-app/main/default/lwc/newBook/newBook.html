@@ -93,15 +93,34 @@
                 </label>
               </div>
 
-              <c-dual-list
-                label="Etiquetas"
-                selected-label="Seleccionadas"
-                add-label="Pasar a seleccionadas"
-                remove-label="Quitar de seleccionadas"
-                options={tagOptions}
-                value={selectedTags}
-                onchange={handleTagsChange}
-              ></c-dual-list>
+              <div class="field">
+                <span class="label label_group" data-id="tags-title"
+                  >{tagsTitle}</span
+                >
+                <div class="tags">
+                  <template for:each={summaryTags} for:item="o">
+                    <span key={o.value} class="tag" data-id="tag"
+                      >{o.label}</span
+                    >
+                  </template>
+                  <template lwc:if={moreTagsText}>
+                    <span class="tags-more" data-id="tags-more"
+                      >{moreTagsText}</span
+                    >
+                  </template>
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    class="button"
+                    data-id="tags-button"
+                    disabled={saving}
+                    onclick={handleChooseTags}
+                  >
+                    Elegir etiquetas
+                  </button>
+                </div>
+              </div>
 
               <div class="row">
                 <div class="field field_saga">
@@ -345,6 +364,15 @@
           oncreated={handleDialogCreated}
           onclose={handleDialogClose}
         ></c-create-dialog>
+      </template>
+
+      <template lwc:if={tagDialogOpen}>
+        <c-tag-dialog
+          options={tagOptions}
+          value={selectedTags}
+          onaccept={handleTagsAccept}
+          onclose={closeTagDialog}
+        ></c-tag-dialog>
       </template>
     </template>
 

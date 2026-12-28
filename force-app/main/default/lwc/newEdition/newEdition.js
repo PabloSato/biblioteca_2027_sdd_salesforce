@@ -1,5 +1,5 @@
-import { LightningElement } from "lwc";
-import { NavigationMixin } from "lightning/navigation";
+import { LightningElement, wire } from "lwc";
+import { CurrentPageReference, NavigationMixin } from "lightning/navigation";
 import searchBooks from "@salesforce/apex/NewEditionController.searchBooks";
 import saveEdition from "@salesforce/apex/NewEditionController.saveEdition";
 import getFormData from "@salesforce/apex/NewBookController.getFormData";
@@ -37,6 +37,9 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   loaded = false;
   loadError = false;
   loadId = 0;
+  loading = false;
+  // Cleared after creating or cancelling: it loads again when the user comes back.
+  stale = false;
 
   // Options received from the org
   editionTypeOptions = [];
@@ -66,14 +69,38 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   chosen = [];
   requestId = 0;
   timer = null;
+  // The text has a search that has not answered yet.
+  searchDue = false;
 
+  // Lightning may keep the page alive: what was written stays unless it was cleared.
+  // A failed load left nothing to keep, so it is tried again.
   connectedCallback() {
-    // Fresh state every time the screen is mounted: nothing is kept between visits.
+    if (this.stale || !(this.loaded || this.loading)) {
+      this.reset();
+    } else if (this.searchDue) {
+      this.runSearch();
+    }
+  }
+
+  // Coming back to a page that stayed alive may not reconnect the component.
+  @wire(CurrentPageReference)
+  handlePageReference(reference) {
+    if (
+      (this.stale || this.loadError) &&
+      reference?.attributes?.componentName === "c__newEdition"
+    ) {
+      this.reset();
+    }
+  }
+
+  // The initial values and fresh lists. Hiding the form also resets its children.
+  reset() {
+    this.stale = false;
+    this.loading = true;
     this.cancelPending();
     this.requestId++;
     this.searchText = "";
-    this.result = null;
-    this.searchError = false;
+    this.resetResults();
     this.chosen = [];
     this.loaded = false;
     this.loadError = false;
@@ -97,6 +124,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
         if (id !== this.loadId) {
           return;
         }
+        this.loading = false;
         this.editionTypeOptions = data.editionTypes || [];
         this.languageOptions = data.languages || [];
         this.collectionOptions = data.collections || [];
@@ -109,6 +137,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
       () => {
         // The error detail is never shown nor logged.
         if (id === this.loadId) {
+          this.loading = false;
           this.loadError = true;
         }
       }
@@ -120,6 +149,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
     // An answer that arrives after the screen is gone is discarded.
     this.requestId++;
     this.loadId++;
+    this.loading = false;
   }
 
   get showLoadError() {
@@ -203,6 +233,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
       this.resetResults();
       return;
     }
+    this.searchDue = true;
     // eslint-disable-next-line @lwc/lwc/no-async-operation
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -331,6 +362,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
           actionName: "view"
         }
       });
+      this.clear();
       return;
     }
     this.saving = false;
@@ -355,16 +387,25 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
       type: "standard__navItemPage",
       attributes: { apiName: "Library_Home" }
     });
+    this.clear();
+  }
+
+  // The edition was created or cancelled: nothing of it stays on the screen.
+  clear() {
+    this.reset();
+    this.stale = true;
   }
 
   runSearch() {
     const id = ++this.requestId;
+    this.searchDue = true;
     searchBooks({
       text: this.searchText,
       excludedIds: this.chosen.map((b) => b.id)
     })
       .then((result) => {
         if (id === this.requestId) {
+          this.searchDue = false;
           this.result = result;
           this.searchError = false;
         }
@@ -372,6 +413,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
       .catch(() => {
         // The error detail is never shown nor logged.
         if (id === this.requestId) {
+          this.searchDue = false;
           this.searchError = true;
         }
       });
@@ -385,6 +427,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   }
 
   resetResults() {
+    this.searchDue = false;
     this.result = null;
     this.searchError = false;
   }

@@ -105,6 +105,32 @@ label,
   color: var(--library-color-text-muted);
 }
 
+.label_group {
+  font-weight: 600;
+}
+
+/* The summary of the chosen tags: read only. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tag {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--library-color-field-border);
+  border-radius: 6px;
+}
+
+.tags-more {
+  color: var(--library-color-text-muted);
+}
+
 .field_saga {
   flex: 1 1 320px;
 }
