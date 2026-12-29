@@ -9,7 +9,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — twelve-latest → tasks/01-twelve-latest.md
+- [x] 01 — twelve-latest → tasks/01-twelve-latest.md
 - [ ] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
 - [ ] 03 — documentation → tasks/03-documentation.md <!-- depends on: 02 -->
 

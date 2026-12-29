@@ -1,10 +1,11 @@
 /**
  * @description Read-only controller of the latestAdditions LWC (Library_Home page): the
- * 10 newest books, editions and copies. Runs with the user's sharing and in user mode: it
+ * 12 newest books, editions and copies. Runs with the user's sharing and in user mode: it
  * never writes anything.
  */
 public with sharing class LatestAdditionsController {
   private static final String DEFAULT_COVER = '/resource/Default_Cover';
+  private static final Integer MAX_CARDS = 12;
 
   /** One card of a gallery: the record, its text and its cover. */
   public class Card {
@@ -16,7 +17,7 @@ public with sharing class LatestAdditionsController {
     public String coverUrl;
   }
 
-  /** @description The 10 newest books, newest first, with the cover of their default edition. */
+  /** @description The 12 newest books, newest first, with the cover of their default edition. */
   @AuraEnabled
   public static List<Card> getLatestBooks() {
     List<Card> cards = new List<Card>();
@@ -33,7 +34,7 @@ public with sharing class LatestAdditionsController {
       FROM Book__c
       WITH USER_MODE
       ORDER BY CreatedDate DESC, Id DESC
-      LIMIT 10
+      LIMIT :MAX_CARDS
     ]) {
       // A book without a marked link has no cover of its own: default image.
       String url = book.Book_Editions__r.isEmpty()
@@ -44,7 +45,7 @@ public with sharing class LatestAdditionsController {
     return cards;
   }
 
-  /** @description The 10 newest editions, newest first, with their cover. */
+  /** @description The 12 newest editions, newest first, with their cover. */
   @AuraEnabled
   public static List<Card> getLatestEditions() {
     List<Card> cards = new List<Card>();
@@ -53,14 +54,14 @@ public with sharing class LatestAdditionsController {
       FROM Edition__c
       WITH USER_MODE
       ORDER BY CreatedDate DESC, Id DESC
-      LIMIT 10
+      LIMIT :MAX_CARDS
     ]) {
       cards.add(newCard(edition.Id, edition.Name, edition.Cover_URL__c));
     }
     return cards;
   }
 
-  /** @description The 10 newest copies, newest first, with the cover of their edition. */
+  /** @description The 12 newest copies, newest first, with the cover of their edition. */
   @AuraEnabled
   public static List<Card> getLatestCopies() {
     List<Copy__c> copies = [
@@ -68,7 +69,7 @@ public with sharing class LatestAdditionsController {
       FROM Copy__c
       WITH USER_MODE
       ORDER BY CreatedDate DESC, Id DESC
-      LIMIT 10
+      LIMIT :MAX_CARDS
     ];
     Set<Id> editionIds = new Set<Id>();
     for (Copy__c copy : copies) {

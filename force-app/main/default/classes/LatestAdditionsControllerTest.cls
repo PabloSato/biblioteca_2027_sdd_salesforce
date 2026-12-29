@@ -32,9 +32,9 @@ private with sharing class LatestAdditionsControllerTest {
     return shelf;
   }
 
-  // Creation date of record i out of 12: 0..9 are distinct, 10 and 11 share the newest one.
+  // Creation date of record i out of 14: 0..11 are distinct, 12 and 13 share the newest one.
   private static DateTime dateOf(Integer i) {
-    return i >= 10 ? BASE_DATE.addDays(20) : BASE_DATE.addDays(i);
+    return i >= 12 ? BASE_DATE.addDays(20) : BASE_DATE.addDays(i);
   }
 
   private static void setDates(List<SObject> records) {
@@ -47,10 +47,10 @@ private with sharing class LatestAdditionsControllerTest {
     List<LatestAdditionsController.Card> cards,
     List<SObject> records
   ) {
-    // Expected: 11, 10 (same date, bigger Id first), 9, 8, ..., 2.
-    Assert.areEqual(10, cards.size(), 'Debe devolver 10 tarjetas');
-    for (Integer k = 0; k < 10; k++) {
-      Integer expected = 11 - k;
+    // Expected: 13, 12 (same date, bigger Id first), 11, 10, ..., 2.
+    Assert.areEqual(12, cards.size(), 'Debe devolver 12 tarjetas');
+    for (Integer k = 0; k < 12; k++) {
+      Integer expected = 13 - k;
       Assert.areEqual(
         records[expected].Id,
         cards[k].id,
@@ -60,10 +60,10 @@ private with sharing class LatestAdditionsControllerTest {
   }
 
   @IsTest
-  static void latestBooksReturnsTenNewestFirst() {
+  static void latestBooksReturnsTwelveNewestFirst() {
     TestDataFactory.insertDefaultAuthor();
     List<Book__c> books = new List<Book__c>();
-    for (Integer i = 0; i < 12; i++) {
+    for (Integer i = 0; i < 14; i++) {
       books.add(newBook('Book ' + (i < 10 ? '0' : '') + i));
     }
     insert books;
@@ -74,9 +74,9 @@ private with sharing class LatestAdditionsControllerTest {
     Test.stopTest();
 
     assertOrder(cards, books);
-    for (Integer k = 0; k < 10; k++) {
+    for (Integer k = 0; k < 12; k++) {
       Assert.areEqual(
-        books[11 - k].Name,
+        books[13 - k].Name,
         cards[k].name,
         'Nombre inesperado en la posición ' + k
       );
@@ -146,9 +146,9 @@ private with sharing class LatestAdditionsControllerTest {
   }
 
   @IsTest
-  static void latestEditionsReturnsTenNewestFirst() {
+  static void latestEditionsReturnsTwelveNewestFirst() {
     List<Edition__c> editions = new List<Edition__c>();
-    for (Integer i = 0; i < 12; i++) {
+    for (Integer i = 0; i < 14; i++) {
       editions.add(newEdition('Edition ' + (i < 10 ? '0' : '') + i, null));
     }
     insert editions;
@@ -159,9 +159,9 @@ private with sharing class LatestAdditionsControllerTest {
     Test.stopTest();
 
     assertOrder(cards, editions);
-    for (Integer k = 0; k < 10; k++) {
+    for (Integer k = 0; k < 12; k++) {
       Assert.areEqual(
-        editions[11 - k].Name,
+        editions[13 - k].Name,
         cards[k].name,
         'Nombre inesperado en la posición ' + k
       );
@@ -196,13 +196,13 @@ private with sharing class LatestAdditionsControllerTest {
   }
 
   @IsTest
-  static void latestCopiesReturnsTenNewestFirstEachCopyItsOwnCard() {
+  static void latestCopiesReturnsTwelveNewestFirstEachCopyItsOwnCard() {
     Shelf__c shelf = insertShelf();
     Edition__c editionA = newEdition('Edition A', null);
     Edition__c editionB = newEdition('Edition B', null);
     insert new List<Edition__c>{ editionA, editionB };
     List<Copy__c> copies = new List<Copy__c>();
-    for (Integer i = 0; i < 12; i++) {
+    for (Integer i = 0; i < 14; i++) {
       copies.add(
         new Copy__c(
           Edition__c = Math.mod(i, 2) == 0 ? editionA.Id : editionB.Id,
