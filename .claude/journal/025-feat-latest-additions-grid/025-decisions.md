@@ -26,3 +26,10 @@ Decision: se deja el `console.error` «Could not parse CSS stylesheet» que sale
 Why: los 26 tests pasan; se atribuye a que jsdom no entiende `@container`, sin haberlo aislado.
 Alternatives rejected: silenciar la consola en el test, que ocultaría otros errores.
 Files touched: ninguno
+
+### 2026-12-29 — Revisión de la rama sin arreglos (tarea 02)
+
+Decision: no se arregla nada. `code-reviewer` no dio hallazgos. Descartados: (1) `overflow-wrap: anywhere` sin pedir, ya aprobado en la tarea 01; (2) y (3) `@container` en la org y en pantalla, ya aprobado con el deploy de la tarea 01 y la spec («la rejilla se da por buena si el deploy pasa»); (4) y (5) tests en verde y deploy sin comprobar por el revisor, falsos positivos porque constan de la tarea 01; (6) spec 018 sin contrastar, falso positivo porque el diff no toca HTML ni JS, en Apex solo cambian el límite y los comentarios y en CSS solo la rejilla y el corte de palabra.
+Why: ningún hallazgo señala un fallo del código frente a la spec.
+Alternatives rejected: repetir tests o deploy, sin ningún cambio que comprobar.
+Files touched: ninguno

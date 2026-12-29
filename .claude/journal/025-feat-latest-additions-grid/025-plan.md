@@ -10,7 +10,7 @@ Status: In progress
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
 - [x] 01 — twelve-latest → tasks/01-twelve-latest.md
-- [ ] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
+- [x] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
 - [ ] 03 — documentation → tasks/03-documentation.md <!-- depends on: 02 -->
 
 <!-- No mutation task: the Apex only queries; no condition, calculation or loop changes. -->

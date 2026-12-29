@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-29
 Branch: feat/latest-additions-grid
 Journal: .claude/journal/025-feat-latest-additions-grid/
-Current task: .claude/journal/025-feat-latest-additions-grid/tasks/02-review.md
+Current task: .claude/journal/025-feat-latest-additions-grid/tasks/03-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Task 01 done and deployed. Task 02 next: review of the feature.
+Tasks 01 and 02 done (review: nothing to fix). Task 03 next: documentation.
 
 ## Key decisions (durable)
 
@@ -23,4 +23,4 @@ Task 01 done and deployed. Task 02 next: review of the feature.
 
 ## Next steps
 
-- Task 03: documentation (nothing to document).
+- Task 03: documentation (nothing to document), then the branch close cleanup.
