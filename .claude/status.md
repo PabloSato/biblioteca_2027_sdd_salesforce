@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-29
 Branch: feat/latest-additions-grid
 Journal: .claude/journal/025-feat-latest-additions-grid/
-Current task:
+Current task: .claude/journal/025-feat-latest-additions-grid/tasks/01-twelve-latest.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Spec approved, Phase 2 (plan) next.
+Plan approved. Task 01 next: 12 latest additions, 6, 4, 3 or 2 per row.
 
 ## Key decisions (durable)
 
@@ -23,4 +23,5 @@ Spec approved, Phase 2 (plan) next.
 
 ## Next steps
 
-- Write the plan and its tasks.
+- Task 02: review.
+- Task 03: documentation (nothing to document).
