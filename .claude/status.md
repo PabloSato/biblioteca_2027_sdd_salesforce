@@ -12,7 +12,14 @@ Current task: .claude/journal/024-feat-open-library-covers/tasks/02-find-covers-
 
 ## Current focus
 
-Phase 3: task 01 done and deployed. Task 02 (find covers button) is next.
+Phase 3: task 01 done and deployed. Task 02 (find covers button) is half done, uncommitted
+in the working tree: the `FindCoversController` stub, its access in `LibraryManager` and the
+tests C1–C7 in `FindCoversControllerTest`, written by `test-writer` and red as expected (7
+failing on their assertion). Next step of the task: the Apex implementation. Do not write
+those tests again.
+
+The plan was redone on 2026-12-29: task 05 is new (data from Open Library when Google Books
+does not give the book).
 
 ## Key decisions (durable)
 
@@ -24,5 +31,5 @@ Phase 3: task 01 done and deployed. Task 02 (find covers button) is next.
 
 ## Next steps
 
-- Task 02 (button), then 03 (script), 04 (tags), 05 (review), 06 (mutation), 07
-  (documentation).
+- Finish task 02 (button), then 03 (script), 04 (tags), 05 (lookup backup), 06 (review),
+  07 (mutation), 08 (documentation).

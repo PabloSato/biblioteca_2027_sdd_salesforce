@@ -1,8 +1,8 @@
-# Task 06 — Mutación
+# Task 07 — Mutación
 
 Branch: feat/open-library-covers
-Depends on: 05
-Next: 07
+Depends on: 06
+Next: 08
 
 ## Objective
 

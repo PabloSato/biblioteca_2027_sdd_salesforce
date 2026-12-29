@@ -53,3 +53,24 @@ registros) devolvió HTTP 200 y la portada del ISBN `9788401462238` con la crede
 `Custom` sin parámetros.
 Alternatives rejected: ninguna.
 Files touched: ninguno.
+
+### 2026-12-29 — Segundo backup: datos de Open Library
+
+Decision: si Google Books no encuentra el libro o falla, los formularios se rellenan con los
+datos de Open Library (título, subtítulo, autores, páginas y portada). Va en una tarea nueva,
+la 05; revisión, mutación y documentación pasan a ser 06, 07 y 08. Con el plan se aprobó
+también:
+
+- Los avisos distinguen «ninguno conoce el ISBN» de «alguno ha fallado», y la etiqueta del
+  campo y la propuesta de autor dejan de nombrar a Google.
+- Si lo escrito no deja ningún ISBN al quitar guiones y espacios, no se pregunta a Open
+  Library y sale el aviso de búsqueda incompleta.
+- Se elimina el test `searchIsbnDoesNotAskOpenLibraryWhenGoogleHasNoBook` (tarea 01), porque
+  comprueba la regla que cambia.
+
+Why: petición del propietario; la misma petición a Open Library trae los datos y la portada.
+En los dos ISBN que comprobó el propietario no venían descripción ni idioma.
+Alternatives rejected: tomar solo la portada en ese caso; completar con Open Library otros
+datos que falten cuando Google sí encuentra el libro.
+Files touched: `024-spec.md`, `024-plan.md`, `tasks/02-find-covers-button.md`,
+`tasks/05-isbn-lookup-backup.md`

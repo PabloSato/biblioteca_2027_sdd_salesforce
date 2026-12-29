@@ -11,8 +11,8 @@ Un botón en la página del libro que busca y guarda las portadas que faltan en 
 ## Context
 
 - Para cada edición se pregunta primero a Google Books, por si ha añadido la portada, y
-  después a Open Library si Google no la trae. Aquí, al revés que en los formularios, también
-  se pregunta a Open Library cuando Google no conoce el ISBN o no contesta.
+  después a Open Library si Google no la trae, no conoce el ISBN o no contesta. De los dos
+  servicios se toma solo la portada.
 - La portada de Google se lee con la misma regla que ya usa la búsqueda por ISBN (`thumbnail`
   o, si falta, `smallThumbnail`, siempre con https), sin duplicarla.
 - «No contesta»: en Google, estado `KO` o un `FOUND` cuyo contenido no se puede leer; en Open
@@ -132,5 +132,5 @@ Todos los tests, de Apex y de Jest, fallan en su aserción.
 
 - Mostrar la portada en la página del libro.
 - `Book_Record_Page` y el número de botones visibles.
-- El comportamiento de la búsqueda en los formularios (tarea 01).
+- El comportamiento de la búsqueda en los formularios (tareas 01 y 05).
 - Triggers.

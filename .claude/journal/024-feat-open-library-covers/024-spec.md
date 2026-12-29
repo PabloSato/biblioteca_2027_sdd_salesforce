@@ -6,13 +6,17 @@ Status: In progress
 
 When a book is looked up by ISBN and Google Books knows it but brings no cover, the cover
 is taken from Open Library, so fewer books end up with the default cover. The editions
-already saved without a cover can get theirs too. Source: ticket #46, which also answers
-ticket #38.
+already saved without a cover can get theirs too. When Google Books does not find the book
+or fails, its data are taken from Open Library as well, so fewer books are typed by hand.
+Source: ticket #46, which also answers ticket #38; the data backup was added by the owner on
+2026-12-29.
 
 ## In scope
 
 - ISBN lookup in the «Nuevo libro» and «Nueva edición» screens: cover from Open Library
   when Google Books finds the book without a cover.
+- The same lookup: book data and cover from Open Library when Google Books does not find the
+  book or fails.
 - The metadata it needs: access to `https://openlibrary.org` and permission to show its
   cover images in the org.
 - A script that looks up the cover of the editions already saved without one. The ticket
@@ -23,8 +27,9 @@ ticket #38.
 
 ## Out of scope
 
-- In the forms' lookup, using Open Library when Google Books does not find the book.
-- Taking from Open Library anything other than the cover.
+- Completing with Open Library any data other than the cover when Google Books does find the
+  book.
+- Taking from Open Library anything other than the cover in the script and in the button.
 - Any change to triggers or to what happens when an edition is saved or edited. The owner
   may look at it later: filling the saved editions is a one-off need.
 
@@ -36,19 +41,38 @@ ticket #38.
   Library is not called.
 - If Google Books finds the book without a cover, Open Library is asked with the same ISBN
   and its cover fills «URL de portada», with the preview shown as today.
-- If Google Books does not find the book or fails, Open Library is not called and the
-  screen behaves as today.
-- All other data still comes from Google Books. Nothing is saved until the user saves.
-- If Open Library does not know the book, has no cover for it, fails or takes more than 5
-  seconds to answer, the lookup does not fail: the form is filled with Google's data and no
-  cover.
+- When Google Books finds the book, all other data still comes from Google Books.
+- If Google Books does not find the book or fails (it does not answer, or its answer is an
+  error or cannot be read), Open Library is asked with the same ISBN. If it knows the book,
+  the form is filled with its title, subtitle, authors, pages and cover, plus the ISBN
+  searched, in the same fields and with the same rules as Google's data: what it does not
+  bring leaves the field as it was, and its authors are matched to those of the library in
+  the same way. It gives neither description nor language, so those fields stay as they were.
+- If Open Library does not give the book either, nothing is filled in and a warning is shown.
+  In «Nueva edición» the texts say «la edición» instead of «el libro»:
+
+  | Case                                                   | Message in «Nuevo libro»                                                                        |
+  | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+  | Both answered and neither knows the ISBN               | «Ni Google Books ni Open Library conocen este ISBN. Rellena el libro a mano.»                   |
+  | Neither gives the book and at least one of them failed | «No se ha podido completar la búsqueda. Puedes intentarlo otra vez o rellenar el libro a mano.» |
+
+- Nothing is saved until the user saves.
+- When Google Books finds the book without a cover and Open Library does not know it, has no
+  cover for it, fails or takes more than 5 seconds to answer, the lookup does not fail: the
+  form is filled with Google's data and no cover.
 - When neither brings a cover, «URL de portada» stays as it was, as today: a value already
   there (typed or from an earlier lookup) is neither emptied nor replaced.
-- Google's data is filled in once Open Library has answered or the 5 seconds have run out;
+- The form is filled in once Open Library has answered or the 5 seconds have run out;
   until then the button says «Buscando…», as today.
-- No on-screen text changes in either screen: the field label, the messages and the button
-  stay as they are. The screen does not say that the cover came from Open Library, nor that
-  Open Library failed.
+- When Google Books finds the book, the screen does not say that the cover came from Open
+  Library, nor that Open Library failed. The button and the message of a book found stay as
+  they are.
+- Two texts stop naming Google, wherever the data come from:
+
+  | Where                                                | New text                                                                                            |
+  | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | Label of the lookup field, both screens              | «Rellenar con el ISBN»                                                                              |
+  | Proposed author not in the library, in «Nuevo libro» | «Autor propuesto: «<name>», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.» |
 
 ### Script for editions already saved
 
@@ -68,8 +92,8 @@ ticket #38.
   Library if Google Books brings none. It saves the first cover found.
 - Editions with a cover, or without an ISBN, are not touched. Only the cover is saved: no
   other data from Google Books is used.
-- Open Library is also asked when Google Books does not know the ISBN or does not answer.
-  In the forms' lookup it is not.
+- Open Library is also asked when Google Books does not know the ISBN or does not answer, as
+  in the forms' lookup, but only for the cover.
 - The button is «Buscar portadas», at the top of the book page, next to Salesforce's own
   buttons.
 - When it ends, a notice that closes by itself tells the result, because the book page
@@ -103,6 +127,10 @@ ticket #38.
   ISBN (`/b/isbn/`): those are limited to 100 requests every 5 minutes per IP.
 - The 5-second limit applies to every request to Open Library: lookup, script and button.
 - A book without a cover comes without `cover`. An unknown book returns `{}`.
+- The book data used are `title`, `subtitle`, `authors[].name` and `number_of_pages`. Any of
+  them may be missing. Checked by the owner on 2026-12-29 with 9788401462238 and
+  9780140328721: both bring title, authors, pages and cover, and neither brings subtitle,
+  description or language.
 
 ## Constraints
 
@@ -152,7 +180,8 @@ Partial analysis: metadata alone does not show everything that depends on it.
 - That cover is seen in the org, in the form and once the book is saved.
 - Tests with `HttpCalloutMock`: Google with cover (Open Library not called); Google without
   cover and Open Library with it; neither has it; Open Library does not know the book; Open
-  Library fails.
+  Library fails; Google does not find the book or fails and Open Library gives its data;
+  neither gives the book, both answering or with one of them failing.
 - After running the script, every edition that had an ISBN and no cover, and whose cover
   Open Library has, shows it.
 - «Buscar portadas» on a book saves the missing covers of its editions, from Google Books or
