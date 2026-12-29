@@ -1,16 +1,18 @@
 # Status
 
-Status: Complete
+Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-28
-Branch: feat/new-book-tickets
-Journal: .claude/journal/023-feat-new-book-tickets/
+Date: 2026-12-29
+Branch: feat/open-library-covers
+Journal: .claude/journal/024-feat-open-library-covers/
 Current task:
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
+
+Spec approved, Phase 2 (plan) next.
 
 ## Key decisions (durable)
 
@@ -18,3 +20,5 @@ Current task:
      Full detail lives in NNN-decisions.md. -->
 
 ## Next steps
+
+- Phase 2: write `024-plan.md` and `tasks/` from the approved spec.
