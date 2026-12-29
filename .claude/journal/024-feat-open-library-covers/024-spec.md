@@ -18,7 +18,8 @@ ticket #38.
 - A script that looks up the cover of the editions already saved without one. The ticket
   left this out of scope; the owner added it on 2026-12-29.
 - A button on the book page that retries the cover of that book's editions.
-- A new book tag, «Poema/Cantar de Gesta» (unrelated to the covers, added by the owner).
+- Four new book tags, «Feminismo», «IA», «Nuevas Tecnologías» and «Poema/Cantar de Gesta»
+  (unrelated to the covers, added by the owner).
 
 ## Out of scope
 
@@ -81,11 +82,17 @@ ticket #38.
   | No edition with an ISBN and without a cover      | «Este libro no tiene ediciones con ISBN y sin portada.»              |
   | None found, and some service did not answer      | «No se ha podido completar la búsqueda. Puedes intentarlo otra vez.» |
 
-### Tag
+### Tags
 
-- «Poema/Cantar de Gesta» (API name `EpicPoem`) is one more value of `Book__c.Tags__c`,
-  available wherever the tags are chosen. In the list it goes right before «Poesía», which
-  stays as it is.
+- Four more values of `Book__c.Tags__c`, available wherever the tags are chosen. The
+  existing ones stay as they are.
+
+  | Label                 | API name                 | Position in the list                      |
+  | --------------------- | ------------------------ | ----------------------------------------- |
+  | Feminismo             | `Feminism`               | between «Fantasía Épica» and «Ficción»    |
+  | IA                    | `ArtificialIntelligence` | between «Humor» and «India»               |
+  | Nuevas Tecnologías    | `NewTechnologies`        | between «Novela Negra» and «Obra Clásica» |
+  | Poema/Cantar de Gesta | `EpicPoem`               | right before «Poesía»                     |
 
 ### Open Library contract
 
@@ -150,7 +157,8 @@ Partial analysis: metadata alone does not show everything that depends on it.
   Open Library has, shows it.
 - «Buscar portadas» on a book saves the missing covers of its editions, from Google Books or
   Open Library, and shows the message of each case above.
-- «Poema/Cantar de Gesta» can be chosen as a tag of a book.
+- «Feminismo», «IA», «Nuevas Tecnologías» and «Poema/Cantar de Gesta» can be chosen as tags
+  of a book.
 
 ## Open questions
 
