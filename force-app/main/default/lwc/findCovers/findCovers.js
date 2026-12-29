@@ -21,6 +21,7 @@ export default class FindCovers extends LightningElement {
       return;
     }
     this.searching = true;
+    this.showToast("Buscando portadas…", "info");
     try {
       this.showResult(await findCovers({ bookId: this.recordId }));
     } catch {

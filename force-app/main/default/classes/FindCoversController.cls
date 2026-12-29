@@ -50,7 +50,7 @@ public with sharing class FindCoversController {
     ];
 
     // Every callout goes before the DML: Salesforce rejects a callout after it.
-    List<Edition__c> covered = new List<Edition__c>();
+    Map<Id, Edition__c> covered = new Map<Id, Edition__c>();
     Long waited = 0;
     for (Book_Edition__c link : links) {
       if (
@@ -67,7 +67,8 @@ public with sharing class FindCoversController {
 
       result.searched++;
       if (lookup.coverUrl != null) {
-        covered.add(
+        covered.put(
+          link.Edition__c,
           new Edition__c(Id = link.Edition__c, Cover_URL__c = lookup.coverUrl)
         );
       } else if (lookup.unanswered) {
@@ -75,10 +76,21 @@ public with sharing class FindCoversController {
       }
     }
 
+    // The search can take minutes: a cover typed meanwhile is never overwritten.
+    List<Edition__c> updates = new List<Edition__c>();
+    for (Edition__c edition : [
+      SELECT Id
+      FROM Edition__c
+      WHERE Id IN :covered.keySet() AND Cover_URL__c = NULL
+      WITH USER_MODE
+    ]) {
+      updates.add(covered.get(edition.Id));
+    }
+
     // Partial save: a cover that cannot be saved does not stop the others.
     for (
       Database.SaveResult saved : Database.update(
-        covered,
+        updates,
         false,
         AccessLevel.USER_MODE
       )

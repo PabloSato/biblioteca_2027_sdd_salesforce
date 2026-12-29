@@ -17,6 +17,7 @@ const NOTHING_TO_SEARCH =
   "Este libro no tiene ediciones con ISBN y sin portada.";
 const INCOMPLETE =
   "No se ha podido completar la búsqueda. Puedes intentarlo otra vez.";
+const SEARCHING = "Buscando portadas…";
 
 async function flushPromises() {
   await Array.from({ length: 10 }).reduce(
@@ -34,13 +35,20 @@ function mount() {
   return { element, onToast };
 }
 
+function toasts(onToast) {
+  return onToast.mock.calls.map(([event]) => event.detail);
+}
+
+function toast(title, variant) {
+  return { title, variant, mode: "dismissible" };
+}
+
+// The searching notice comes first, then the result.
 function expectToast(onToast, title, variant) {
-  expect(onToast).toHaveBeenCalledTimes(1);
-  expect(onToast.mock.calls[0][0].detail).toEqual({
-    title,
-    variant,
-    mode: "dismissible"
-  });
+  expect(toasts(onToast)).toEqual([
+    toast(SEARCHING, "info"),
+    toast(title, variant)
+  ]);
 }
 
 describe("c-find-covers", () => {
@@ -95,12 +103,16 @@ describe("c-find-covers", () => {
       })
     );
     findCovers.mockResolvedValue({ searched: 0, found: 0, incomplete: false });
-    const { element } = mount();
+    const { element, onToast } = mount();
 
     element.invoke();
+    // AC4: the notice shows before the search ends.
+    expect(toasts(onToast)).toEqual([toast(SEARCHING, "info")]);
     element.invoke();
     await flushPromises();
     expect(findCovers).toHaveBeenCalledTimes(1);
+    // AC5: the second click shows no other notice.
+    expect(onToast).toHaveBeenCalledTimes(1);
 
     resolve({ searched: 0, found: 0, incomplete: false });
     await flushPromises();

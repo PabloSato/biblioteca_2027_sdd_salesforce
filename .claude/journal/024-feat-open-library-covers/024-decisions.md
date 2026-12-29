@@ -131,3 +131,41 @@ Why: una sola petición y un solo sitio para leer la respuesta.
 Alternatives rejected: repetir la llamada HTTP en un método aparte.
 Files touched: `OpenLibraryService`, `NewBookController`, `lwc/isbnLookup`, `lwc/newBook`,
 `lwc/newEdition`
+
+### 2026-12-29 — Tarea 06: arreglos de la revisión
+
+Decision: aprobado por el propietario en los Gate A y B:
+
+- «Buscar portadas» vuelve a comprobar justo antes de guardar qué ediciones siguen sin
+  portada: una escrita a mano mientras busca no se toca, no cuenta como encontrada y no deja
+  la búsqueda incompleta.
+- Al pulsar el botón sale el aviso «Buscando portadas…», que la spec no pedía.
+- Se añaden dos tests Apex de casos que ya cumplía el código: sin portada en ningún servicio y
+  corte antes del límite de llamadas.
+
+Why: la spec dice que una edición con portada no se toca; mientras buscaba no se veía nada.
+Alternatives rejected: ninguna.
+Files touched: `FindCoversController`, sus tests y los de `NewBookController`,
+`lwc/findCovers`
+
+### 2026-12-29 — Tarea 06: hallazgos que no se arreglan
+
+Decision: el propietario aprobó dejar como están:
+
+- Una segunda búsqueda por ISBN conserva lo que no trae (lo pide la spec).
+- El script repetido pregunta primero por las mismas y no informa (tarea 03 y spec).
+- Script y botón dejan de preguntar antes del límite; el botón enseña «N de M» aunque quede a
+  medias, y una única portada que no se puede guardar sale como búsqueda incompleta (plan y
+  tarea 02).
+- En un libro con más de 50 ediciones sin portada, si las primeras 50 no la tienen en ningún
+  servicio, el botón no llega a las demás.
+- La lista de acciones del layout de libro y la posición de «Edit» (plan).
+- El botón no comprueba que el resultado de Google sea del ISBN pedido.
+- Posible límite de ritmo de Open Library; una edición abierta no refresca la portada.
+- El script no vuelve a comprobar antes de guardar: una portada escrita a mano durante su
+  ejecución puede sobrescribirse.
+- Ningún test cubre el corte por tiempo de espera; queda para la tarea 07.
+
+Why: son casos poco probables, ya aprobados o que no se pueden comprobar leyendo el código.
+Alternatives rejected: arreglarlos en esta rama.
+Files touched: `tasks/08-documentation.md` (la frase del script)

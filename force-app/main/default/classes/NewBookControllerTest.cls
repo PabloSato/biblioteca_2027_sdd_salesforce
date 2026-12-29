@@ -1207,6 +1207,32 @@ private class NewBookControllerTest {
   }
 
   @IsTest
+  static void searchIsbnLeavesCoverEmptyWhenNeitherServiceHasOne() {
+    CoverMock mock = new CoverMock(
+      volumes('{"title":"Google Title","pageCount":320}'),
+      200,
+      '{}'
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Google Title', result.title, 'title from Google');
+    Assert.areEqual(320, result.pages, 'pages from Google');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+    Assert.areEqual(
+      1,
+      mock.openLibraryEndpoints().size(),
+      'One request to Open Library'
+    );
+  }
+
+  @IsTest
   static void searchIsbnKeepsGoogleDataWhenOpenLibraryFails() {
     CoverMock mock = new CoverMock(
       volumes('{"title":"Google Title","pageCount":320}'),

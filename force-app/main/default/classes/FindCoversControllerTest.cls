@@ -246,4 +246,66 @@ private class FindCoversControllerTest {
     Assert.areEqual(OL_COVER_A, coverOf(fits), 'The cover that fits is saved');
     Assert.isNull(coverOf(tooLong), 'The long URL is not saved');
   }
+
+  // Saves a cover on the edition while Google is answering, as if typed by hand.
+  private class TypedMeanwhileMock implements HttpCalloutMock {
+    public Integer requestCount = 0;
+    private Id editionId;
+
+    public TypedMeanwhileMock(Id editionId) {
+      this.editionId = editionId;
+    }
+
+    public HttpResponse respond(HttpRequest req) {
+      requestCount++;
+      update new Edition__c(Id = editionId, Cover_URL__c = OLD_COVER);
+      HttpResponse res = new HttpResponse();
+      res.setStatusCode(200);
+      res.setBody(
+        '{"totalItems":1,"items":[{"volumeInfo":{"title":"T","imageLinks":{"thumbnail":"' +
+          GOOGLE_COVER_HTTP +
+          '"}}}]}'
+      );
+      return res;
+    }
+  }
+
+  @IsTest
+  static void keepsTheCoverTypedByHandWhileSearching() {
+    Edition__c edition = newEdition('Edition A', ISBN_A, null);
+    Id bookId = insertBookWith(new List<Edition__c>{ edition });
+    TypedMeanwhileMock mock = new TypedMeanwhileMock(edition.Id);
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    FindCoversController.Result result = FindCoversController.findCovers(
+      bookId
+    );
+    Test.stopTest();
+
+    Assert.areEqual(OLD_COVER, coverOf(edition), 'The typed cover is kept');
+    Assert.areEqual(1, result.searched, 'searched');
+    Assert.areEqual(0, result.found, 'found');
+    Assert.areEqual(false, result.incomplete, 'incomplete');
+    Assert.areEqual(1, mock.requestCount, 'Only one request');
+  }
+
+  @IsTest
+  static void stopsBeforeTheCalloutLimitAndIsIncomplete() {
+    List<Edition__c> editions = new List<Edition__c>();
+    for (Integer i = 0; i < 51; i++) {
+      editions.add(
+        newEdition('Edition ' + i, '9780000000' + String.valueOf(100 + i), null)
+      );
+    }
+    Id bookId = insertBookWith(editions);
+    CoverMock mock = new CoverMock();
+
+    FindCoversController.Result result = find(bookId, mock);
+
+    Assert.areEqual(50, result.searched, 'searched');
+    Assert.areEqual(0, result.found, 'found');
+    Assert.areEqual(true, result.incomplete, 'incomplete');
+    Assert.areEqual(100, mock.requests.size(), 'Two requests per edition');
+  }
 }
