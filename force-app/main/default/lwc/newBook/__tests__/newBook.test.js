@@ -1920,13 +1920,13 @@ describe("c-new-book", () => {
 
   // ---- Fill in with the ISBN (task 06) ----
 
-  const ISBN_LABEL = "Rellenar con el ISBN (Google Books)";
+  const ISBN_LABEL = "Rellenar con el ISBN";
   const ISBN_FILLED =
     "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
   const ISBN_NOT_FOUND =
-    "Google Books no conoce este ISBN. Rellena el libro a mano.";
+    "Ni Google Books ni Open Library conocen este ISBN. Rellena el libro a mano.";
   const ISBN_ERROR =
-    "Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.";
+    "No se ha podido completar la búsqueda. Puedes intentarlo otra vez o rellenar el libro a mano.";
 
   function isbnResult(overrides) {
     return {
@@ -1971,7 +1971,7 @@ describe("c-new-book", () => {
   }
 
   function proposalOf(name) {
-    return `Google propone «${name}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`;
+    return `Autor propuesto: «${name}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`;
   }
 
   async function search(element, isbn) {

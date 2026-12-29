@@ -114,3 +114,20 @@ a preguntar primero por las que no dieron portada: con más de 100 pendientes, a
 no consultarse nunca.
 Alternatives rejected: ninguna.
 Files touched: `scripts/apex/edition-open-library-covers.apex`
+
+### 2026-12-29 — Tarea 05: cómo se ha hecho el segundo backup
+
+Decision: aprobado por el propietario en los Gate A y B:
+
+- `OpenLibraryService` gana `findBook`, que comparte petición y lectura con `findCover`; este
+  no cambia de comportamiento.
+- El título, el subtítulo y los autores de Open Library se limpian como los de Google (sin
+  espacios sobrantes; lo vacío queda en null). La portada llega tal cual.
+- Una entrada `ISBN:…` que no sea un objeto cuenta como libro desconocido.
+- Los nombres internos con «google» (`googleName`, `google-message`, `googleFoundMessage`) se
+  mantienen: renombrarlos no cambia nada visible.
+
+Why: una sola petición y un solo sitio para leer la respuesta.
+Alternatives rejected: repetir la llamada HTTP en un método aparte.
+Files touched: `OpenLibraryService`, `NewBookController`, `lwc/isbnLookup`, `lwc/newBook`,
+`lwc/newEdition`

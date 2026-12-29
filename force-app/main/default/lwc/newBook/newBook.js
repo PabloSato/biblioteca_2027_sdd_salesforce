@@ -21,9 +21,9 @@ const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles el libro.";
 const ISBN_FILLED =
   "Datos rellenados. Revísalos: no se guarda nada hasta que pulses «Guardar».";
 const ISBN_NOT_FOUND =
-  "Google Books no conoce este ISBN. Rellena el libro a mano.";
+  "Ni Google Books ni Open Library conocen este ISBN. Rellena el libro a mano.";
 const ISBN_ERROR =
-  "Google Books no responde. Puedes intentarlo otra vez o rellenar el libro a mano.";
+  "No se ha podido completar la búsqueda. Puedes intentarlo otra vez o rellenar el libro a mano.";
 
 // What each «Nuevo» button of this screen creates. The edition fields create their own.
 const CREATABLE = {
@@ -213,7 +213,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.loading = false;
   }
 
-  // `proposed` is the name Google gave when no author of the org matches it.
+  // `proposed` is the name the ISBN search gave when no author of the org matches it.
   newRow() {
     return {
       key: `row-${this.nextRowNumber++}`,
@@ -302,7 +302,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         hasError: invalid,
         errorText: invalid ? this.duplicateMessage(row.authorId) : "",
         hasProposal: row.proposed !== "",
-        proposalText: `Google propone «${row.proposed}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`,
+        proposalText: `Autor propuesto: «${row.proposed}», que no está en la biblioteca. Pulsa «Nuevo» para crearlo o elige otro.`,
         authorClass: invalid ? "control control_error" : "control",
         authorItems: [
           {
@@ -528,7 +528,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
   applyAuthor(key, authorId) {
     const row = this.rows.find((r) => r.key === key);
     const previous = row.authorId;
-    // Choosing an author (or creating one) in a row settles Google's proposal there.
+    // Choosing an author (or creating one) in a row settles the proposal there.
     this.rows = this.rows.map((r) => {
       if (r.key !== key) {
         return r;
@@ -575,12 +575,12 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     return [...counts.keys()].filter((id) => counts.get(id) > 1);
   }
 
-  // ---- Fill in with the ISBN (Google Books) ----
+  // ---- Fill in with the ISBN ----
 
-  // What Google brings replaces the field; what it does not bring leaves it as it was.
+  // What the search brings replaces the field; what it does not bring leaves it as it was.
   handleIsbnFound(event) {
     const found = event.detail;
-    // What Google brings for the edition is written into its value.
+    // What the search brings for the edition is written into its value.
     const edition = { ...this.editionValue };
     if (found.title) {
       this.bookTitle = found.title;
@@ -632,7 +632,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     const kind = event.currentTarget.dataset.kind;
     const creatable = CREATABLE[kind];
     const rowKey = event.currentTarget.dataset.key;
-    // «Nuevo» in a row with Google's proposal opens with that name already written.
+    // «Nuevo» in a row with a proposed author opens with that name already written.
     const row =
       kind === "author" ? this.rows.find((r) => r.key === rowKey) : null;
     this.dialog = {

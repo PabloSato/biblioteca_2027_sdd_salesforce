@@ -89,7 +89,10 @@ public with sharing class NewBookController {
     public List<Option> options;
   }
 
-  /** An author named by Google and, if the org has it, the Id of that author. */
+  /**
+   * An author named by Google Books or Open Library and, if the org has it, the Id of
+   * that author. googleName holds the name, whichever service gave it.
+   */
   public class AuthorProposal {
     @AuraEnabled
     public String googleName;
@@ -97,7 +100,10 @@ public with sharing class NewBookController {
     public Id authorId;
   }
 
-  /** What searchIsbn read from Google Books. Missing values are null; authors is never null. */
+  /**
+   * What searchIsbn read from Google Books or, failing that, Open Library. Missing values
+   * are null; authors is never null.
+   */
   public class IsbnResult {
     @AuraEnabled
     public String status;
@@ -122,6 +128,7 @@ public with sharing class NewBookController {
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
   private static final Integer MAX_OPTIONS = 5000;
   private static final String STATUS_FOUND = 'FOUND';
+  private static final String STATUS_NOT_FOUND = 'NOT_FOUND';
   private static final String STATUS_KO = 'KO';
   // Google's language codes the org has, as the API values of Edition__c.Languages__c.
   private static final Map<String, String> GOOGLE_LANGUAGES = new Map<String, String>{
@@ -312,36 +319,62 @@ public with sharing class NewBookController {
   /**
    * @description Looks the ISBN up in Google Books through GoogleBooksService and reads
    * the first result; a book without cover gets the one of Open Library, if it has one.
-   * Never throws for a bad answer of Google: it comes back as KO.
+   * If Google does not give the book, the data comes from Open Library. Never throws for
+   * a bad answer of either: it comes back as KO.
    * @param isbn ISBN as typed, with or without hyphens and spaces.
-   * @return The status, the data of the first result and its authors matched to the org.
+   * @return FOUND with the data and the authors matched to the org; NOT_FOUND if both
+   * answered and neither knows the ISBN; KO otherwise.
    */
   @AuraEnabled
   public static IsbnResult searchIsbn(String isbn) {
-    IsbnResult result = new IsbnResult();
-    GoogleBooksService.Result found = GoogleBooksService.searchByIsbn(isbn);
-    result.status = found.status;
-    if (found.status != STATUS_FOUND) {
-      return result;
-    }
-
-    Map<String, Object> volume = firstVolumeInfo(found.body);
+    GoogleBooksService.Result google = GoogleBooksService.searchByIsbn(isbn);
+    Map<String, Object> volume = google.status == STATUS_FOUND
+      ? firstVolumeInfo(google.body)
+      : null;
+    String cleaned = isbn == null ? '' : isbn.replaceAll('[\\s-]', '');
     if (volume == null) {
-      result.status = STATUS_KO;
-      return result;
+      return openLibraryResult(cleaned, google.status == STATUS_NOT_FOUND);
     }
 
+    IsbnResult result = new IsbnResult();
+    result.status = STATUS_FOUND;
     result.title = textOf(volume.get('title'));
     result.subtitle = textOf(volume.get('subtitle'));
     result.description = plainText(textOf(volume.get('description')));
     result.pages = integerOf(volume.get('pageCount'));
     result.coverUrl = coverOf(volume.get('imageLinks'));
     result.language = GOOGLE_LANGUAGES.get(textOf(volume.get('language')));
-    result.isbn = isbn.replaceAll('[\\s-]', '');
+    result.isbn = cleaned;
     if (result.coverUrl == null) {
       result.coverUrl = OpenLibraryService.findCover(result.isbn).coverUrl;
     }
     result.authors = authorProposals(volume.get('authors'));
+    return result;
+  }
+
+  // The answer when Google does not give the book. It is NOT_FOUND only if Google and Open
+  // Library both answered that they do not know the ISBN.
+  private static IsbnResult openLibraryResult(
+    String isbn,
+    Boolean unknownToGoogle
+  ) {
+    IsbnResult result = new IsbnResult();
+    result.status = STATUS_KO;
+    if (String.isEmpty(isbn)) {
+      return result;
+    }
+    OpenLibraryService.Book book = OpenLibraryService.findBook(isbn);
+    if (book.found) {
+      result.status = STATUS_FOUND;
+      result.title = book.title;
+      result.subtitle = book.subtitle;
+      result.pages = book.pages;
+      result.coverUrl = book.coverUrl;
+      result.isbn = isbn;
+      result.authors = authorProposals(book.authorNames);
+    } else if (book.answered && unknownToGoogle) {
+      result.status = STATUS_NOT_FOUND;
+    }
     return result;
   }
 
@@ -416,15 +449,15 @@ public with sharing class NewBookController {
     return url?.replaceFirst('^(?i)http://', 'https://');
   }
 
-  // One proposal per name Google gives, in its order. Each is matched to an author of the
+  // One proposal per name the service gives, in its order. Each is matched to an author of the
   // org by normalized name; if none, by normalized alias, only when exactly one author has it.
-  private static List<AuthorProposal> authorProposals(Object googleAuthors) {
+  private static List<AuthorProposal> authorProposals(Object names) {
     List<AuthorProposal> proposals = new List<AuthorProposal>();
-    if (!(googleAuthors instanceof List<Object>)) {
+    if (!(names instanceof List<Object>)) {
       return proposals;
     }
     Set<String> keys = new Set<String>();
-    for (Object entry : (List<Object>) googleAuthors) {
+    for (Object entry : (List<Object>) names) {
       String name = entry instanceof String ? (String) entry : null;
       if (String.isBlank(name)) {
         continue;

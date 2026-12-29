@@ -83,9 +83,9 @@ const COLLECTION_FORMAT =
 const GOOGLE_FOUND =
   "Datos rellenados. Revísalos y elige el libro: no se guarda nada hasta que pulses «Guardar».";
 const GOOGLE_NOT_FOUND =
-  "Google Books no conoce este ISBN. Rellena la edición a mano.";
+  "Ni Google Books ni Open Library conocen este ISBN. Rellena la edición a mano.";
 const GOOGLE_ERROR =
-  "Google Books no responde. Puedes intentarlo otra vez o rellenar la edición a mano.";
+  "No se ha podido completar la búsqueda. Puedes intentarlo otra vez o rellenar la edición a mano.";
 const EDITION_ID = "a0E000000000001AAA";
 const SHELF_ID = "a09000000000001AAA";
 const COLLECTION_ID = "a05000000000001AAA";
