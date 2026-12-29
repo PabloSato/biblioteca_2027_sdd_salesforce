@@ -14,5 +14,5 @@ Status: In progress
 - [x] 04 — new-tags → tasks/04-new-tags.md
 - [x] 05 — isbn-lookup-backup → tasks/05-isbn-lookup-backup.md <!-- depends on: 01, 02 -->
 - [x] 06 — review → tasks/06-review.md <!-- depends on: 01–05 -->
-- [ ] 07 — mutation → tasks/07-mutation.md <!-- depends on: 06 -->
+- [x] 07 — mutation → tasks/07-mutation.md <!-- depends on: 06 -->
 - [ ] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->

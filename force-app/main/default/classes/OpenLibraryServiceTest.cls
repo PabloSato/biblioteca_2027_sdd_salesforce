@@ -104,4 +104,63 @@ private class OpenLibraryServiceTest {
     Assert.isNull(result.coverUrl, 'coverUrl');
     Assert.areEqual(false, result.answered, 'answered');
   }
+
+  @isTest
+  static void encodesSpecialCharactersOfTheIsbnInTheEndpoint() {
+    OpenLibraryMock mock = new OpenLibraryMock(200, '{}');
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    OpenLibraryService.findCover('978#1');
+    Test.stopTest();
+
+    Assert.areEqual(1, mock.requests.size(), 'Exactly one request');
+    Assert.areEqual(
+      'callout:OpenLibrary/api/books?bibkeys=ISBN:978%231&format=json&jscmd=data',
+      mock.requests[0].getEndpoint(),
+      'endpoint'
+    );
+  }
+
+  @isTest
+  static void bookWithUnexpectedFormatIsAnsweredWithoutUrl() {
+    OpenLibraryService.Result result = find(
+      new OpenLibraryMock(200, '{"ISBN:9788401462238":"x"}')
+    );
+
+    Assert.areEqual(true, result.answered, 'answered');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+  }
+
+  @isTest
+  static void jsonThatIsNotAnObjectIsNotAnswered() {
+    OpenLibraryService.Result result = find(new OpenLibraryMock(200, '[]'));
+
+    Assert.areEqual(false, result.answered, 'answered');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+  }
+
+  @isTest
+  static void findBookIgnoresFieldsWithUnexpectedFormatOrBlankText() {
+    Test.setMock(
+      HttpCalloutMock.class,
+      new OpenLibraryMock(
+        200,
+        '{"ISBN:9788401462238":{"title":"Contacto","subtitle":"   ",' +
+        '"authors":["Carl Sagan",{"name":"Ann Druyan"}],"cover":{"large":123}}}'
+      )
+    );
+
+    Test.startTest();
+    OpenLibraryService.Book book = OpenLibraryService.findBook(ISBN);
+    Test.stopTest();
+
+    Assert.areEqual(true, book.answered, 'answered');
+    Assert.areEqual(true, book.found, 'found');
+    Assert.areEqual('Contacto', book.title, 'title');
+    Assert.isNull(book.subtitle, 'subtitle');
+    Assert.areEqual(1, book.authorNames.size(), 'Only one author name');
+    Assert.areEqual('Ann Druyan', (String) book.authorNames[0], 'authorNames');
+    Assert.isNull(book.coverUrl, 'coverUrl');
+  }
 }

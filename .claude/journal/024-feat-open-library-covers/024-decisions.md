@@ -169,3 +169,20 @@ Decision: el propietario aprobó dejar como están:
 Why: son casos poco probables, ya aprobados o que no se pueden comprobar leyendo el código.
 Alternatives rejected: arreglarlos en esta rama.
 Files touched: `tasks/08-documentation.md` (la frase del script)
+
+### 2026-12-29 — Tarea 07: resultado de la mutación
+
+Decision: aprobado por el propietario en los Gate A y B. De 65 mutantes sobrevivieron 12, sin
+ningún fallo en el código. Se añaden 7 tests Apex, que detectan 10 de ellos. Quedan sin test:
+
+- Mutante 14 (`FindCoversController`, limpiar el ISBN guardado): la regla de validación
+  `ISBN_Format` no deja guardar guiones ni espacios.
+- Mutante 29 (`OpenLibraryService`, consultar con ISBN `null`): ningún llamador lo hace;
+  formularios, botón y script lo descartan antes.
+- El corte por tiempo de espera de `FindCoversController.findCovers`, pendiente de la tarea 06.
+
+Why: los dos mutantes no cambian nada visible; probar el corte obligaría a cambiar el código
+solo para el test, y no se comprobaría el tiempo medido.
+Alternatives rejected: abrir `FindCoversController` a los tests para simular la espera.
+Files touched: `FindCoversControllerTest`, `OpenLibraryServiceTest`, `NewBookControllerTest`,
+`tasks/07-mutation.md`

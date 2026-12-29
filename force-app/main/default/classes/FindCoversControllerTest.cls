@@ -16,6 +16,11 @@ private class FindCoversControllerTest {
     private Map<String, Integer> googleCodes = new Map<String, Integer>();
     private Map<String, String> googleBodies = new Map<String, String>();
     private Map<String, String> openLibraryBodies = new Map<String, String>();
+    private Map<String, Integer> openLibraryCodes = new Map<String, Integer>();
+
+    public void openLibraryStatus(String isbn, Integer code) {
+      openLibraryCodes.put(isbn, code);
+    }
 
     public void google(String isbn, Integer code, String body) {
       googleCodes.put(isbn, code);
@@ -38,6 +43,9 @@ private class FindCoversControllerTest {
       for (String isbn : new List<String>{ ISBN_A, ISBN_B }) {
         if (!endpoint.contains(isbn)) {
           continue;
+        }
+        if (isOpenLibrary && openLibraryCodes.containsKey(isbn)) {
+          code = openLibraryCodes.get(isbn);
         }
         if (isOpenLibrary && openLibraryBodies.containsKey(isbn)) {
           body = openLibraryBodies.get(isbn);
@@ -307,5 +315,36 @@ private class FindCoversControllerTest {
     Assert.areEqual(0, result.found, 'found');
     Assert.areEqual(true, result.incomplete, 'incomplete');
     Assert.areEqual(100, mock.requests.size(), 'Two requests per edition');
+  }
+
+  @IsTest
+  static void isIncompleteWhenGoogleAnswerIsUnreadableAndOpenLibraryHasNothing() {
+    Edition__c edition = newEdition('Edition A', ISBN_A, null);
+    Id bookId = insertBookWith(new List<Edition__c>{ edition });
+    CoverMock mock = new CoverMock();
+    mock.google(ISBN_A, 200, '{"totalItems":1}');
+
+    FindCoversController.Result result = find(bookId, mock);
+
+    Assert.areEqual(1, result.searched, 'searched');
+    Assert.areEqual(0, result.found, 'found');
+    Assert.areEqual(true, result.incomplete, 'incomplete');
+    Assert.isNull(coverOf(edition), 'Cover_URL__c');
+  }
+
+  @IsTest
+  static void isIncompleteWhenOpenLibraryDoesNotAnswer() {
+    Edition__c edition = newEdition('Edition A', ISBN_A, null);
+    Id bookId = insertBookWith(new List<Edition__c>{ edition });
+    CoverMock mock = new CoverMock();
+    mock.google(ISBN_A, 200, GOOGLE_UNKNOWN);
+    mock.openLibraryStatus(ISBN_A, 503);
+
+    FindCoversController.Result result = find(bookId, mock);
+
+    Assert.areEqual(1, result.searched, 'searched');
+    Assert.areEqual(0, result.found, 'found');
+    Assert.areEqual(true, result.incomplete, 'incomplete');
+    Assert.isNull(coverOf(edition), 'Cover_URL__c');
   }
 }

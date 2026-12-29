@@ -1379,4 +1379,21 @@ private class NewBookControllerTest {
 
     Assert.areEqual('KO', result.status, 'status');
   }
+
+  @IsTest
+  static void searchIsbnWithoutIsbnReturnsKoWithoutAnyRequest() {
+    CoverMock mock = new CoverMock('{"totalItems":0}', 200, '{}');
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult withNull = NewBookController.searchIsbn(null);
+    NewBookController.IsbnResult withSeparators = NewBookController.searchIsbn(
+      ' - '
+    );
+    Test.stopTest();
+
+    Assert.areEqual('KO', withNull.status, 'status for null');
+    Assert.areEqual('KO', withSeparators.status, 'status for separators only');
+    Assert.areEqual(0, mock.requests.size(), 'No request at all');
+  }
 }
