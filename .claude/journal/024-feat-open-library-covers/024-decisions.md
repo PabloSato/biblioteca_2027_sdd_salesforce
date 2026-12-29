@@ -101,3 +101,16 @@ Why: `ShowToastEventName` llega como `undefined` desde `lightning/platformShowTo
 `sfdx-lwc-jest`, y el test no recibe el aviso.
 Alternatives rejected: ninguna.
 Files touched: `lwc/findCovers/__tests__/findCovers.test.js`
+
+### 2026-12-29 — Tarea 03: script de portadas y primera ejecución
+
+Decision: aprobado por el propietario en los Gate A y B. El script deja de preguntar a las 100
+llamadas o pasados 115 s, y guarda con `allOrNone = false` en modo usuario. En la primera
+ejecución había 60 ediciones con ISBN sin portada (la tarea contaba 45): 60 llamadas en unos
+17 s, 42 portadas guardadas y 18 sin portada. No se quedó corta.
+
+Why: 115 s dejan sitio a una última petición de 5 s dentro de los 120 s. Al relanzarlo vuelve
+a preguntar primero por las que no dieron portada: con más de 100 pendientes, algunas podrían
+no consultarse nunca.
+Alternatives rejected: ninguna.
+Files touched: `scripts/apex/edition-open-library-covers.apex`

@@ -6,14 +6,14 @@ Status: In progress
 Date: 2026-12-29
 Branch: feat/open-library-covers
 Journal: .claude/journal/024-feat-open-library-covers/
-Current task: .claude/journal/024-feat-open-library-covers/tasks/03-covers-script.md
+Current task: .claude/journal/024-feat-open-library-covers/tasks/04-new-tags.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Phase 3: tasks 01 and 02 (find covers button) done, deployed and approved. Next: task 03
-(covers script), not started.
+Phase 3: tasks 01, 02 (find covers button) and 03 (covers script, run once in the org) done
+and approved. Next: task 04 (new tags), not started.
 
 The plan was redone on 2026-12-29: task 05 is new (data from Open Library when Google Books
 does not give the book).
@@ -30,5 +30,5 @@ does not give the book).
 
 ## Next steps
 
-- Task 03 (script), then 04 (tags), 05 (lookup backup), 06 (review), 07 (mutation), 08
+- Task 04 (tags), then 05 (lookup backup), 06 (review), 07 (mutation), 08
   (documentation).
