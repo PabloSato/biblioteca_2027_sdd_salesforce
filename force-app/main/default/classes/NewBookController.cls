@@ -346,7 +346,8 @@ public with sharing class NewBookController {
   }
 
   // items[0].volumeInfo of Google's answer, or null if it cannot be read.
-  private static Map<String, Object> firstVolumeInfo(String body) {
+  // Public: FindCoversController reads Google's cover with the same rule.
+  public static Map<String, Object> firstVolumeInfo(String body) {
     try {
       Object parsed = JSON.deserializeUntyped(body);
       if (!(parsed instanceof Map<String, Object>)) {
@@ -403,7 +404,7 @@ public with sharing class NewBookController {
   }
 
   // thumbnail, or smallThumbnail if there is none, always over https.
-  private static String coverOf(Object imageLinks) {
+  public static String coverOf(Object imageLinks) {
     if (!(imageLinks instanceof Map<String, Object>)) {
       return null;
     }

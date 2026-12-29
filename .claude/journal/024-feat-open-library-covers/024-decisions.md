@@ -74,3 +74,30 @@ Alternatives rejected: tomar solo la portada en ese caso; completar con Open Lib
 datos que falten cuando Google sí encuentra el libro.
 Files touched: `024-spec.md`, `024-plan.md`, `tasks/02-find-covers-button.md`,
 `tasks/05-isbn-lookup-backup.md`
+
+### 2026-12-29 — Tarea 02: cómo se ha hecho «Buscar portadas»
+
+Decision: aprobado por el propietario en los Gate A y B:
+
+- La regla de la portada de Google no se duplica: `firstVolumeInfo` y `coverOf` de
+  `NewBookController` pasan a `public` y las usa `FindCoversController`.
+- Antes de cada edición se deja de buscar si no quedan 2 llamadas, o si el tiempo ya esperado
+  más 15 s (10 s de Google y 5 s de Open Library) pasa de 120 s.
+- Si se guarda alguna portada, sale «Portadas encontradas: N de M.» aunque la búsqueda haya
+  quedado incompleta.
+- El deploy aceptó todas las acciones del layout: no se ha quitado ninguna.
+
+Why: un solo sitio para la regla con el cambio mínimo; el margen de 15 s evita agotar el
+límite de espera a mitad de una edición.
+Alternatives rejected: mover la lectura de la portada a `GoogleBooksService`, que devuelve la
+respuesta de Google sin adaptarla.
+Files touched: `FindCoversController`, `NewBookController`, `lwc/findCovers`,
+`Book__c.Find_Covers`, `Book__c-Book Layout`, `LibraryManager`
+
+### 2026-12-29 — El simulador de Jest de `ShowToastEvent` no exporta el nombre del evento
+
+Decision: los tests Jest escuchan el aviso con el nombre literal `lightning__showtoast`.
+Why: `ShowToastEventName` llega como `undefined` desde `lightning/platformShowToastEvent` en
+`sfdx-lwc-jest`, y el test no recibe el aviso.
+Alternatives rejected: ninguna.
+Files touched: `lwc/findCovers/__tests__/findCovers.test.js`
