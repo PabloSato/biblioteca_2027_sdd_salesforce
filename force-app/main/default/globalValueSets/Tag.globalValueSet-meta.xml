@@ -236,6 +236,11 @@
         <label>Fantasía Épica</label>
     </customValue>
     <customValue>
+        <fullName>Feminism</fullName>
+        <default>false</default>
+        <label>Feminismo</label>
+    </customValue>
+    <customValue>
         <fullName>Fiction</fullName>
         <default>false</default>
         <label>Ficción</label>
@@ -294,6 +299,11 @@
         <fullName>Humor</fullName>
         <default>false</default>
         <label>Humor</label>
+    </customValue>
+    <customValue>
+        <fullName>ArtificialIntelligence</fullName>
+        <default>false</default>
+        <label>IA</label>
     </customValue>
     <customValue>
         <fullName>India</fullName>
@@ -421,6 +431,11 @@
         <label>Novela Negra</label>
     </customValue>
     <customValue>
+        <fullName>NewTechnologies</fullName>
+        <default>false</default>
+        <label>Nuevas Tecnologías</label>
+    </customValue>
+    <customValue>
         <fullName>ClassicWork</fullName>
         <default>false</default>
         <label>Obra Clásica</label>
@@ -444,6 +459,11 @@
         <fullName>Pirates</fullName>
         <default>false</default>
         <label>Piratas</label>
+    </customValue>
+    <customValue>
+        <fullName>EpicPoem</fullName>
+        <default>false</default>
+        <label>Poema/Cantar de Gesta</label>
     </customValue>
     <customValue>
         <fullName>Poetry</fullName>
