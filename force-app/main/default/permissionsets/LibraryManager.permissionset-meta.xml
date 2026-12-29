@@ -9,6 +9,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>FindCoversController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>GoogleBooksService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -28,6 +32,11 @@
         <enabled>true</enabled>
         <externalCredentialPrincipal
     >GoogleBooksApi-GoogleBooksKey</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal
+    >OpenLibraryApi-OpenLibraryAccess</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>true</editable>

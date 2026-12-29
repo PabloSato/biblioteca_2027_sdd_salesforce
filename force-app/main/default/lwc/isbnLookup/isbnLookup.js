@@ -3,8 +3,8 @@ import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 
 const EMPTY_MESSAGE = "Escribe un ISBN para buscar.";
 
-// The «Rellenar con el ISBN (Google Books)» card: the field, «Buscar» and the messages.
-// What is filled in with what Google brings is up to its owner, who hears `found`. The
+// The «Rellenar con el ISBN» card: the field, «Buscar» and the messages.
+// What is filled in with what the search brings is up to its owner, who hears `found`. The
 // texts that change with the screen come in as properties.
 export default class IsbnLookup extends LightningElement {
   @api disabled = false;

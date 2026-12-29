@@ -8,7 +8,7 @@ jest.mock(
   { virtual: true }
 );
 
-const LABEL = "Rellenar con el ISBN (Google Books)";
+const LABEL = "Rellenar con el ISBN";
 const EMPTY = "Escribe un ISBN para buscar.";
 const FOUND = "Encontrado.";
 const NOT_FOUND = "No lo conoce.";

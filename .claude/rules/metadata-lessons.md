@@ -57,6 +57,8 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
 - The API key of an external service is never in the repo, never asked for and never written
   as an example, not even a fake one. The owner types it by hand in the org (recorded as a
   manual exception in the branch's `NNN-decisions.md`) — owner rule, branch 020.
+- An External Credential without authentication uses the `Custom` protocol with no
+  parameters: Salesforce rejects `NoAuthentication` — branch 024.
 
 ## Verifying in the org
 

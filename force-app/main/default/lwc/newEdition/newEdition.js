@@ -12,9 +12,9 @@ const DIALOG_NOTE = "Se crea ahora y se queda aunque canceles la edición.";
 const GOOGLE_FOUND =
   "Datos rellenados. Revísalos y elige el libro: no se guarda nada hasta que pulses «Guardar».";
 const GOOGLE_NOT_FOUND =
-  "Google Books no conoce este ISBN. Rellena la edición a mano.";
+  "Ni Google Books ni Open Library conocen este ISBN. Rellena la edición a mano.";
 const GOOGLE_ERROR =
-  "Google Books no responde. Puedes intentarlo otra vez o rellenar la edición a mano.";
+  "No se ha podido completar la búsqueda. Puedes intentarlo otra vez o rellenar la edición a mano.";
 
 // The value «Edición y copia» starts with. The screen keeps it, so it survives when the
 // edition fields are unmounted.
@@ -286,7 +286,7 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
     }
   }
 
-  // What Google brings is written into the edition value. Languages, type, collection and
+  // What the search brings is written into the edition value. Languages, type, collection and
   // location are never touched, and no book is ever chosen: at most the title is proposed.
   handleIsbnFound(event) {
     const found = event.detail;

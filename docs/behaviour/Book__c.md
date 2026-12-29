@@ -74,6 +74,14 @@ Lo que pasa al guardar o borrar un registro de `Book__c` y no se ve en el propio
 - **Código:** `force-app/main/default/triggers/BookEditionTrigger.trigger` (→ `BookEditionHandler`, `BookDefaultEdition`); `force-app/main/default/triggers/EditionTrigger.trigger` (→ `EditionHandler`, `BookDefaultEdition`)
 - **Desde:** 015-feat-book-default-edition
 
+## «Buscar portadas» guarda sus ediciones (resumen)
+
+- **Tipo:** servicio Apex
+- **Se dispara:** al pulsar «Buscar portadas» en la página del libro.
+- **Hace:** busca y guarda la portada de sus ediciones con ISBN y sin portada, también si la edición es de varios libros. El libro no se guarda. Detalle en [Edition__c — Portada que falta: «Buscar portadas» y script](Edition__c.md#portada-que-falta-buscar-portadas-y-script).
+- **Código:** `force-app/main/default/quickActions/Book__c.Find_Covers.quickAction-meta.xml` (→ `FindCoversController`)
+- **Desde:** 024-feat-open-library-covers
+
 ## Su saga y su universo no se pueden borrar (resumen)
 
 - **Tipo:** restricción de borrado (en `Saga__c` y en `Universe__c`)

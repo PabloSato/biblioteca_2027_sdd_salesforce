@@ -1104,4 +1104,296 @@ private class NewBookControllerTest {
       'The author named Y wins over the alias Y.'
     );
   }
+
+  private class CoverMock implements HttpCalloutMock {
+    public List<HttpRequest> requests = new List<HttpRequest>();
+    public Integer googleCode = 200;
+    public String googleBody;
+    private Integer openLibraryCode;
+    private String openLibraryBody;
+
+    public CoverMock(
+      String googleBody,
+      Integer openLibraryCode,
+      String openLibraryBody
+    ) {
+      this.googleBody = googleBody;
+      this.openLibraryCode = openLibraryCode;
+      this.openLibraryBody = openLibraryBody;
+    }
+
+    public HttpResponse respond(HttpRequest req) {
+      requests.add(req);
+      Boolean openLibrary = req.getEndpoint()
+        .startsWith('callout:OpenLibrary/');
+      HttpResponse res = new HttpResponse();
+      res.setStatusCode(openLibrary ? openLibraryCode : googleCode);
+      res.setBody(openLibrary ? openLibraryBody : googleBody);
+      return res;
+    }
+
+    public List<String> openLibraryEndpoints() {
+      List<String> endpoints = new List<String>();
+      for (HttpRequest req : requests) {
+        if (req.getEndpoint().startsWith('callout:OpenLibrary/')) {
+          endpoints.add(req.getEndpoint());
+        }
+      }
+      return endpoints;
+    }
+  }
+
+  private static final String OPEN_LIBRARY_COVER = 'https://covers.openlibrary.org/b/id/1046541-L.jpg';
+  private static final String OPEN_LIBRARY_BOOK = '{"ISBN:9788401462238":{"cover":{"large":"https://covers.openlibrary.org/b/id/1046541-L.jpg"}}}';
+
+  @IsTest
+  static void searchIsbnKeepsGoogleCoverWithoutAskingOpenLibrary() {
+    CoverMock mock = new CoverMock(
+      volumes(
+        '{"title":"T","imageLinks":{"thumbnail":"http://books.google.com/t.jpg"}}'
+      ),
+      200,
+      OPEN_LIBRARY_BOOK
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual(
+      'https://books.google.com/t.jpg',
+      result.coverUrl,
+      'coverUrl must be the Google one'
+    );
+    Assert.areEqual(1, mock.requests.size(), 'Only one request');
+    Assert.isTrue(
+      mock.requests[0].getEndpoint().startsWith('callout:GoogleBooks/'),
+      'The only request goes to Google: ' + mock.requests[0].getEndpoint()
+    );
+  }
+
+  @IsTest
+  static void searchIsbnFillsMissingCoverFromOpenLibrary() {
+    CoverMock mock = new CoverMock(
+      volumes('{"title":"Google Title","pageCount":320}'),
+      200,
+      OPEN_LIBRARY_BOOK
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '978-84-01-46223-8'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Google Title', result.title, 'title from Google');
+    Assert.areEqual(320, result.pages, 'pages from Google');
+    Assert.areEqual(
+      OPEN_LIBRARY_COVER,
+      result.coverUrl,
+      'coverUrl must be the Open Library one'
+    );
+    List<String> endpoints = mock.openLibraryEndpoints();
+    Assert.areEqual(1, endpoints.size(), 'One request to Open Library');
+    Assert.isTrue(
+      endpoints[0].contains('bibkeys=ISBN:9788401462238&'),
+      'Open Library is asked with the clean ISBN: ' + endpoints[0]
+    );
+  }
+
+  @IsTest
+  static void searchIsbnLeavesCoverEmptyWhenNeitherServiceHasOne() {
+    CoverMock mock = new CoverMock(
+      volumes('{"title":"Google Title","pageCount":320}'),
+      200,
+      '{}'
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Google Title', result.title, 'title from Google');
+    Assert.areEqual(320, result.pages, 'pages from Google');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+    Assert.areEqual(
+      1,
+      mock.openLibraryEndpoints().size(),
+      'One request to Open Library'
+    );
+  }
+
+  @IsTest
+  static void searchIsbnKeepsGoogleDataWhenOpenLibraryFails() {
+    CoverMock mock = new CoverMock(
+      volumes('{"title":"Google Title","pageCount":320}'),
+      503,
+      OPEN_LIBRARY_BOOK
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Google Title', result.title, 'title from Google');
+    Assert.areEqual(320, result.pages, 'pages from Google');
+    Assert.isNull(result.coverUrl, 'coverUrl');
+  }
+
+  @IsTest
+  static void searchIsbnFillsDataFromOpenLibraryWhenGoogleHasNoBook() {
+    List<Author__c> authors = insertAuthors(new List<String>{ 'Carl Sagan' });
+    String openLibraryBody =
+      '{"ISBN:9788401462238":{"title":"Contacto","subtitle":"Una novela",' +
+      '"authors":[{"name":"Carl Sagan"},{"name":"Ann Druyan"}],' +
+      '"number_of_pages":448,' +
+      '"cover":{"large":"' +
+      OPEN_LIBRARY_COVER +
+      '"}}}';
+    CoverMock mock = new CoverMock('{"totalItems":0}', 200, openLibraryBody);
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '978-84-01-46223-8'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Contacto', result.title, 'title');
+    Assert.areEqual('Una novela', result.subtitle, 'subtitle');
+    Assert.areEqual(448, result.pages, 'pages');
+    Assert.areEqual(OPEN_LIBRARY_COVER, result.coverUrl, 'coverUrl');
+    Assert.areEqual('9788401462238', result.isbn, 'isbn');
+    Assert.isNull(result.description, 'description must be null');
+    Assert.isNull(result.language, 'language must be null');
+    Assert.areEqual(2, result.authors.size(), 'Both authors');
+    Assert.areEqual(
+      'Carl Sagan',
+      result.authors[0].googleName,
+      'name of the first author'
+    );
+    Assert.areEqual(
+      authors[0].Id,
+      result.authors[0].authorId,
+      'The first author is in the org.'
+    );
+    Assert.areEqual(
+      'Ann Druyan',
+      result.authors[1].googleName,
+      'name of the second author'
+    );
+    Assert.isNull(
+      result.authors[1].authorId,
+      'The second author is not in the org.'
+    );
+    Assert.areEqual(
+      1,
+      mock.openLibraryEndpoints().size(),
+      'One request to Open Library'
+    );
+  }
+
+  @IsTest
+  static void searchIsbnUsesOpenLibraryTitleOnlyWhenGoogleReturnsError() {
+    CoverMock mock = new CoverMock(
+      '{}',
+      200,
+      '{"ISBN:9788401462238":{"title":"Contacto"}}'
+    );
+    mock.googleCode = 503;
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Contacto', result.title, 'title');
+    Assert.isNull(result.subtitle, 'subtitle must be null');
+    Assert.isNull(result.pages, 'pages must be null');
+    Assert.isNull(result.coverUrl, 'coverUrl must be null');
+    Assert.isNotNull(result.authors, 'authors is never null');
+    Assert.isTrue(result.authors.isEmpty(), 'authors must be empty');
+  }
+
+  @IsTest
+  static void searchIsbnUsesOpenLibraryWhenGoogleBringsNoBook() {
+    CoverMock mock = new CoverMock(
+      '{"totalItems":1}',
+      200,
+      '{"ISBN:9788401462238":{"title":"Contacto"}}'
+    );
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('FOUND', result.status, 'status');
+    Assert.areEqual('Contacto', result.title, 'title from Open Library');
+  }
+
+  @IsTest
+  static void searchIsbnReturnsKoWhenGoogleFailsAndOpenLibraryHasNoBook() {
+    CoverMock mock = new CoverMock('{}', 200, '{}');
+    mock.googleCode = 503;
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('KO', result.status, 'status');
+  }
+
+  @IsTest
+  static void searchIsbnReturnsKoWhenGoogleHasNoBookAndOpenLibraryFails() {
+    CoverMock mock = new CoverMock('{"totalItems":0}', 503, OPEN_LIBRARY_BOOK);
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult result = NewBookController.searchIsbn(
+      '9788401462238'
+    );
+    Test.stopTest();
+
+    Assert.areEqual('KO', result.status, 'status');
+  }
+
+  @IsTest
+  static void searchIsbnWithoutIsbnReturnsKoWithoutAnyRequest() {
+    CoverMock mock = new CoverMock('{"totalItems":0}', 200, '{}');
+    Test.setMock(HttpCalloutMock.class, mock);
+
+    Test.startTest();
+    NewBookController.IsbnResult withNull = NewBookController.searchIsbn(null);
+    NewBookController.IsbnResult withSeparators = NewBookController.searchIsbn(
+      ' - '
+    );
+    Test.stopTest();
+
+    Assert.areEqual('KO', withNull.status, 'status for null');
+    Assert.areEqual('KO', withSeparators.status, 'status for separators only');
+    Assert.areEqual(0, mock.requests.size(), 'No request at all');
+  }
 }
