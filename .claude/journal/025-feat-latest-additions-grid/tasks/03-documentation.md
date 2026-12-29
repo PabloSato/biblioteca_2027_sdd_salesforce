@@ -27,7 +27,7 @@ none
 
 **Automatic checks (agent verifies, in order):**
 
-- [ ] Los arreglos de la tarea 02, si los hay, no cambian lo que pasa al guardar o borrar.
+- [x] Los arreglos de la tarea 02, si los hay, no cambian lo que pasa al guardar o borrar.
 
 ## Out of scope for this task
 
