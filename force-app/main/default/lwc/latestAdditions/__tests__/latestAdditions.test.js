@@ -193,6 +193,23 @@ describe("c-latest-additions", () => {
     }
   );
 
+  // C2
+  test.each(TABS)(
+    "$label: shows all 12 cards received, in the order received",
+    async ({ label, mock }) => {
+      answerAll();
+      const cards = makeCards("T", 12);
+      mock.mockResolvedValue(cards);
+      const element = mount();
+      await flushPromises();
+
+      const names = Array.from(
+        tabElement(element, label).querySelectorAll("a p")
+      ).map((p) => p.textContent);
+      expect(names).toEqual(cards.map((card) => card.name));
+    }
+  );
+
   // J3
   test.each(TABS)(
     "$label: clicking a card navigates to its record page",
