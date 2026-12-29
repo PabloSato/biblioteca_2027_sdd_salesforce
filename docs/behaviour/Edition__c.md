@@ -122,6 +122,14 @@ Lo que pasa al guardar o borrar un registro de `Edition__c` y no se ve en el pro
 - **Código:** `force-app/main/default/classes/BookService.cls`; `force-app/main/default/classes/NewBookController.cls`; `force-app/main/default/classes/NewEditionController.cls`
 - **Desde:** 011-feat-book-edition-service; cambia en 014-feat-book-owned-flag; cambia en 021-feat-new-book-screen; cambia en 022-feat-new-edition-screen
 
+## Portada que falta: «Buscar portadas» y script
+
+- **Tipo:** servicio Apex y script manual
+- **Se dispara:** al pulsar «Buscar portadas» en la página de uno de sus libros, o al ejecutar a mano el script `edition-open-library-covers.apex`, que recorre todas las ediciones. Nada lo lanza solo.
+- **Hace:** rellena `Cover_URL__c` (URL de portada) en las ediciones con ISBN y sin portada. El botón pregunta primero a Google Books y, si no trae portada, no conoce el ISBN o no contesta, a Open Library; el script solo pregunta a Open Library. No toca las ediciones sin ISBN ni las que ya tenían portada al empezar, ni guarda otro dato; el botón tampoco pisa una portada escrita mientras busca. Si una edición no se puede guardar, las demás sí. Como en cualquier edición, al guardar se recalculan `Name` y `Normalized_Name__c` y se comprueban las validaciones. Los dos dejan de preguntar antes de llegar al límite de llamadas de Salesforce y guardan lo encontrado; se pueden relanzar.
+- **Código:** `force-app/main/default/classes/FindCoversController.cls`; `force-app/main/default/classes/OpenLibraryService.cls`; `scripts/apex/edition-open-library-covers.apex`
+- **Desde:** 024-feat-open-library-covers
+
 ## Se borra sola al quedarse sin copias (resumen)
 
 - **Tipo:** trigger (en `Copy__c`)

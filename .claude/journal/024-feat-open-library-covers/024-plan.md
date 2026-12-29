@@ -1,6 +1,6 @@
 # Plan — 024 feat/open-library-covers
 
-Status: In progress
+Status: Complete
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
 ## Tasks
@@ -15,4 +15,4 @@ Status: In progress
 - [x] 05 — isbn-lookup-backup → tasks/05-isbn-lookup-backup.md <!-- depends on: 01, 02 -->
 - [x] 06 — review → tasks/06-review.md <!-- depends on: 01–05 -->
 - [x] 07 — mutation → tasks/07-mutation.md <!-- depends on: 06 -->
-- [ ] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->
+- [x] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->
