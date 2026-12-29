@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-29
 Branch: feat/saga-number-range
 Journal: .claude/journal/026-feat-saga-number-range/
-Current task:
+Current task: .claude/journal/026-feat-saga-number-range/tasks/01-range-on-book.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Spec approved (issue #48, saga number as a range «1-3»), Phase 2 (plan) next.
+Plan approved (issue #48, saga number as a range «1-3»). Task 01 next, not started.
 
 ## Key decisions (durable)
 
@@ -21,4 +21,5 @@ Spec approved (issue #48, saga number as a range «1-3»), Phase 2 (plan) next.
 
 ## Next steps
 
-- Write the plan and the task files from `026-spec.md`.
+- Task 02: number or range in «Nuevo libro».
+- Tasks 03–05: review, mutation and documentation.
