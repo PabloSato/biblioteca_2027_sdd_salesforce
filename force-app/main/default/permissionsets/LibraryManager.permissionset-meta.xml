@@ -29,6 +29,11 @@
         <externalCredentialPrincipal
     >GoogleBooksApi-GoogleBooksKey</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal
+    >OpenLibraryApi-OpenLibraryAccess</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>true</editable>
         <field>Author__c.Alias__c</field>

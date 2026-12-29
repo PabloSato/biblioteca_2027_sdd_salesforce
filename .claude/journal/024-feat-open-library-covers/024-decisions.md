@@ -33,3 +33,23 @@ alfabético, junto a «Poema/Cantar de Gesta».
 Why: petición del propietario durante la fase de plan; la spec se actualizó.
 Alternatives rejected: ninguna.
 Files touched: `024-spec.md`, `tasks/04-new-tags.md`
+
+### 2026-12-29 — La credencial de Open Library usa `Custom`
+
+Decision: `OpenLibraryApi` usa el protocolo `Custom` sin parámetros de autenticación, en lugar
+de `NoAuthentication`. No cambia ningún nombre. Aprobado por el propietario.
+Why: Salesforce rechaza el deploy («External Credentials don't support the
+"NoAuthentication" authentication protocol»). Los tests simulan la respuesta, así que una
+llamada real desde la org se comprueba aparte, después del deploy.
+Alternatives rejected: ninguna.
+Files touched: `externalCredentials/OpenLibraryApi.externalCredential-meta.xml`,
+`tasks/01-isbn-lookup-cover.md`
+
+### 2026-12-29 — La llamada real a Open Library funciona
+
+Decision: la tarea 01 se da por buena sin configurar nada a mano.
+Why: tras el deploy, una llamada real desde la org (`sf apex run`, sin leer ni guardar
+registros) devolvió HTTP 200 y la portada del ISBN `9788401462238` con la credencial
+`Custom` sin parámetros.
+Alternatives rejected: ninguna.
+Files touched: ninguno.

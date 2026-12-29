@@ -311,7 +311,8 @@ public with sharing class NewBookController {
 
   /**
    * @description Looks the ISBN up in Google Books through GoogleBooksService and reads
-   * the first result. Never throws for a bad answer: it comes back as KO.
+   * the first result; a book without cover gets the one of Open Library, if it has one.
+   * Never throws for a bad answer of Google: it comes back as KO.
    * @param isbn ISBN as typed, with or without hyphens and spaces.
    * @return The status, the data of the first result and its authors matched to the org.
    */
@@ -337,6 +338,9 @@ public with sharing class NewBookController {
     result.coverUrl = coverOf(volume.get('imageLinks'));
     result.language = GOOGLE_LANGUAGES.get(textOf(volume.get('language')));
     result.isbn = isbn.replaceAll('[\\s-]', '');
+    if (result.coverUrl == null) {
+      result.coverUrl = OpenLibraryService.findCover(result.isbn).coverUrl;
+    }
     result.authors = authorProposals(volume.get('authors'));
     return result;
   }

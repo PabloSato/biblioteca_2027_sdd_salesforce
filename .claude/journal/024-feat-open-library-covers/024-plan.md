@@ -8,7 +8,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — isbn-lookup-cover → tasks/01-isbn-lookup-cover.md
+- [x] 01 — isbn-lookup-cover → tasks/01-isbn-lookup-cover.md
 - [ ] 02 — find-covers-button → tasks/02-find-covers-button.md <!-- depends on: 01 -->
 - [ ] 03 — covers-script → tasks/03-covers-script.md <!-- depends on: 01 -->
 - [ ] 04 — new-tags → tasks/04-new-tags.md

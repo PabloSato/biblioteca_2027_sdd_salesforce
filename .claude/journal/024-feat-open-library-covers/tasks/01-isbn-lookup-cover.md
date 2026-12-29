@@ -55,9 +55,9 @@ Orden: metadata → stub → tests (`test-writer`) → implementación.
 
 - **Metadata:** las piezas de la tabla y, en `LibraryManager`, el acceso al principal
   `OpenLibraryApi-OpenLibraryAccess`. No hay clave ni nada que configurar a mano.
-- Detalle técnico que no se deduce de los modelos: el protocolo sin autenticación se escribe
-  `NoAuthentication` y lleva igualmente un `NamedPrincipal`. `UNVERIFIED`: lo verifica el
-  deploy. Si obliga a cambiar un nombre de la tabla, parar y preguntar.
+- Detalle técnico que no se deduce de los modelos: el protocolo es `Custom`, sin parámetros
+  de autenticación, y lleva un `NamedPrincipal` (Salesforce rechaza `NoAuthentication`).
+  `UNVERIFIED`: que una llamada real funcione así; se comprueba después del deploy.
 - **`OpenLibraryService`** (clase nueva, `public with sharing`), que nunca lanza:
   - `public class Result { public String coverUrl; public Boolean answered; }`
   - `public static Result findCover(String isbn)`
