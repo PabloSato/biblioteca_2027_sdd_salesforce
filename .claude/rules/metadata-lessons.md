@@ -37,6 +37,8 @@ moved from `status.md` (branches 001–010). Full detail lives in each branch's
   (EQUAL/NE): use `{!Record.<Lookup>__r.Name}`, which reflects SAVED values — owner
   accepted that visibility does not react to unsaved edits (branch 008).
 - `ListView` metadata has no sort field: list views set no row order (branch 010).
+- A layout related list can't sort by a field that isn't one of its columns: the deploy
+  fails («The sort field: … is not a displayed field in the related list») — branch 026.
 - App Page template: `flexipage:appHomeTemplateHeaderTwoColumnsRightSidebar` does NOT
   exist. The closest is `flexipage:appHomeTemplateHeaderTwoColumnsLeftSidebar` (narrow
   column on the left) — owner decision, branch 016.
