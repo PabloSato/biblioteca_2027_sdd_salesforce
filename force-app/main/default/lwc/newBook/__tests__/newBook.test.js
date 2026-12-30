@@ -154,6 +154,9 @@ const FORM_DATA = {
 
 const LOAD_ERROR = "No se ha podido cargar la pantalla. Inténtalo de nuevo.";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
+const NUMBER_FORMAT = "Escribe un número (2) o un rango (1-3).";
+const NUMBER_ORDER =
+  "El último número del rango debe ser mayor que el primero.";
 
 function savedResult(overrides) {
   return {
@@ -673,6 +676,7 @@ describe("c-new-book", () => {
         Tags__c: "Adventure;Fantasy",
         Saga__c: null,
         Saga_Number__c: null,
+        Saga_Number_End__c: null,
         Universe__c: null
       },
       authors: [
@@ -947,7 +951,7 @@ describe("c-new-book", () => {
   });
 
   // J18
-  it("does not save a negative number in the saga", async () => {
+  it("does not save a negative number in the saga, as a format error", async () => {
     const element = await mountBookOnly();
     await type(labelControl(element, "Título *"), "La isla");
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
@@ -957,13 +961,9 @@ describe("c-new-book", () => {
     await click(buttonByText(element, "Guardar"));
 
     expect(saveBook).not.toHaveBeenCalled();
-    expect(barText(element)).toBe(
-      "El número en la saga no puede ser negativo."
-    );
+    expect(barText(element)).toBe(NUMBER_FORMAT);
     expect(number.getAttribute("aria-invalid")).toBe("true");
-    expect(normalize(element.shadowRoot.textContent)).toContain(
-      "El número en la saga no puede ser negativo."
-    );
+    expect(normalize(element.shadowRoot.textContent)).toContain(NUMBER_FORMAT);
   });
 
   // J18
@@ -978,7 +978,7 @@ describe("c-new-book", () => {
   });
 
   // J18
-  it("puts the negative sentence after «Falta» and before the repeated authors", async () => {
+  it("puts the format sentence after «Falta» and before the repeated authors", async () => {
     const element = await mountBookOnly();
     await click(buttonByText(element, "Añadir autor"));
     const selects = authorSelects(element);
@@ -990,7 +990,7 @@ describe("c-new-book", () => {
     await click(buttonByText(element, "Guardar"));
 
     expect(barText(element)).toBe(
-      "Falta: título. El número en la saga no puede ser negativo. Ana está en más de una fila de Autores."
+      "Falta: título. Escribe un número (2) o un rango (1-3). Ana está en más de una fila de Autores."
     );
   });
 
@@ -1043,6 +1043,95 @@ describe("c-new-book", () => {
     expect(book.Saga__c).toBeNull();
     expect(book.Saga_Number__c).toBeNull();
     expect(book.Universe__c).toBe(UNIVERSE_WELLS);
+  });
+
+  // ---- Number or range in the saga (ticket 48) ----
+
+  describe("number or range in the saga", () => {
+    const NUMBER = "Nº en la saga *";
+
+    async function saveWithNumber(text) {
+      const element = await mountBookOnly();
+      await type(labelControl(element, "Título *"), "La isla");
+      await choose(labelControl(element, "Saga"), SAGA_NEMO);
+      await type(labelControl(element, NUMBER), text);
+      await click(buttonByText(element, "Guardar"));
+      return element;
+    }
+
+    function numberError(element) {
+      const error = labelControl(element, NUMBER).parentElement.querySelector(
+        ".field-error"
+      );
+      return error ? normalize(error.textContent) : "";
+    }
+
+    function expectRejected(element, message) {
+      expect(saveBook).not.toHaveBeenCalled();
+      expect(invalid(element, NUMBER)).toBe(true);
+      expect(numberError(element)).toBe(message);
+      expect(barText(element)).toBe(message);
+    }
+
+    it("is a text box that does not ask for the numeric keyboard", async () => {
+      const element = await mount();
+
+      const number = labelControl(element, "Nº en la saga");
+
+      expect(number.type).toBe("text");
+      expect(["numeric", "decimal", "tel"]).not.toContain(
+        number.getAttribute("inputmode")
+      );
+    });
+
+    // F1, F2, F5
+    it.each([
+      ["1-3", 1, 3],
+      ["2", 2, null],
+      ["2,5", 2.5, null],
+      ["2.5", 2.5, null],
+      ["1-2,5", 1, 2.5],
+      ["  1 - 3  ", 1, 3],
+      ["0", 0, null],
+      ["0-3", 0, 3],
+      ["1234,56", 1234.56, null],
+      ["2-10", 2, 10]
+    ])("sends «%s» as %s and %s", async (text, first, last) => {
+      await saveWithNumber(text);
+
+      expect(saveBook).toHaveBeenCalledTimes(1);
+      const book = saveBook.mock.calls[0][0].book;
+      expect(book.Saga_Number__c).toBe(first);
+      expect(book.Saga_Number_End__c).toBe(last);
+    });
+
+    // F3
+    it.each(["1-", "-1", "1-2-3", "1 a 3", "1–3", "2,555", "12345", "1,"])(
+      "does not save «%s», which is not a number nor a range",
+      async (text) => {
+        const element = await saveWithNumber(text);
+
+        expectRejected(element, NUMBER_FORMAT);
+      }
+    );
+
+    // F4
+    it.each(["3-1", "3-3", "10-9"])(
+      "does not save «%s», whose last number is not greater than the first",
+      async (text) => {
+        const element = await saveWithNumber(text);
+
+        expectRejected(element, NUMBER_ORDER);
+      }
+    );
+
+    it("counts a box with only spaces as empty", async () => {
+      const element = await saveWithNumber("   ");
+
+      expect(saveBook).not.toHaveBeenCalled();
+      expect(numberError(element)).toBe("Falta el nº en la saga.");
+      expect(barText(element)).toBe("Falta: nº en la saga.");
+    });
   });
 
   // J20
@@ -1208,7 +1297,7 @@ describe("c-new-book", () => {
 
     expect(saveBook).not.toHaveBeenCalled();
     expect(barText(element)).toBe(
-      "El número en la saga no puede ser negativo. Las páginas deben ser un número entero mayor que 0. El nº en la colección debe ser un número entero mayor que 0. Ana está en más de una fila de Autores."
+      "Escribe un número (2) o un rango (1-3). Las páginas deben ser un número entero mayor que 0. El nº en la colección debe ser un número entero mayor que 0. Ana está en más de una fila de Autores."
     );
   });
 

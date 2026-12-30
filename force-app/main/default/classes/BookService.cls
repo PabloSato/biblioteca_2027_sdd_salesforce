@@ -19,6 +19,7 @@ public with sharing class BookService {
     Book__c.Reading_Status__c,
     Book__c.Saga__c,
     Book__c.Saga_Number__c,
+    Book__c.Saga_Number_End__c,
     Book__c.Universe__c
   };
 

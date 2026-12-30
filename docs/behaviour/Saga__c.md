@@ -54,9 +54,9 @@ Lo que pasa al guardar o borrar un registro de `Saga__c` y no se ve en el propio
 
 - **Tipo:** unicidad (en `Book__c`)
 - **Se dispara:** al crear o editar un libro de esta saga.
-- **Hace:** dos libros de la misma saga no pueden tener el mismo Nº en la saga; en sagas distintas sí. Detalle en [Book__c — Número único dentro de la saga](Book__c.md#número-único-dentro-de-la-saga).
+- **Hace:** dos libros de la misma saga no pueden tener exactamente el mismo número o el mismo rango, aunque sí solaparse (el 1-3 y el 2); en sagas distintas se puede repetir todo. Detalle en [Book__c — Número único dentro de la saga](Book__c.md#número-único-dentro-de-la-saga).
 - **Código:** `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`)
-- **Desde:** 004-feat-book-saga-universe
+- **Desde:** 004-feat-book-saga-universe; cambia en 026-feat-saga-number-range
 
 ## Su universo es el universo efectivo de sus libros (resumen)
 

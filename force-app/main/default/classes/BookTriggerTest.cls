@@ -633,6 +633,324 @@ private with sharing class BookTriggerTest {
     Assert.areEqual(2, countBooksInSaga(saga.Id), 'Deben guardarse 2');
   }
 
+  // ---- Rango en el número de la saga ----
+
+  private static final String MSG_RANGE_ORDER = 'El último número del rango debe ser mayor que el primero.';
+
+  private static Book__c rangeBook(
+    String name,
+    Id sagaId,
+    Decimal firstNumber,
+    Decimal lastNumber
+  ) {
+    return new Book__c(
+      Name = name,
+      Saga__c = sagaId,
+      Saga_Number__c = firstNumber,
+      Saga_Number_End__c = lastNumber,
+      Skip_Author_Guard__c = true
+    );
+  }
+
+  @IsTest
+  static void rangeEndNotGreaterThanStartIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        rangeBook('Libro 3-1', saga.Id, 3, 1),
+        rangeBook('Libro 3-3', saga.Id, 3, 3)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(results[0], MSG_RANGE_ORDER, 'Saga_Number_End__c');
+    assertOneError(results[1], MSG_RANGE_ORDER, 'Saga_Number_End__c');
+    Assert.areEqual(
+      0,
+      countBooksInSaga(saga.Id),
+      'Ningún libro debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void rangeWithoutSagaIsRejectedOnBothNumbers() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro', null, 1, 3),
+      false
+    );
+    Test.stopTest();
+
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      2,
+      result.getErrors().size(),
+      'Se esperaban dos errores: ' + result.getErrors()
+    );
+    Set<String> fields = new Set<String>();
+    for (Database.Error error : result.getErrors()) {
+      Assert.areEqual(
+        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+        error.getStatusCode(),
+        'Código de estado inesperado: ' + error.getMessage()
+      );
+      Assert.areEqual(
+        MSG_NUMBER_WITHOUT_SAGA,
+        error.getMessage(),
+        'Mensaje inesperado'
+      );
+      fields.addAll(error.getFields());
+    }
+    Assert.areEqual(
+      new Set<String>{ 'Saga_Number__c', 'Saga_Number_End__c' },
+      fields,
+      'Debe haber un error en cada número'
+    );
+  }
+
+  @IsTest
+  static void negativeRangeShowsOnlyNegativeError() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro', saga.Id, -1, -2),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_NEGATIVE, 'Saga_Number__c');
+    Assert.areEqual(0, countBooksInSaga(saga.Id), 'El libro no debe guardarse');
+  }
+
+  @IsTest
+  static void numbersAndRangesOverlappingARangeAreAllowed() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+    insert rangeBook('Libro 1-3', saga.Id, 1, 3);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        rangeBook('Libro 1', saga.Id, 1, null),
+        rangeBook('Libro 2', saga.Id, 2, null),
+        rangeBook('Libro 3', saga.Id, 3, null),
+        rangeBook('Libro 1-2', saga.Id, 1, 2),
+        rangeBook('Libro 2-4', saga.Id, 2, 4)
+      },
+      false
+    );
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual(
+      6,
+      countBooksInSaga(saga.Id),
+      'Deben guardarse los 6 libros'
+    );
+  }
+
+  @IsTest
+  static void sameRangeInSameSagaIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+    insert rangeBook('Libro A', saga.Id, 1, 3);
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro B', saga.Id, 1, 3),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_DUPLICATE, 'Saga_Number__c');
+    Assert.areEqual(1, countBooksInSaga(saga.Id), 'Solo A debe estar guardado');
+  }
+
+  @IsTest
+  static void rangeNumbersAreRoundedBeforeTheRules() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+    Book__c rounded = rangeBook('Libro A', saga.Id, 1, 2.555);
+
+    Test.startTest();
+    Database.SaveResult saved = Database.insert(rounded, false);
+    Database.SaveResult rejected = Database.insert(
+      rangeBook('Libro B', saga.Id, 1, 1.004),
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(saved);
+    Book__c stored = [
+      SELECT Saga_Number_End__c, Unique_Key__c
+      FROM Book__c
+      WHERE Id = :saved.getId()
+      LIMIT 1
+    ];
+    Assert.areEqual(
+      2.56,
+      stored.Saga_Number_End__c,
+      'El último número debe redondearse'
+    );
+    Assert.areEqual(
+      String.valueOf(saga.Id) + '|1.00|2.56',
+      stored.Unique_Key__c,
+      'La clave debe incluir los dos números redondeados'
+    );
+    assertOneError(rejected, MSG_RANGE_ORDER, 'Saga_Number_End__c');
+  }
+
+  @IsTest
+  static void sagaNumberRangeShowsStoredNumbers() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+    List<Book__c> books = new List<Book__c>{
+      rangeBook('Libro A', saga.Id, 2, null),
+      rangeBook('Libro B', saga.Id, 1, 3),
+      rangeBook('Libro C', saga.Id, 2.5, null),
+      rangeBook('Libro D', saga.Id, 0.5, 10),
+      rangeBook('Libro E', saga.Id, 0, null),
+      rangeBook('Libro F', null, null, null)
+    };
+    List<String> expected = new List<String>{
+      '2',
+      '1-3',
+      '2,5',
+      '0,5-10',
+      '0',
+      null
+    };
+
+    Test.startTest();
+    insert books;
+    Test.stopTest();
+
+    Map<Id, Book__c> stored = new Map<Id, Book__c>(
+      [
+        SELECT Saga_Number_Range__c
+        FROM Book__c
+        WHERE Id IN :books
+        LIMIT 10
+      ]
+    );
+    for (Integer i = 0; i < books.size(); i++) {
+      Assert.areEqual(
+        expected[i],
+        stored.get(books[i].Id).Saga_Number_Range__c,
+        'Números en la saga de ' + books[i].Name
+      );
+    }
+  }
+
+  @IsTest
+  static void reversedRangeWithoutSagaShowsMissingSagaOnBothNumbers() {
+    TestDataFactory.insertDefaultAuthor();
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro', null, 3, 1),
+      false
+    );
+    Test.stopTest();
+
+    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
+    Assert.areEqual(
+      2,
+      result.getErrors().size(),
+      'Se esperaban dos errores: ' + result.getErrors()
+    );
+    Set<String> fields = new Set<String>();
+    for (Database.Error error : result.getErrors()) {
+      Assert.areEqual(
+        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
+        error.getStatusCode(),
+        'Código de estado inesperado: ' + error.getMessage()
+      );
+      Assert.areEqual(
+        MSG_NUMBER_WITHOUT_SAGA,
+        error.getMessage(),
+        'Mensaje inesperado'
+      );
+      fields.addAll(error.getFields());
+    }
+    Assert.areEqual(
+      new Set<String>{ 'Saga_Number__c', 'Saga_Number_End__c' },
+      fields,
+      'Debe haber un error en cada número'
+    );
+  }
+
+  @IsTest
+  static void zeroToZeroRangeIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro', saga.Id, 0, 0),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_RANGE_ORDER, 'Saga_Number_End__c');
+    Assert.areEqual(0, countBooksInSaga(saga.Id), 'El libro no debe guardarse');
+  }
+
+  @IsTest
+  static void repeatedZeroInSameSagaIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+    insert rangeBook('Libro A', saga.Id, 0, null);
+
+    Test.startTest();
+    Database.SaveResult result = Database.insert(
+      rangeBook('Libro B', saga.Id, 0, null),
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(result, MSG_DUPLICATE, 'Saga_Number__c');
+    Assert.areEqual(
+      1,
+      countBooksInSaga(saga.Id),
+      'En la saga debe quedar un solo libro'
+    );
+  }
+
+  @IsTest
+  static void sameInvalidRangeTwiceInOneLoadShowsOnlyOrderError() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = newSaga('Saga A');
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book__c>{
+        rangeBook('Libro A', saga.Id, 3, 1),
+        rangeBook('Libro B', saga.Id, 3, 1)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertOneError(results[0], MSG_RANGE_ORDER, 'Saga_Number_End__c');
+    assertOneError(results[1], MSG_RANGE_ORDER, 'Saga_Number_End__c');
+    Assert.areEqual(
+      0,
+      countBooksInSaga(saga.Id),
+      'Ningún libro debe guardarse'
+    );
+  }
+
   // ---- Borrado de libros con ediciones ----
 
   private static final String MSG_DELETE_BLOCKED = 'No se puede borrar este libro porque tiene ediciones. Quítalo de esas ediciones antes de borrarlo.';

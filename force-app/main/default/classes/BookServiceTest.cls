@@ -685,6 +685,40 @@ private class BookServiceTest {
   }
 
   @IsTest
+  static void createBookKeepsBothSagaNumbers() {
+    TestDataFactory.insertDefaultAuthor();
+    Saga__c saga = new Saga__c(Name = 'Saga A');
+    insert saga;
+
+    Test.startTest();
+    BookService.BookResult result = BookService.createBook(
+      new Book__c(
+        Name = 'Libro',
+        Saga__c = saga.Id,
+        Saga_Number__c = 1,
+        Saga_Number_End__c = 3
+      ),
+      new List<Book_Author__c>(),
+      null,
+      null
+    );
+    Test.stopTest();
+
+    Assert.isNotNull(
+      result.bookId,
+      'The book must be created: ' + result.errors
+    );
+    Book__c stored = [
+      SELECT Saga_Number__c, Saga_Number_End__c
+      FROM Book__c
+      WHERE Id = :result.bookId
+      LIMIT 1
+    ];
+    Assert.areEqual(1, stored.Saga_Number__c, 'Stored first number.');
+    Assert.areEqual(3, stored.Saga_Number_End__c, 'Stored last number.');
+  }
+
+  @IsTest
   static void nullArgumentsDoNotThrow() {
     BookService.BookResult bookResult;
     BookService.EditionResult editionResult;
