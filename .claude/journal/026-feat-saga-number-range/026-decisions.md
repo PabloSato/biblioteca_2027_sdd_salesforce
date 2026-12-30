@@ -25,3 +25,17 @@ corrigió la fórmula, no el test.
 La tarea esperaba que todos los tests nuevos fallaran. «Una casilla solo con espacios cuenta como
 vacía» no cambia, así que su test ya pasaba. Se mantiene porque, al pasar la casilla a texto, una
 implementación podría tratar los espacios como error de formato. Aprobado en el Gate A.
+
+### 2026-12-30 — Hallazgos de la revisión que no se arreglan (tarea 03)
+
+Aprobado por el propietario en los Gates A y B. No hubo ningún arreglo.
+
+- Ordenar la vista `All` por «Números en la saga» ordena como texto (1, 10, 11, 2, 3): falso
+  positivo como defecto, porque la spec lo pide y ya estaba aceptado.
+- La lista de la saga añade «Números en la saga» sin quitar «Nº en la saga»: ya aprobado en la
+  tarea 01 (ver la primera entrada).
+- Los libros ya guardados se ven en las listas sin ceros de más: no se cambia, la spec pide ese
+  formato.
+- «Tests en verde y todo desplegado» no se comprueba leyendo: las tareas 01 y 02 están
+  desplegadas y la suite completa corre en el pre-push.
+- `docs/behaviour/` aún describe las reglas sin rango: lo hace la tarea 05, que ya lo cubre.

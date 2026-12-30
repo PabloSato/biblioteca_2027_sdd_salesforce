@@ -6,13 +6,14 @@ Status: In progress
 Date: 2026-12-30
 Branch: feat/saga-number-range
 Journal: .claude/journal/026-feat-saga-number-range/
-Current task: .claude/journal/026-feat-saga-number-range/tasks/03-review.md
+Current task: .claude/journal/026-feat-saga-number-range/tasks/04-mutation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Issue #48, saga number as a range «1-3». Tasks 01 and 02 done and deployed. Task 03 next, not started.
+Issue #48, saga number as a range «1-3». Tasks 01 and 02 done and deployed, 03 (review) done with
+no fixes. Task 04 next, not started.
 
 ## Key decisions (durable)
 
@@ -24,5 +25,5 @@ Issue #48, saga number as a range «1-3». Tasks 01 and 02 done and deployed. Ta
 
 ## Next steps
 
-- Task 03: review.
-- Tasks 04–05: mutation and documentation.
+- Task 04: mutation (Opus recommended).
+- Task 05: documentation.
