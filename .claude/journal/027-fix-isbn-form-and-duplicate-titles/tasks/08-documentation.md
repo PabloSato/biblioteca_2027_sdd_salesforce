@@ -1,7 +1,7 @@
-# Task 07 — Documentación
+# Task 08 — Documentación
 
 Branch: fix/isbn-form-and-duplicate-titles
-Depends on: 06
+Depends on: 07
 Next: none
 
 ## Objective

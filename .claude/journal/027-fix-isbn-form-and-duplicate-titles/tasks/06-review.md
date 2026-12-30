@@ -1,8 +1,8 @@
-# Task 05 — Revisión
+# Task 06 — Revisión
 
 Branch: fix/isbn-form-and-duplicate-titles
-Depends on: 01, 02, 03, 04
-Next: 06
+Depends on: 01, 02, 03, 04, 05
+Next: 07
 
 ## Objective
 
