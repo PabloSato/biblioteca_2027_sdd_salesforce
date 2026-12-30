@@ -1,0 +1,20 @@
+# Journal 027 — fix/isbn-form-and-duplicate-titles — Decisions
+
+Branch: fix/isbn-form-and-duplicate-titles
+
+## Decisions log
+
+<!-- Append-only. Add newest entries at the bottom. Never edit or delete past entries. -->
+
+### 2026-12-30 — Puntos que la spec no concretaba, aprobados con el plan
+
+Decision: (1) lo escrito mientras la búsqueda por ISBN está en marcha se conserva, salvo en los campos
+que traiga la respuesta; (2) al vaciar se cierra cualquier ventana abierta; (3) «Nueva edición» queda en
+«Castellano» aunque la búsqueda traiga otro idioma; (4) de los 14 mutantes del ticket 35 se relanzan los
+7 que sobrevivieron, reconstruidos en 9 pruebas.
+Why: (1) y (3) son el comportamiento de hoy; (2) es dejar la pantalla como al abrirla; (4) la lista
+original y `mutation-trial.py` no están en el proyecto, y los otros 7 ya los detectaban tests que no
+cambian.
+Alternatives rejected: ninguna.
+Files touched: `tasks/01-new-book-reset.md`, `tasks/02-new-edition-reset.md`,
+`tasks/04-text-normalizer-tests.md`
