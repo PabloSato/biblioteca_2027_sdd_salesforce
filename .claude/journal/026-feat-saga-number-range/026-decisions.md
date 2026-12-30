@@ -19,3 +19,9 @@ rango y ordenar por el texto (el `10` quedaría antes que el `2`). Decisión del
 En una fórmula, `TEXT()` devuelve `.5` para 0.5, sin el cero. La fórmula antepone `0` cuando el
 texto empieza por `.`, en los dos números, y cambia el punto por coma. Lo detectó el test de C7; se
 corrigió la fórmula, no el test.
+
+### 2026-12-30 — Test de «solo espacios» en verde antes de implementar (tarea 02)
+
+La tarea esperaba que todos los tests nuevos fallaran. «Una casilla solo con espacios cuenta como
+vacía» no cambia, así que su test ya pasaba. Se mantiene porque, al pasar la casilla a texto, una
+implementación podría tratar los espacios como error de formato. Aprobado en el Gate A.

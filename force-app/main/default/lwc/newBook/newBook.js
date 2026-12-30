@@ -11,7 +11,12 @@ const NO_AUTHOR = "";
 const NONE = "";
 // The tags the summary shows; the rest are only counted.
 const SUMMARY_TAGS = 6;
-const NEGATIVE_NUMBER = "El número en la saga no puede ser negativo.";
+// A number (2) or a range (1-3): up to four digits and two decimals each.
+const SAGA_NUMBERS =
+  /^(\d{1,4}(?:[.,]\d{1,2})?)(?:\s*-\s*(\d{1,4}(?:[.,]\d{1,2})?))?$/;
+const NUMBER_FORMAT = "Escribe un número (2) o un rango (1-3).";
+const NUMBER_ORDER =
+  "El último número del rango debe ser mayor que el primero.";
 const MISSING_NUMBER_FIELD = "Falta el nº en la saga.";
 const SAVE_ERROR = "No se ha podido guardar. Inténtalo de nuevo.";
 const EDITION_NOT_CREATED =
@@ -46,6 +51,26 @@ function initialEdition() {
     collectionNumber: "",
     location: { houseId: NONE, roomId: NONE, bookcaseId: NONE, shelfId: NONE }
   };
+}
+
+// The two numbers of what was written in the saga number, or why they cannot be read.
+function readSagaNumbers(text) {
+  const written = text.trim();
+  const numbers = { first: null, last: null, missing: false, error: "" };
+  if (written === "") {
+    return { ...numbers, missing: true };
+  }
+  const match = SAGA_NUMBERS.exec(written);
+  if (!match) {
+    return { ...numbers, error: NUMBER_FORMAT };
+  }
+  const [first, last] = match
+    .slice(1)
+    .map((part) => (part ? Number(part.replace(",", ".")) : null));
+  if (last !== null && last <= first) {
+    return { ...numbers, error: NUMBER_ORDER };
+  }
+  return { ...numbers, first, last };
 }
 
 export default class NewBook extends NavigationMixin(LightningElement) {
@@ -684,10 +709,10 @@ export default class NewBook extends NavigationMixin(LightningElement) {
       return;
     }
     const titleMissing = this.bookTitle.trim() === "";
-    // What the browser cannot read as a number counts as empty.
-    const number = this.sagaNumber === "" ? NaN : Number(this.sagaNumber);
-    const numberMissing = !this.noSaga && Number.isNaN(number);
-    const numberNegative = !this.noSaga && number < 0;
+    // Without a saga there is no number to read.
+    const numbers = this.noSaga
+      ? { first: null, last: null, missing: false, error: "" }
+      : readSagaNumbers(this.sagaNumber);
     const repeated = this.repeatedAuthorIds();
     // The edition fields are only checked with the checkbox marked.
     const edition = this.addEdition;
@@ -698,7 +723,7 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (titleMissing) {
       missing.push("título");
     }
-    if (numberMissing) {
+    if (numbers.missing) {
       missing.push("nº en la saga");
     }
     missing.push(...editionCheck.missing);
@@ -706,19 +731,15 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     if (missing.length > 0) {
       messages.push(`Falta: ${missing.join(", ")}.`);
     }
-    if (numberNegative) {
-      messages.push(NEGATIVE_NUMBER);
+    if (numbers.error) {
+      messages.push(numbers.error);
     }
     messages.push(...editionCheck.formats);
     repeated.forEach((id) => messages.push(this.duplicateMessage(id)));
     this.titleInvalid = titleMissing;
-    if (numberMissing) {
-      this.sagaNumberError = MISSING_NUMBER_FIELD;
-    } else if (numberNegative) {
-      this.sagaNumberError = NEGATIVE_NUMBER;
-    } else {
-      this.sagaNumberError = "";
-    }
+    this.sagaNumberError = numbers.missing
+      ? MISSING_NUMBER_FIELD
+      : numbers.error;
     this.duplicateAuthorIds = repeated;
     if (messages.length > 0) {
       this.showBar(messages.join(" "), true);
@@ -739,7 +760,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         Is_Comic__c: this.isComic,
         Tags__c: tags.length > 0 ? tags.join(";") : null,
         Saga__c: this.noSaga ? null : this.sagaId,
-        Saga_Number__c: this.noSaga ? null : number,
+        Saga_Number__c: numbers.first,
+        Saga_Number_End__c: numbers.last,
         Universe__c:
           !this.noSaga || this.universeId === NONE ? null : this.universeId
       },
