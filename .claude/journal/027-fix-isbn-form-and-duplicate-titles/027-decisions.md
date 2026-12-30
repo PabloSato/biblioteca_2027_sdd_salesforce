@@ -18,3 +18,15 @@ cambian.
 Alternatives rejected: ninguna.
 Files touched: `tasks/01-new-book-reset.md`, `tasks/02-new-edition-reset.md`,
 `tasks/04-text-normalizer-tests.md`
+
+### 2026-12-30 — Se quitan seis tests repetidos
+
+Decision: la rama quita cinco tests de `BookTriggerTest` y uno de `NewBookControllerTest`, en una tarea
+nueva, la 05. Revisión, mutación y documentación pasan a ser la 06, la 07 y la 08. No está en la spec
+porque no cambia el comportamiento de la app.
+Why: otro test ya comprueba cada caso. Se vio leyendo el código, sin lanzar mutantes.
+Alternatives rejected: quitar también dos de `BookAuthorTriggerTest`.
+`defaultAuthorInTwoBooksWithSameTitleIsAllowed` se queda porque lo que lo cubre es la preparación de
+otros tests; `bulkInsertOf200LinksToDistinctTitlesSavesAll`, porque es el único de 200 registros propio
+de `BookAuthorTrigger`.
+Files touched: `tasks/05-remove-repeated-tests.md`

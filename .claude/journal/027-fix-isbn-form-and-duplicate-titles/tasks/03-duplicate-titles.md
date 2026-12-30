@@ -65,4 +65,4 @@ Los dos tests fallan en su aserción.
 ## Out of scope for this task
 
 - La misma regla al vincular autores (`BookAuthorHandler`).
-- `docs/behaviour/` (tarea 07).
+- `docs/behaviour/` (tarea 08).

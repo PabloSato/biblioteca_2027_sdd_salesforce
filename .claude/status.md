@@ -21,4 +21,4 @@ Plan approved, Phase 3 (execute) next: task 01.
 
 ## Next steps
 
-- Execute task 01 (`new-book-reset`), then 02 to 07 in order.
+- Execute task 01 (`new-book-reset`), then 02 to 08 in order.

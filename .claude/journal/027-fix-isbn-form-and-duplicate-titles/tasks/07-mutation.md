@@ -1,8 +1,8 @@
-# Task 06 — Mutación
+# Task 07 — Mutación
 
 Branch: fix/isbn-form-and-duplicate-titles
-Depends on: 05
-Next: 07
+Depends on: 06
+Next: 08
 
 ## Objective
 
