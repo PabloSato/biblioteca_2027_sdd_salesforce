@@ -39,3 +39,20 @@ Aprobado por el propietario en los Gates A y B. No hubo ningún arreglo.
 - «Tests en verde y todo desplegado» no se comprueba leyendo: las tareas 01 y 02 están
   desplegadas y la suite completa corre en el pre-push.
 - `docs/behaviour/` aún describe las reglas sin rango: lo hace la tarea 05, que ya lo cubre.
+
+### 2026-12-30 — Mutación: un test para cada superviviente (tarea 04)
+
+Aprobado por el propietario en los Gates A y B. De 15 mutantes en `BookHandler` sobrevivieron 4 y
+los 4 recibieron un test en `BookTriggerTest`; al relanzarlos, todos mueren. Ningún fallo en el
+código.
+
+- 5: un libro sin saga con el rango al revés muestra el error de falta de saga, no el de orden.
+- 6: el rango `0-0` se rechaza.
+- 13: el 0 no se puede repetir en una saga.
+- 15: dos libros con el mismo rango al revés en una carga reciben solo el error de orden. La spec no
+  lo menciona; se cubre como el caso equivalente de los números negativos.
+
+Lógica sin mutantes y sin test nuevo: `Saga_Number_End__c` en `BookService.BOOK_FIELDS` ya lo
+comprueba `createBookKeepsBothSagaNumbers`; las comprobaciones de vacío de `isMalformedRange` no
+cambian el resultado, según la documentación de Apex sobre comparar con un vacío (no comprobado en
+la org).
