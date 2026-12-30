@@ -19,6 +19,7 @@
     </layoutSections>
     <relatedLists>
         <fields>Saga_Number__c</fields>
+        <fields>Saga_Number_Range__c</fields>
         <fields>NAME</fields>
         <fields>Reading_Status__c</fields>
         <relatedList>Book__c.Saga__c</relatedList>

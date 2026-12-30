@@ -5,6 +5,7 @@ public with sharing class BookHandler {
   private static final String OWN_UNIVERSE_MESSAGE = 'Un libro de una saga toma el universo de su saga: deja vacío el universo del libro.';
   private static final String NEGATIVE_NUMBER_MESSAGE = 'El número en la saga no puede ser negativo.';
   private static final String DUPLICATE_NUMBER_MESSAGE = 'Ya existe un libro con ese número en esta saga.';
+  private static final String RANGE_ORDER_MESSAGE = 'El último número del rango debe ser mayor que el primero.';
   private static final String DIRECT_CREATE_MESSAGE = 'Los libros solo se pueden crear con el alta de libros, no directamente.';
   private static final String DUPLICATE_TITLE_MESSAGE = '{0} ya tiene otro libro con este título: «{1}».';
   private static final String DUPLICATE_TITLES_MESSAGE = 'Ya hay otros libros con este título: ';
@@ -276,7 +277,7 @@ public with sharing class BookHandler {
     Set<Id> checkedIds = new Set<Id>();
 
     for (Book__c record : newRecords) {
-      roundSagaNumber(record);
+      roundSagaNumbers(record);
       applyFieldRules(record);
       record.Unique_Key__c = buildKey(record);
 
@@ -296,13 +297,13 @@ public with sharing class BookHandler {
     rejectKeysTakenInDatabase(winnersByKey, checkedIds);
   }
 
-  private static void roundSagaNumber(Book__c record) {
-    if (record.Saga_Number__c != null) {
-      record.Saga_Number__c = record.Saga_Number__c.setScale(
-        2,
-        System.RoundingMode.HALF_UP
-      );
-    }
+  private static void roundSagaNumbers(Book__c record) {
+    record.Saga_Number__c = round(record.Saga_Number__c);
+    record.Saga_Number_End__c = round(record.Saga_Number_End__c);
+  }
+
+  private static Decimal round(Decimal value) {
+    return value?.setScale(2, System.RoundingMode.HALF_UP);
   }
 
   private static void applyFieldRules(Book__c record) {
@@ -315,30 +316,52 @@ public with sharing class BookHandler {
     if (!hasSaga && hasNumber) {
       record.Saga_Number__c.addError(NUMBER_WITHOUT_SAGA_MESSAGE);
     }
+    if (!hasSaga && record.Saga_Number_End__c != null) {
+      record.Saga_Number_End__c.addError(NUMBER_WITHOUT_SAGA_MESSAGE);
+    }
     if (hasSaga && record.Universe__c != null) {
       record.Universe__c.addError(OWN_UNIVERSE_MESSAGE);
     }
     if (hasSaga && hasNumber && record.Saga_Number__c < 0) {
       record.Saga_Number__c.addError(NEGATIVE_NUMBER_MESSAGE);
     }
+    // A negative first number shows only its own error.
+    if (hasSaga && record.Saga_Number__c >= 0 && isMalformedRange(record)) {
+      record.Saga_Number_End__c.addError(RANGE_ORDER_MESSAGE);
+    }
+  }
+
+  private static Boolean isMalformedRange(Book__c record) {
+    return record.Saga_Number__c != null &&
+      record.Saga_Number_End__c != null &&
+      record.Saga_Number_End__c <= record.Saga_Number__c;
   }
 
   private static String buildKey(Book__c record) {
     if (record.Saga__c == null || record.Saga_Number__c == null) {
       return null;
     }
-    // Saga_Number__c is already rounded to scale 2 by roundSagaNumber.
-    return String.valueOf(record.Saga__c) +
+    // Both numbers are already rounded to scale 2 by roundSagaNumbers.
+    // A single number keeps the two-part key, so saved books stay protected.
+    String key =
+      String.valueOf(record.Saga__c) +
       '|' +
       record.Saga_Number__c.toPlainString();
+    return record.Saga_Number_End__c == null
+      ? key
+      : key + '|' + record.Saga_Number_End__c.toPlainString();
   }
 
   private static Boolean needsUniquenessCheck(
     Book__c record,
     Map<Id, Book__c> oldMap
   ) {
-    // A negative number already carries its own error: only one error per field.
-    if (record.Unique_Key__c == null || record.Saga_Number__c < 0) {
+    // A negative number or a malformed range already carries its own error.
+    if (
+      record.Unique_Key__c == null ||
+      record.Saga_Number__c < 0 ||
+      isMalformedRange(record)
+    ) {
       return false;
     }
     if (oldMap == null) {

@@ -115,6 +115,16 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
+                <fieldItem>Record.Saga_Number_End__c</fieldItem>
+                <identifier>RecordSaga_Number_End_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
                 <fieldItem>Record.Universe__c</fieldItem>
                 <identifier>RecordUniverse_cField</identifier>
                 <visibilityRule>

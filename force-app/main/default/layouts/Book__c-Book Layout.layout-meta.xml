@@ -53,6 +53,10 @@
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>
+                <field>Saga_Number_End__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
                 <field>Universe__c</field>
             </layoutItems>
             <layoutItems>

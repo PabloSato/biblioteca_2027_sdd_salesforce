@@ -32,6 +32,9 @@ en la ficha y en las listas.
   - Lista de libros de la ficha de la saga y vista `All` de libros: la columna «Números en la
     saga» sustituye a «Nº en la saga», en su mismo sitio. La lista de la saga sigue ordenada por
     `Saga_Number__c`.
+  - Cambio aprobado al ejecutar: la lista de la saga conserva la columna «Nº en la saga» y añade
+    justo después «Números en la saga», porque la plataforma no ordena por un campo que no es
+    columna. En la vista `All` sí se sustituye.
 - `LibraryReader` no necesita entradas: tiene `viewAllFields` en `Book__c`.
 
 ## Files to read

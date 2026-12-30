@@ -9,7 +9,7 @@ Status: In progress
 <!-- Ordered. Each line links its self-contained work order in tasks/.
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
-- [ ] 01 — range-on-book → tasks/01-range-on-book.md
+- [x] 01 — range-on-book → tasks/01-range-on-book.md
 - [ ] 02 — new-book-field → tasks/02-new-book-field.md <!-- depends on: 01 -->
 - [ ] 03 — review → tasks/03-review.md <!-- depends on: 01, 02 -->
 - [ ] 04 — mutation → tasks/04-mutation.md <!-- depends on: 03 -->
