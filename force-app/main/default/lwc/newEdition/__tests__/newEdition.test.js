@@ -907,15 +907,21 @@ describe("c-new-edition", () => {
     const lookupPart = (element, selector) =>
       isbnLookup(element).shadowRoot.querySelector(selector);
 
-    // A chosen book, a search text, the edition and the Google Books card.
-    async function fillAll(element) {
-      searchIsbn.mockResolvedValue({ status: "NOT_FOUND" });
-      await chooseBook(element, ISLA);
-      type(element, "otra");
+    async function searchByIsbn(element) {
       const input = lookupPart(element, "input");
       input.value = "123";
       input.dispatchEvent(new CustomEvent("input"));
       lookupPart(element, "button[data-id='isbn-search']").click();
+      await settle();
+    }
+
+    // A chosen book, a search text, the edition and the Google Books card.
+    async function fillAll(element) {
+      searchIsbn.mockResolvedValue({ status: "NOT_FOUND" });
+      // The ISBN search empties the form, so it goes before the rest is filled in.
+      await searchByIsbn(element);
+      await chooseBook(element, ISLA);
+      type(element, "otra");
       editionFields(element).dispatchEvent(
         new CustomEvent("change", { detail: { value: FILLED_VALUE } })
       );
@@ -1096,6 +1102,244 @@ describe("c-new-edition", () => {
 
       expect(getFormData).toHaveBeenCalledTimes(2);
       expectClean(element);
+    });
+
+    // ---- The ISBN search starts from an empty form ----
+
+    describe("searching an ISBN", () => {
+      const NEW_COLLECTION = "a05000000000009AAA";
+      const FULL_VALUE = {
+        name: "Bolsillo",
+        coverUrl: "https://example.com/vieja.jpg",
+        isbn: "978-84",
+        pages: "320",
+        editionType: "Pocket",
+        languages: ["English"],
+        collectionId: COLLECTION_ID,
+        collectionNumber: "4",
+        location: {
+          houseId: "a06000000000001AAA",
+          roomId: "a07000000000001AAA",
+          bookcaseId: "a08000000000001AAA",
+          shelfId: SHELF_ID
+        }
+      };
+
+      beforeEach(() => {
+        searchIsbn.mockReset();
+        searchIsbn.mockReturnValue(new Promise(() => {}));
+      });
+
+      async function changeEdition(element, value) {
+        editionFields(element).dispatchEvent(
+          new CustomEvent("change", { detail: { value } })
+        );
+        await settle();
+      }
+
+      const marks = (root) => root.querySelectorAll(".control_error").length;
+
+      const locationRoot = (element) =>
+        editionFields(element).shadowRoot.querySelector("c-copy-location")
+          .shadowRoot;
+
+      function expectEmptied(element) {
+        expect(chosenRows(element)).toHaveLength(0);
+        expect(searchInput(element).value).toBe("");
+        expect(resultButtons(element)).toHaveLength(0);
+        expect(fullText(element)).toContain(EMPTY_MESSAGE);
+        expect(fullText(element)).not.toContain(NONE_FOUND);
+        expect(fullText(element)).not.toContain(SEARCH_ERROR);
+        expect(editionFields(element).value).toEqual(INITIAL_VALUE);
+      }
+
+      // C1
+      it("empties the form before the answer arrives", async () => {
+        const element = await mount();
+        await chooseBook(element, ISLA);
+        searchBooks.mockResolvedValueOnce(answer([ALFA]));
+        await typeAndWait(element, "alfa");
+        await changeEdition(element, FULL_VALUE);
+        const fields = editionFields(element);
+        const size = () => fields.shadowRoot.querySelectorAll("*").length;
+        const closedSize = size();
+        Array.from(fields.shadowRoot.querySelectorAll("button"))
+          .find((b) => b.textContent.trim().startsWith("Nueva"))
+          .click();
+        await settle();
+        expect(size()).toBeGreaterThan(closedSize);
+        expect(resultButtons(element)).toHaveLength(1);
+
+        await searchByIsbn(element);
+
+        expectEmptied(element);
+        expect(size()).toBe(closedSize);
+      });
+
+      // C2
+      it("does not launch a book search that was still waiting", async () => {
+        const element = await mount();
+        type(element, "isla");
+        jest.advanceTimersByTime(100);
+        searchBooks.mockReset();
+        searchBooks.mockResolvedValue(answer([ISLA]));
+
+        await searchByIsbn(element);
+        jest.advanceTimersByTime(300);
+        await settle();
+
+        expect(searchBooks).not.toHaveBeenCalled();
+        expectEmptied(element);
+      });
+
+      // C2
+      it.each([
+        ["answers", (ok) => ok(answer([ISLA]))],
+        ["fails", (ok, ko) => ko(new Error("boom"))]
+      ])(
+        "ignores a book search that %s after the form was emptied",
+        async (_, finish) => {
+          let resolve;
+          let reject;
+          searchBooks.mockReturnValueOnce(
+            new Promise((ok, ko) => {
+              resolve = ok;
+              reject = ko;
+            })
+          );
+          const element = await mount();
+          await typeAndWait(element, "isla");
+
+          await searchByIsbn(element);
+          finish(resolve, reject);
+          await settle();
+
+          expectEmptied(element);
+        }
+      );
+
+      // C3
+      it("leaves only what was found and searches its title, even with a book chosen before", async () => {
+        searchIsbn.mockResolvedValue({
+          status: "FOUND",
+          title: "Kidnapped",
+          pages: 10,
+          isbn: "9788437604947",
+          coverUrl: "https://example.com/nueva.jpg",
+          language: "English"
+        });
+        const element = await mount();
+        await chooseBook(element, ISLA);
+        await changeEdition(element, FULL_VALUE);
+        searchBooks.mockReset();
+        searchBooks.mockResolvedValue(answer([ALFA]));
+
+        await searchByIsbn(element);
+
+        expect(editionFields(element).value).toEqual({
+          ...INITIAL_VALUE,
+          name: "Kidnapped",
+          pages: "10",
+          isbn: "9788437604947",
+          coverUrl: "https://example.com/nueva.jpg"
+        });
+        expect(chosenRows(element)).toHaveLength(0);
+        expect(searchInput(element).value).toBe("Kidnapped");
+        expect(searchBooks).toHaveBeenCalledTimes(1);
+        expect(searchBooks).toHaveBeenCalledWith({
+          text: "Kidnapped",
+          excludedIds: []
+        });
+        expect(resultButtons(element)).toHaveLength(1);
+      });
+
+      // C4
+      it.each([
+        [
+          "does not know the ISBN",
+          () => searchIsbn.mockResolvedValue({ status: "NOT_FOUND" }),
+          GOOGLE_NOT_FOUND
+        ],
+        [
+          "fails",
+          () => searchIsbn.mockRejectedValue(new Error("boom")),
+          GOOGLE_ERROR
+        ]
+      ])(
+        "stays empty with the message and the ISBN when the search %s",
+        async (_, arrange, message) => {
+          arrange();
+          const element = await mount();
+          await chooseBook(element, ISLA);
+          await changeEdition(element, FULL_VALUE);
+
+          await searchByIsbn(element);
+
+          expectEmptied(element);
+          expect(
+            lookupPart(element, "[data-id='google-message']").textContent.trim()
+          ).toBe(message);
+          expect(lookupPart(element, "input").value).toBe("123");
+        }
+      );
+
+      // C5
+      it("removes the marks and the bar message of an empty save", async () => {
+        const element = await mount();
+        await click(element, "Guardar");
+        expect(marks(element.shadowRoot)).toBeGreaterThan(0);
+        expect(marks(editionFields(element).shadowRoot)).toBeGreaterThan(0);
+        expect(marks(locationRoot(element))).toBeGreaterThan(0);
+        expect(barMessage(element)).not.toBe("");
+
+        await searchByIsbn(element);
+
+        expect(marks(element.shadowRoot)).toBe(0);
+        expect(marks(editionFields(element).shadowRoot)).toBe(0);
+        expect(marks(locationRoot(element))).toBe(0);
+        expect(fullText(element)).not.toContain("Falta al menos un libro.");
+        expect(barMessage(element)).toBe("");
+        expect(barClasses(element)).not.toContain("bar-message_error");
+      });
+
+      // C5
+      it("removes the «No se ha guardado nada» card", async () => {
+        saveEdition.mockResolvedValue({ errors: ["Mal."] });
+        const element = await mount();
+        stubFields(element);
+        await chooseBook(element, ISLA);
+        await click(element, "Guardar");
+        expect(fullText(element)).toContain(NOTHING_SAVED);
+
+        await searchByIsbn(element);
+
+        expect(fullText(element)).not.toContain(NOTHING_SAVED);
+        expect(barMessage(element)).toBe("");
+      });
+
+      // C6
+      it("keeps a created collection in its list, not chosen, without loading again", async () => {
+        const element = await mount();
+        const collections = [
+          ...FORM_DATA.collections,
+          { label: "Nueva", value: NEW_COLLECTION }
+        ];
+        editionFields(element).dispatchEvent(
+          new CustomEvent("optionschange", {
+            detail: { name: "collections", options: collections }
+          })
+        );
+        await changeEdition(element, {
+          ...INITIAL_VALUE,
+          collectionId: NEW_COLLECTION
+        });
+
+        await searchByIsbn(element);
+
+        expect(editionFields(element).collections).toEqual(collections);
+        expect(editionFields(element).value.collectionId).toBe("");
+        expect(getFormData).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

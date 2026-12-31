@@ -43,3 +43,15 @@ no se ha visto en un navegador, y Jest no puede reproducirlo; se presentó en el
 Alternatives rejected: reutilizar `reset()` de la pantalla, que recarga las listas y oculta el
 formulario.
 Files touched: `lwc/newBook`, `lwc/isbnLookup`, `lwc/editionFields`, `lwc/copyLocation`
+
+### 2026-12-31 — Tarea 02: cómo se vacía «Nueva edición»
+
+Decision: un método `clearForm()` en `newEdition` define el estado inicial del formulario y lo usan la
+carga y la búsqueda por ISBN. En el fichero de tests, el helper `fillAll` pasa a buscar el ISBN antes
+de rellenar, sin cambiar ningún resultado esperado, aunque la tarea decía que no había tests que
+ajustar.
+Why: vaciar sin volver a pedir las listas; con el orden anterior, la búsqueda del helper borraba lo que
+acababa de rellenar.
+Alternatives rejected: llamar a `reset()` de la pantalla, que recarga las listas y oculta el
+formulario.
+Files touched: `lwc/newEdition`

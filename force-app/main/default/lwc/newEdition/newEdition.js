@@ -97,11 +97,6 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
   reset() {
     this.stale = false;
     this.loading = true;
-    this.cancelPending();
-    this.requestId++;
-    this.searchText = "";
-    this.resetResults();
-    this.chosen = [];
     this.loaded = false;
     this.loadError = false;
     this.editionTypeOptions = [];
@@ -111,12 +106,8 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
     this.roomOptions = [];
     this.bookcaseOptions = [];
     this.shelfOptions = [];
-    this.editionValue = initialEdition();
-    this.booksInvalid = false;
-    this.barText = "";
-    this.barIsError = false;
+    this.clearForm();
     this.saving = false;
-    this.saveErrors = [];
 
     const id = ++this.loadId;
     getFormData().then(
@@ -142,6 +133,22 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
         }
       }
     );
+  }
+
+  // What the user fills in, the chosen books, the error marks and the book search go back
+  // to the initial state. The lists stay.
+  clearForm() {
+    this.cancelPending();
+    // A book search that is still in flight is discarded.
+    this.requestId++;
+    this.searchText = "";
+    this.resetResults();
+    this.chosen = [];
+    this.editionValue = initialEdition();
+    this.booksInvalid = false;
+    this.barText = "";
+    this.barIsError = false;
+    this.saveErrors = [];
   }
 
   disconnectedCallback() {
@@ -284,6 +291,12 @@ export default class NewEdition extends NavigationMixin(LightningElement) {
       default:
         this.shelfOptions = options;
     }
+  }
+
+  // A search starts from an empty form.
+  handleIsbnSearch() {
+    this.clearForm();
+    this.editionFields.reset();
   }
 
   // What the search brings is written into the edition value. Languages, type, collection and
