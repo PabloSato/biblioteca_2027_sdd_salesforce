@@ -504,6 +504,60 @@ describe("c-edition-fields", () => {
       expect(element.value).toEqual(value);
     });
 
+    // A3
+    it("tells the list and chooses nothing when a collection is created after reset() closed its window", async () => {
+      let resolve;
+      createOption.mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        })
+      );
+      const { element, changed } = await mount();
+      const optionsChanged = jest.fn();
+      element.addEventListener("optionschange", optionsChanged);
+      await click(newButton(element, "Nueva colección"));
+      await type(dialogControl(element, "Nombre *"), "nueva");
+      await click(dialogButton(element, "Crear"));
+      await reset(element);
+
+      const options = [...COLLECTIONS, { label: "Nueva", value: NEW_ID }];
+      resolve({ id: NEW_ID, name: "Nueva", error: null, options });
+      await flushPromises();
+
+      expect(optionsChanged).toHaveBeenCalledTimes(1);
+      expect(optionsChanged.mock.calls[0][0].detail).toEqual({
+        name: "collections",
+        options
+      });
+      expect(changed).not.toHaveBeenCalled();
+      expect(element.value).toEqual(INITIAL);
+    });
+
+    // A5
+    it("closes the window and chooses the collection created while the screen was disconnected", async () => {
+      let resolve;
+      createOption.mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        })
+      );
+      const { element, changed } = await mount();
+      await click(newButton(element, "Nueva colección"));
+      await type(dialogControl(element, "Nombre *"), "nueva");
+      await click(dialogButton(element, "Crear"));
+      element.remove();
+
+      const options = [...COLLECTIONS, { label: "Nueva", value: NEW_ID }];
+      resolve({ id: NEW_ID, name: "Nueva", error: null, options });
+      await flushPromises();
+      document.body.appendChild(element);
+      await flushPromises();
+
+      expect(element.shadowRoot.querySelector("c-create-dialog")).toBeNull();
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(changed.mock.calls[0][0].detail.value.collectionId).toBe(NEW_ID);
+    });
+
     it.each(["Nueva colección", "Nueva casa"])(
       "closes the window of «%s»",
       async (label) => {

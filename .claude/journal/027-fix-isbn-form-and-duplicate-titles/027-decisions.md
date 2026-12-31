@@ -91,3 +91,37 @@ mantiene lo aprobado.
 Why: el test que queda comprueba el mismo mensaje en los mismos dos campos.
 Alternatives rejected: ninguna.
 Files touched: `classes/BookTriggerTest.cls`, `classes/NewBookControllerTest.cls`
+
+### 2026-12-31 — Tarea 06: lo que la revisión deja sin arreglar
+
+Decision: se arreglan los hallazgos 1, 3 y 4 de la tabla de `tasks/06-review.md`. Quedan sin arreglar:
+
+- 2: reintentar una búsqueda que falla borra lo escrito. La spec lo pide.
+- 5: «Nueva edición» no aplica el idioma de la búsqueda. Ya aprobado (2026-12-30, punto 3).
+- 6 y 7: un texto no numérico puede seguir a la vista tras buscar. Ya aprobado (tarea 01).
+- 8: lo escrito con la búsqueda en marcha se conserva. Ya aprobado (2026-12-30, punto 1).
+- 9: 14 mutantes en el ticket y 7 en la tabla. Ya aprobado (2026-12-30, punto 4).
+- 10: se borran seis tests. Ya aprobado (2026-12-30).
+- 11: no se veía si los tests de #35 pasaban a la primera. Falso positivo: pasaron (tarea 04).
+- 12: no se veía quién escribió los tests de Apex. Falso positivo: `test-writer` y el hook.
+- 13: no se ha visto pasar la suite completa. Corre en el pre-push.
+- 14: la documentación describe la regla anterior. Lo cubre la tarea 08.
+- Segunda pasada: si la búsqueda cierra la ventana y la creación falla, el error no se ve. Solo se llega
+  con el teclado y al reintentar se ve el error.
+- Segunda pasada: en una carga parcial (`allOrNone=false`), un renombrado rechazado conservaría un título
+  que otro libro toma. Falso positivo: Apex vuelve a ejecutar el trigger sin los rechazados. No se ha
+  probado en la org.
+- Segunda pasada: texto no numérico en «Páginas». Ya aprobado (tarea 01).
+  Why: el propietario aprobó la tabla y los tres puntos de la segunda pasada.
+  Alternatives rejected: ninguna.
+  Files touched: ninguno
+
+### 2026-12-31 — Tarea 06: cada ventana «Nueva» se reconoce por un número
+
+Decision: la segunda pasada de `code-reviewer` vio una regresión del arreglo 1: si la pantalla se
+desconectaba mientras se creaba un registro, al volver la ventana seguía abierta y bloqueada. `newBook`,
+`editionFields` y `copyLocation` dan un número a cada ventana (`data-dialog-id`) y lo comparan con el de
+la abierta. Este arreglo no ha pasado por `code-reviewer`.
+Why: `isConnected` también es falso cuando la pantalla entera está desconectada.
+Alternatives rejected: seguir mirando la conexión del elemento.
+Files touched: `lwc/newBook`, `lwc/editionFields`, `lwc/copyLocation`

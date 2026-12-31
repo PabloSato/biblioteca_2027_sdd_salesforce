@@ -2358,6 +2358,92 @@ describe("c-new-book", () => {
     expect(getFormData).toHaveBeenCalledTimes(1);
   });
 
+  // A1
+  it.each([
+    ["author", "Autor", "Elige un autor"],
+    ["saga", "Saga", "Sin saga"],
+    ["universe", "Universo propio", "Sin universo"]
+  ])(
+    "lists, without choosing it, the %s whose creation ends after a search closed its window",
+    async (kind, label, noChoice) => {
+      searchIsbn.mockReturnValue(deferred().promise);
+      const creation = deferred();
+      createOption.mockReturnValue(creation.promise);
+      const element = await mount();
+      const control = () => {
+        return kind === "author"
+          ? authorSelects(element)[0]
+          : labelControl(element, label);
+      };
+      await openDialog(element, kind);
+      await type(dialogControl(element, "Nombre *"), "nuevo");
+      await click(dialogButton(element, "Crear"));
+
+      await search(element, "9788437604947");
+      creation.resolve({
+        id: NEW_ID,
+        name: "Nuevo",
+        error: null,
+        options: [{ label: "Nuevo", value: NEW_ID }]
+      });
+      await flushPromises();
+
+      expect(optionTexts(control())).toContain("Nuevo");
+      expect(selectedText(control())).toBe(noChoice);
+      expect(dialogOf(element)).toBeNull();
+    }
+  );
+
+  // A1
+  it("keeps the window opened after the search when an earlier creation ends", async () => {
+    searchIsbn.mockReturnValue(deferred().promise);
+    const creation = deferred();
+    createOption.mockReturnValue(creation.promise);
+    const element = await mount();
+    await openDialog(element, "author");
+    await type(dialogControl(element, "Nombre *"), "carla");
+    await click(dialogButton(element, "Crear"));
+    await search(element, "9788437604947");
+    await openDialog(element, "saga");
+
+    creation.resolve({
+      id: NEW_ID,
+      name: "Carla",
+      error: null,
+      options: [...FORM_DATA.authors, { label: "Carla", value: NEW_ID }]
+    });
+    await flushPromises();
+
+    expect(dialogOf(element)).not.toBeNull();
+    expect(optionTexts(authorSelects(element)[0])).toContain("Carla");
+    expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
+    expect(selectedText(labelControl(element, "Saga"))).toBe("Sin saga");
+  });
+
+  // A5
+  it("closes the window and chooses the author created while the screen was disconnected", async () => {
+    const creation = deferred();
+    createOption.mockReturnValue(creation.promise);
+    const element = await mount();
+    await openDialog(element, "author");
+    await type(dialogControl(element, "Nombre *"), "carla");
+    await click(dialogButton(element, "Crear"));
+    element.remove();
+
+    creation.resolve({
+      id: NEW_ID,
+      name: "Carla",
+      error: null,
+      options: [...FORM_DATA.authors, { label: "Carla", value: NEW_ID }]
+    });
+    await flushPromises();
+    document.body.appendChild(element);
+    await flushPromises();
+
+    expect(dialogOf(element)).toBeNull();
+    expect(selectedText(authorSelects(element)[0])).toBe("Carla");
+  });
+
   // J51
   it("replaces the author rows with one per Google author and proposes the ones not found", async () => {
     const element = await mount();

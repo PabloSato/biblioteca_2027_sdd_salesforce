@@ -57,7 +57,8 @@ export default class EditionFields extends LightningElement {
   collectionNumberError = "";
 
   // Dialog to create a collection (the location creates its own)
-  collectionDialog = false;
+  collectionDialog = null; // number of the open window
+  dialogCount = 0;
 
   @api
   get value() {
@@ -151,7 +152,7 @@ export default class EditionFields extends LightningElement {
     this.pagesError = "";
     this.typeInvalid = false;
     this.collectionNumberError = "";
-    this.collectionDialog = false;
+    this.collectionDialog = null;
     this.template.querySelector("c-copy-location").reset();
   }
 
@@ -371,23 +372,31 @@ export default class EditionFields extends LightningElement {
   // ---- Create a collection on the fly ----
 
   handleNewCollection() {
-    this.collectionDialog = true;
+    this.dialogCount += 1;
+    this.collectionDialog = this.dialogCount;
   }
 
   handleDialogClose() {
-    this.collectionDialog = false;
+    this.collectionDialog = null;
   }
 
   // The owner takes the list the org returned and the new collection is chosen as if it
-  // had been picked from the dropdown.
+  // had been picked from the dropdown. If `reset()` closed the window while the org was
+  // still creating, only the list is told.
   handleDialogCreated(event) {
+    const open =
+      String(this.collectionDialog) === event.currentTarget.dataset.dialogId;
     const created = event.detail;
-    this.collectionDialog = false;
+    if (open) {
+      this.collectionDialog = null;
+    }
     this.dispatchEvent(
       new CustomEvent("optionschange", {
         detail: { name: "collections", options: created.options }
       })
     );
-    this.applyCollection(created.id);
+    if (open) {
+      this.applyCollection(created.id);
+    }
   }
 }

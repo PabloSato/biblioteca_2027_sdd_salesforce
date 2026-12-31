@@ -127,6 +127,22 @@ describe("c-isbn-lookup", () => {
     expect(boxText(element)).toBe(EMPTY);
   });
 
+  // A4
+  it.each(["-", " - - "])(
+    "treats «%s» as an empty field: it neither tells `search` nor searches",
+    async (isbn) => {
+      const element = await mount();
+      const onSearch = jest.fn();
+      element.addEventListener("search", onSearch);
+
+      await search(element, isbn);
+
+      expect(boxText(element)).toBe(EMPTY);
+      expect(onSearch).not.toHaveBeenCalled();
+      expect(searchIsbn).not.toHaveBeenCalled();
+    }
+  );
+
   // I2
   it("searches with what was typed from «Buscar» and from Intro, and waits with «Buscando…»", async () => {
     const pending = deferred();

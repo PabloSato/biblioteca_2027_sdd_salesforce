@@ -1258,37 +1258,6 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
-  static void renameCollidingWithSeveralAuthorsListsThemAlphabetically() {
-    TestDataFactory.insertDefaultAuthor();
-    Author__c ana = newAuthorNamed('Ana Pérez');
-    Author__c luis = newAuthorNamed('Luis Gil');
-    Book__c anaBook = insertOne('La Isla');
-    Book__c luisBook = insertOne('La Isla');
-    Book__c shared = insertOne('El Faro');
-    linkAuthor(anaBook.Id, ana.Id);
-    linkAuthor(luisBook.Id, luis.Id);
-    linkAuthor(shared.Id, luis.Id);
-    linkAuthor(shared.Id, ana.Id);
-
-    Test.startTest();
-    Database.SaveResult result = Database.update(
-      new List<Book__c>{ new Book__c(Id = shared.Id, Name = 'la isla') },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertError(
-      result,
-      'Ya hay otros libros con este título: Ana Pérez («La Isla»); Luis Gil («La Isla»).'
-    );
-    Assert.areEqual(
-      'El Faro',
-      storedName(shared.Id),
-      'El título no debe cambiar'
-    );
-  }
-
-  @IsTest
   static void renameToTitleKeptByLaterBookOfSameLoadIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthorNamed('Ana Pérez');

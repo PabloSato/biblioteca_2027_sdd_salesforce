@@ -54,7 +54,8 @@ export default class IsbnLookup extends LightningElement {
     if (this.searchDisabled) {
       return;
     }
-    if (this.query.trim() === "") {
+    // Separators alone are no ISBN: the org would not search with them.
+    if (this.query.replace(/[-\s]/g, "") === "") {
       this.showMessage(EMPTY_MESSAGE, false);
       return;
     }
