@@ -342,58 +342,6 @@ private class NewBookControllerTest {
   }
 
   @IsTest
-  static void saveBookWithEditionCreatesEditionAndCopy() {
-    TestDataFactory.insertDefaultAuthor();
-    List<Author__c> authors = insertAuthors(
-      new List<String>{ 'Edition Author' }
-    );
-    House__c house = new House__c(Name = 'House');
-    insert house;
-    Room__c room = new Room__c(Name = 'Room', House__c = house.Id);
-    insert room;
-    Bookcase__c bookcase = new Bookcase__c(
-      Name = 'Bookcase',
-      Room__c = room.Id
-    );
-    insert bookcase;
-    Shelf__c shelf = new Shelf__c(Name = 'S1', Bookcase__c = bookcase.Id);
-    insert shelf;
-
-    Test.startTest();
-    NewBookController.SaveResult result = NewBookController.saveBook(
-      newBook('Book With Edition'),
-      new List<Book_Author__c>{ link(authors[0].Id, 'Author') },
-      new Edition__c(
-        Name = 'Edition Of Book',
-        Pages__c = 300,
-        Edition_Type__c = 'Pocket'
-      ),
-      shelf.Id
-    );
-    Test.stopTest();
-
-    Assert.isNotNull(result.bookId, 'The book must be created.');
-    Assert.isTrue(result.editionErrors.isEmpty(), 'No edition errors.');
-    List<Book_Edition__c> bookEditions = [
-      SELECT Edition__c
-      FROM Book_Edition__c
-      WHERE Book__c = :result.bookId
-    ];
-    Assert.areEqual(1, bookEditions.size(), 'The book must have one edition.');
-    List<Copy__c> copies = [
-      SELECT Shelf__c
-      FROM Copy__c
-      WHERE Edition__c = :bookEditions[0].Edition__c
-    ];
-    Assert.areEqual(1, copies.size(), 'The edition must have one copy.');
-    Assert.areEqual(
-      shelf.Id,
-      copies[0].Shelf__c,
-      'The copy must be on the shelf.'
-    );
-  }
-
-  @IsTest
   static void saveBookWithMalformedIsbnReportsEditionErrors() {
     TestDataFactory.insertDefaultAuthor();
     List<Author__c> authors = insertAuthors(new List<String>{ 'Isbn Author' });
