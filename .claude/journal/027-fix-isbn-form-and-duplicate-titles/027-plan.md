@@ -10,7 +10,7 @@ Status: In progress
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
 - [x] 01 — new-book-reset → tasks/01-new-book-reset.md
-- [ ] 02 — new-edition-reset → tasks/02-new-edition-reset.md <!-- depends on: 01 -->
+- [x] 02 — new-edition-reset → tasks/02-new-edition-reset.md <!-- depends on: 01 -->
 - [ ] 03 — duplicate-titles → tasks/03-duplicate-titles.md
 - [ ] 04 — text-normalizer-tests → tasks/04-text-normalizer-tests.md
 - [ ] 05 — remove-repeated-tests → tasks/05-remove-repeated-tests.md

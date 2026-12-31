@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-31
 Branch: fix/isbn-form-and-duplicate-titles
 Journal: .claude/journal/027-fix-isbn-form-and-duplicate-titles/
-Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/02-new-edition-reset.md
+Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/03-duplicate-titles.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Task 01 done and committed. Next: task 02.
+Tasks 01 and 02 done and committed. Next: task 03.
 
 ## Key decisions (durable)
 
@@ -21,4 +21,4 @@ Task 01 done and committed. Next: task 02.
 
 ## Next steps
 
-- Execute task 02 (`new-edition-reset`), then 03 to 08 in order.
+- Execute task 03 (`duplicate-titles`), then 04 to 08 in order.
