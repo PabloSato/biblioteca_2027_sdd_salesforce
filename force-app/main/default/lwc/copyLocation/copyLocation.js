@@ -49,6 +49,8 @@ export default class CopyLocation extends LightningElement {
 
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
+  // Tells each window apart from the ones opened before it.
+  dialogCount = 0;
 
   @api
   get value() {
@@ -216,7 +218,9 @@ export default class CopyLocation extends LightningElement {
         .map((level) => this.locationLabel(level))
         .join(" › ");
     }
+    this.dialogCount += 1;
     this.dialog = {
+      id: this.dialogCount,
       kind,
       title: creatable.title,
       where,
@@ -230,23 +234,29 @@ export default class CopyLocation extends LightningElement {
   }
 
   // The level tells the list the org returned and the new record is chosen as if it had
-  // been picked from the dropdown.
+  // been picked from the dropdown. If `reset()` closed the window while the org was still
+  // creating, only the list is told.
   handleDialogCreated(event) {
-    const dialog = this.dialog;
+    const { kind, parentId, dialogId } = event.currentTarget.dataset;
+    const open = String(this.dialog?.id) === dialogId;
     const created = event.detail;
-    const list = CREATABLE[dialog.kind].list;
+    const list = CREATABLE[kind].list;
     const options =
-      dialog.kind === "house"
+      kind === "house"
         ? created.options
         : [
-            ...this[list].filter((o) => o.parentId !== dialog.parentId),
+            ...this[list].filter((o) => o.parentId !== parentId),
             ...created.options
           ];
-    this.dialog = null;
-    this.mark = "";
+    if (open) {
+      this.dialog = null;
+      this.mark = "";
+    }
     this.dispatchEvent(
       new CustomEvent("optionschange", { detail: { name: list, options } })
     );
-    this.emitChange(dialog.kind, created.id);
+    if (open) {
+      this.emitChange(kind, created.id);
+    }
   }
 }

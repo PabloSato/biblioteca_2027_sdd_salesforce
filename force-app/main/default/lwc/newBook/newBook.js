@@ -128,6 +128,8 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // Dialog to create a record on the fly (null when closed)
   dialog = null;
+  // Tells each window apart from the ones opened before it.
+  dialogCount = 0;
   tagDialogOpen = false;
 
   // Lightning may keep the page alive: what was written stays unless it was cleared.
@@ -674,7 +676,9 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     // «Nuevo» in a row with a proposed author opens with that name already written.
     const row =
       kind === "author" ? this.rows.find((r) => r.key === rowKey) : null;
+    this.dialogCount += 1;
     this.dialog = {
+      id: this.dialogCount,
       kind,
       title: creatable.title,
       rowKey,
@@ -689,25 +693,34 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.dialog = null;
   }
 
+  // A search by ISBN closes the window while the org may still be creating: the record
+  // then only goes to its list, and whatever window is open now stays.
   handleDialogCreated(event) {
+    const { kind, dialogId } = event.currentTarget.dataset;
+    if (String(this.dialog?.id) !== dialogId) {
+      this.listCreated(kind, event.detail);
+      return;
+    }
     this.applyCreated(this.dialog, event.detail);
     this.dialog = null;
   }
 
-  // The level takes the list the org returned and the new record is chosen as if it
-  // had been picked from the dropdown.
+  // The level takes the list the org returned.
+  listCreated(kind, created) {
+    this[`${kind}Options`] = created.options;
+  }
+
+  // The new record is chosen as if it had been picked from the dropdown.
   applyCreated(dialog, created) {
+    this.listCreated(dialog.kind, created);
     switch (dialog.kind) {
       case "author":
-        this.authorOptions = created.options;
         this.applyAuthor(dialog.rowKey, created.id);
         break;
       case "saga":
-        this.sagaOptions = created.options;
         this.applySaga(created.id);
         break;
       default:
-        this.universeOptions = created.options;
         this.universeId = created.id;
     }
   }

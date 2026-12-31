@@ -406,6 +406,96 @@ describe("c-copy-location", () => {
     expect(optionsChanged).not.toHaveBeenCalled();
   });
 
+  // A2
+  it.each([
+    ["Nueva casa", "houses", { label: "Nueva", value: NEW_ID }, HOUSES.length],
+    [
+      "Nueva habitación",
+      "rooms",
+      { label: "Nueva", value: NEW_ID, parentId: HOUSE_1 },
+      ROOMS.length
+    ],
+    [
+      "Nueva estantería",
+      "bookcases",
+      { label: "Nueva", value: NEW_ID, parentId: ROOM_1 },
+      BOOKCASES.length
+    ],
+    [
+      "Nueva balda",
+      "shelves",
+      { label: "Nueva", value: NEW_ID, parentId: BOOKCASE_1 },
+      SHELVES.length
+    ]
+  ])(
+    "tells the list and chooses nothing when «%s» ends after reset() closed its window",
+    async (label, list, record, previousLength) => {
+      let resolve;
+      createOption.mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        })
+      );
+      const { element, changed, optionsChanged } = await mount({ value: FULL });
+      await openDialog(element, label);
+      await create(element, "nueva");
+      element.reset();
+      await flushPromises();
+
+      // The org returns the records under the same parent; a house list is the whole one.
+      const siblings = {
+        houses: HOUSES,
+        rooms: ROOMS,
+        bookcases: BOOKCASES,
+        shelves: SHELVES
+      }[list].filter(
+        (o) => list === "houses" || o.parentId === record.parentId
+      );
+      resolve({
+        id: NEW_ID,
+        name: "Nueva",
+        error: null,
+        options: [...siblings, record]
+      });
+      await flushPromises();
+
+      expect(optionsChanged).toHaveBeenCalledTimes(1);
+      const detail = optionsChanged.mock.calls[0][0].detail;
+      expect(detail.name).toBe(list);
+      expect(detail.options).toHaveLength(previousLength + 1);
+      expect(detail.options).toContainEqual(record);
+      expect(changed).not.toHaveBeenCalled();
+    }
+  );
+
+  // A5
+  it("closes the window and chooses the house created while the screen was disconnected", async () => {
+    let resolve;
+    createOption.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      })
+    );
+    const { element, changed } = await mount();
+    await openDialog(element, "Nueva casa");
+    await create(element, "nueva");
+    element.remove();
+
+    resolve({
+      id: NEW_ID,
+      name: "Nueva",
+      error: null,
+      options: [...HOUSES, { label: "Nueva", value: NEW_ID }]
+    });
+    await flushPromises();
+    document.body.appendChild(element);
+    await flushPromises();
+
+    expect(dialogOf(element)).toBeNull();
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(changed.mock.calls[0][0].detail.value.houseId).toBe(NEW_ID);
+  });
+
   // L3
   it("opens the dialog of room, bookcase and shelf with the path of what is chosen above, the note and the level above as parent", async () => {
     createOption.mockResolvedValue({

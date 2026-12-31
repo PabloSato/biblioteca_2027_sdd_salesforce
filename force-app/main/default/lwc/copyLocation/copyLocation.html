@@ -135,6 +135,9 @@
 
   <template lwc:if={dialog}>
     <c-create-dialog
+      data-kind={dialog.kind}
+      data-dialog-id={dialog.id}
+      data-parent-id={dialog.parentId}
       heading={dialog.title}
       path={dialog.where}
       object-api-name={dialog.objectApiName}
