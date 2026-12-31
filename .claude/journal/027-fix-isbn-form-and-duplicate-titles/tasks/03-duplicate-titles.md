@@ -51,7 +51,8 @@ Los dos tests fallan en su aserción.
 
 **Automatic checks (agent verifies, in order):**
 
-- [ ] C1 — Ana Pérez tiene «La Isla» y «El Faro». En una actualización parcial (`allOrNone = false`)
+- [ ] C1 — Ana Pérez tiene «La Isla» y «El Faro»; «El Faro» se crea **antes** que «La Isla». En una
+      actualización parcial (`allOrNone = false`)
       van, en este orden, «El Faro» con `Name` «La Isla» y «La Isla» con solo `Subtitle__c` cambiado.
       El primero se rechaza con un único error, en `Name`: «Ana Pérez ya tiene otro libro con este
       título: «La Isla».», y sigue llamándose «El Faro». El segundo se guarda con su subtítulo nuevo.

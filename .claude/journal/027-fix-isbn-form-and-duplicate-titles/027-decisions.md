@@ -55,3 +55,22 @@ acababa de rellenar.
 Alternatives rejected: llamar a `reset()` de la pantalla, que recarga las listas y oculta el
 formulario.
 Files touched: `lwc/newEdition`
+
+### 2026-12-31 — Tarea 03: quién es dueño de un título y en qué orden salen los autores
+
+Decision: en `blockDuplicateTitlesPerAuthor`, los libros de la carga que conservan el título se registran
+antes de comprobar los renombrados. El orden de los autores lo da la consulta
+(`ORDER BY Author__r.Normalized_Name__c, Author__c`), no una ordenación en Apex.
+Why: así el orden de la carga deja de importar, y se usa el orden del propio campo; ordenar en Apex
+claves de texto «nombre|Id» pondría «Ana María» antes que «Ana». No se ha comprobado dónde queda la `ñ`.
+Alternatives rejected: ordenar en Apex por `Normalized_Name__c` concatenado con el Id.
+Files touched: `classes/BookHandler.cls`, `classes/BookTriggerTest.cls`
+
+### 2026-12-31 — Tarea 03: C1 exige crear «El Faro» antes que «La Isla»
+
+Decision: se precisa C1 en la tarea y el test crea primero el libro que se renombra.
+Why: creando antes «La Isla», el test pasaba con el código sin arreglar; con «El Faro» primero falla.
+Hipótesis no comprobada directamente: el trigger recibe los libros por orden de creación y no por el de
+la carga.
+Alternatives rejected: dejar C1 como estaba, como test que pasa en rojo.
+Files touched: `tasks/03-duplicate-titles.md`

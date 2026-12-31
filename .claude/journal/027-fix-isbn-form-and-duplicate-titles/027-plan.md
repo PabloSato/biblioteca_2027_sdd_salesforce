@@ -11,7 +11,7 @@ Status: In progress
 
 - [x] 01 — new-book-reset → tasks/01-new-book-reset.md
 - [x] 02 — new-edition-reset → tasks/02-new-edition-reset.md <!-- depends on: 01 -->
-- [ ] 03 — duplicate-titles → tasks/03-duplicate-titles.md
+- [x] 03 — duplicate-titles → tasks/03-duplicate-titles.md
 - [ ] 04 — text-normalizer-tests → tasks/04-text-normalizer-tests.md
 - [ ] 05 — remove-repeated-tests → tasks/05-remove-repeated-tests.md
 - [ ] 06 — review → tasks/06-review.md <!-- depends on: 01, 02, 03, 04, 05 -->
