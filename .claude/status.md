@@ -6,13 +6,13 @@ Status: In progress
 Date: 2026-12-31
 Branch: fix/isbn-form-and-duplicate-titles
 Journal: .claude/journal/027-fix-isbn-form-and-duplicate-titles/
-Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/05-remove-repeated-tests.md
+Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/06-review.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Tasks 01 to 04 done and committed. Next: task 05.
+Tasks 01 to 05 done and committed. Next: task 06 (review).
 
 ## Key decisions (durable)
 
@@ -21,4 +21,4 @@ Tasks 01 to 04 done and committed. Next: task 05.
 
 ## Next steps
 
-- Execute task 05 (`remove-repeated-tests`), then 06 to 08 in order.
+- Execute task 06 (`review`), then 07 and 08 in order.

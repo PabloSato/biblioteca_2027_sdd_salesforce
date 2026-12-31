@@ -82,3 +82,12 @@ murieron los 9 mutantes; `TextNormalizer` no se ha tocado.
 Why: no apareció ningún fallo en el código ni hubo que desviarse de la tarea.
 Alternatives rejected: ninguna.
 Files touched: `classes/TextNormalizerTest.cls`
+
+### 2026-12-31 — Tarea 05: quitados los seis tests repetidos
+
+Decision: se borran los seis métodos aprobados; los 83 tests de las dos clases pasan en el deploy. El
+test de rango sin saga que queda usa un rango invertido (3–1) y el quitado usaba uno válido (1–3); se
+mantiene lo aprobado.
+Why: el test que queda comprueba el mismo mensaje en los mismos dos campos.
+Alternatives rejected: ninguna.
+Files touched: `classes/BookTriggerTest.cls`, `classes/NewBookControllerTest.cls`

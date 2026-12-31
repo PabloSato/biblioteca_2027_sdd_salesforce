@@ -308,27 +308,6 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
-  static void negativeNumberIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-    Saga__c saga = newSaga('Saga A');
-
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new Book__c(
-        Name = 'Libro',
-        Saga__c = saga.Id,
-        Saga_Number__c = -1,
-        Skip_Author_Guard__c = true
-      ),
-      false
-    );
-    Test.stopTest();
-
-    assertOneError(result, MSG_NEGATIVE, 'Saga_Number__c');
-    Assert.areEqual(0, countBooksInSaga(saga.Id), 'El libro no debe guardarse');
-  }
-
-  @IsTest
   static void zeroAndDecimalsAreAllowed() {
     TestDataFactory.insertDefaultAuthor();
     Saga__c saga = newSaga('Saga A');
@@ -673,44 +652,6 @@ private with sharing class BookTriggerTest {
       0,
       countBooksInSaga(saga.Id),
       'Ningún libro debe guardarse'
-    );
-  }
-
-  @IsTest
-  static void rangeWithoutSagaIsRejectedOnBothNumbers() {
-    TestDataFactory.insertDefaultAuthor();
-
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      rangeBook('Libro', null, 1, 3),
-      false
-    );
-    Test.stopTest();
-
-    Assert.isFalse(result.isSuccess(), 'Se esperaba un rechazo');
-    Assert.areEqual(
-      2,
-      result.getErrors().size(),
-      'Se esperaban dos errores: ' + result.getErrors()
-    );
-    Set<String> fields = new Set<String>();
-    for (Database.Error error : result.getErrors()) {
-      Assert.areEqual(
-        StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION,
-        error.getStatusCode(),
-        'Código de estado inesperado: ' + error.getMessage()
-      );
-      Assert.areEqual(
-        MSG_NUMBER_WITHOUT_SAGA,
-        error.getMessage(),
-        'Mensaje inesperado'
-      );
-      fields.addAll(error.getFields());
-    }
-    Assert.areEqual(
-      new Set<String>{ 'Saga_Number__c', 'Saga_Number_End__c' },
-      fields,
-      'Debe haber un error en cada número'
     );
   }
 
@@ -1152,84 +1093,6 @@ private with sharing class BookTriggerTest {
       'El error debe ser de registro, sin campo'
     );
     Assert.areEqual(message, error.getMessage(), 'Mensaje inesperado');
-  }
-
-  @IsTest
-  static void insertWithoutSkipFlagIsRejected() {
-    TestDataFactory.insertDefaultAuthor();
-
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new List<Book__c>{ new Book__c(Name = 'Libro') },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertRecordError(result, MSG_GUARD);
-    Assert.areEqual(
-      0,
-      [SELECT COUNT() FROM Book__c LIMIT 1000],
-      'No debe existir ningún libro'
-    );
-  }
-
-  @IsTest
-  static void insertWithSkipFlagSavesAndClearsFlag() {
-    TestDataFactory.insertDefaultAuthor();
-
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new List<Book__c>{
-        new Book__c(Name = 'Libro', Skip_Author_Guard__c = true)
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    Assert.isFalse(
-      [
-        SELECT Skip_Author_Guard__c
-        FROM Book__c
-        WHERE Id = :result.getId()
-        LIMIT 1
-      ]
-      .Skip_Author_Guard__c,
-      'La marca no debe quedar guardada a verdadero'
-    );
-  }
-
-  @IsTest
-  static void skipFlagInsertLinksDefaultAuthor() {
-    Author__c defaultAuthor = TestDataFactory.insertDefaultAuthor();
-
-    Test.startTest();
-    Database.SaveResult result = Database.insert(
-      new List<Book__c>{
-        new Book__c(Name = 'Libro', Skip_Author_Guard__c = true)
-      },
-      false
-    )[0];
-    Test.stopTest();
-
-    assertSuccess(result);
-    List<Book_Author__c> links = [
-      SELECT Author__c, Role__c
-      FROM Book_Author__c
-      WHERE Book__c = :result.getId()
-      LIMIT 1000
-    ];
-    Assert.areEqual(
-      1,
-      links.size(),
-      'El libro debe tener exactamente un autor'
-    );
-    Assert.areEqual(
-      defaultAuthor.Id,
-      links[0].Author__c,
-      'El autor debe ser VV.AA.'
-    );
-    Assert.areEqual('Author', links[0].Role__c, 'El rol debe ser Author');
   }
 
   @IsTest
