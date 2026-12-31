@@ -189,6 +189,89 @@ private class TextNormalizerTest {
     );
   }
 
+  @isTest
+  static void t16ForcedCapitalAfterWordEndingWithPeriod() {
+    Test.startTest();
+    String result = TextNormalizer.titleCase('fin. el regreso');
+    Test.stopTest();
+    Assert.areEqual('Fin. El Regreso', result, 'Capital forced after period');
+  }
+
+  @isTest
+  static void t17InvertedMarkForcesCapitalInTheMiddle() {
+    Test.startTest();
+    String question = TextNormalizer.titleCase('dune ¿el mesías?');
+    String exclamation = TextNormalizer.titleCase('dune ¡el mesías!');
+    Test.stopTest();
+    Assert.areEqual(
+      'Dune ¿El Mesías?',
+      question,
+      'Inverted question mark forces capital'
+    );
+    Assert.areEqual(
+      'Dune ¡El Mesías!',
+      exclamation,
+      'Inverted exclamation mark forces capital'
+    );
+  }
+
+  @isTest
+  static void t18NumberWithInnerPeriodStaysLowercaseAfterPeriod() {
+    Test.startTest();
+    String result = TextNormalizer.titleCase('3.er asalto');
+    Test.stopTest();
+    Assert.areEqual('3.er Asalto', result, 'No capital inside a number word');
+  }
+
+  @isTest
+  static void t19MultiWordExceptionAtTheEnd() {
+    TextNormalizer.spellings = new List<String>{ 'EE. UU.' };
+    Test.startTest();
+    String result = TextNormalizer.titleCase('viaje a ee. uu.');
+    Test.stopTest();
+    Assert.areEqual(
+      'Viaje a EE. UU.',
+      result,
+      'Exception matches the last words'
+    );
+  }
+
+  @isTest
+  static void t20MultiWordExceptionNeedsEveryWordToMatch() {
+    TextNormalizer.spellings = new List<String>{ 'NY vs LA' };
+    Test.startTest();
+    String full = TextNormalizer.titleCase('ny vs la');
+    String different = TextNormalizer.titleCase('ny con la');
+    Test.stopTest();
+    Assert.areEqual('NY vs LA', full, 'All words match the exception');
+    Assert.areEqual('Ny con la', different, 'One different word, no match');
+  }
+
+  @isTest
+  static void t21LongestMultiWordExceptionWinsWhenListedLast() {
+    TextNormalizer.spellings = new List<String>{
+      'EE. UU.',
+      'EE. UU. de América'
+    };
+    Test.startTest();
+    String result = TextNormalizer.titleCase('ee. uu. de américa');
+    Test.stopTest();
+    Assert.areEqual(
+      'EE. UU. de América',
+      result,
+      'Longest multi-word exception wins'
+    );
+  }
+
+  @isTest
+  static void t22MultiWordExceptionKeepsLeadingSign() {
+    TextNormalizer.spellings = new List<String>{ 'EE. UU.' };
+    Test.startTest();
+    String result = TextNormalizer.titleCase('(ee. uu.)');
+    Test.stopTest();
+    Assert.areEqual('(EE. UU.)', result, 'Leading sign is kept');
+  }
+
   // ---------- Normalized ----------
 
   @isTest

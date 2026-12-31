@@ -74,3 +74,11 @@ Hipótesis no comprobada directamente: el trigger recibe los libros por orden de
 la carga.
 Alternatives rejected: dejar C1 como estaba, como test que pasa en rojo.
 Files touched: `tasks/03-duplicate-titles.md`
+
+### 2026-12-31 — Tarea 04: los 9 mutantes reconstruidos mueren
+
+Decision: se añaden siete tests a `TextNormalizerTest` (C1–C7). El control salió verde con 30 tests y
+murieron los 9 mutantes; `TextNormalizer` no se ha tocado.
+Why: no apareció ningún fallo en el código ni hubo que desviarse de la tarea.
+Alternatives rejected: ninguna.
+Files touched: `classes/TextNormalizerTest.cls`
