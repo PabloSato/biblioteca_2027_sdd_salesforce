@@ -458,6 +458,66 @@ describe("c-edition-fields", () => {
     });
   });
 
+  // C2
+  describe("reset()", () => {
+    async function reset(element) {
+      expect(typeof element.reset).toBe("function");
+      element.reset();
+      await flushPromises();
+    }
+
+    function expectNoMarks(element) {
+      [
+        "Nombre de la edición *",
+        "Páginas *",
+        "Tipo de edición *",
+        "Nº en la colección",
+        "Casa *"
+      ].forEach((label) => expect(isMarked(element, label)).toBe(false));
+      expect(fullText(element)).not.toContain("Falta");
+      expect(fullText(element)).not.toContain("número entero");
+    }
+
+    it("removes every mark and error text, also those of the location, with no value changing", async () => {
+      const { element, changed } = await mount();
+      element.validate();
+      await flushPromises();
+      expect(isMarked(element, "Casa *")).toBe(true);
+
+      await reset(element);
+
+      expectNoMarks(element);
+      expect(element.value).toEqual(INITIAL);
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it("removes the format errors", async () => {
+      const value = { ...COMPLETE, pages: "0", collectionNumber: "2.5" };
+      const { element } = await mount({ value });
+      element.validate();
+      await flushPromises();
+      expect(isMarked(element, "Nº en la colección")).toBe(true);
+
+      await reset(element);
+
+      expectNoMarks(element);
+      expect(element.value).toEqual(value);
+    });
+
+    it.each(["Nueva colección", "Nueva casa"])(
+      "closes the window of «%s»",
+      async (label) => {
+        const { element } = await mount();
+        await click(newButton(element, label));
+        expect(dialogOf(element)).not.toBeNull();
+
+        await reset(element);
+
+        expect(dialogOf(element)).toBeNull();
+      }
+    );
+  });
+
   // E4
   describe("getEdition()", () => {
     it("returns the edition to send with the clean ISBN, the languages in order and the shelf", async () => {

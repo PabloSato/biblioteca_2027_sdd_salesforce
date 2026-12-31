@@ -3,16 +3,16 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-30
+Date: 2026-12-31
 Branch: fix/isbn-form-and-duplicate-titles
 Journal: .claude/journal/027-fix-isbn-form-and-duplicate-titles/
-Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/01-new-book-reset.md
+Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/02-new-edition-reset.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Plan approved, Phase 3 (execute) next: task 01.
+Task 01 done and committed. Next: task 02.
 
 ## Key decisions (durable)
 
@@ -21,4 +21,4 @@ Plan approved, Phase 3 (execute) next: task 01.
 
 ## Next steps
 
-- Execute task 01 (`new-book-reset`), then 02 to 08 in order.
+- Execute task 02 (`new-edition-reset`), then 03 to 08 in order.

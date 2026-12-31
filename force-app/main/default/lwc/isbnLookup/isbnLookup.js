@@ -4,8 +4,9 @@ import searchIsbn from "@salesforce/apex/NewBookController.searchIsbn";
 const EMPTY_MESSAGE = "Escribe un ISBN para buscar.";
 
 // The «Rellenar con el ISBN» card: the field, «Buscar» and the messages.
-// What is filled in with what the search brings is up to its owner, who hears `found`. The
-// texts that change with the screen come in as properties.
+// Its owner hears `search` when a search starts and `found` when it brings a book: what to
+// empty and fill in is up to it. The texts that change with the screen come in as
+// properties.
 export default class IsbnLookup extends LightningElement {
   @api disabled = false;
   @api foundMessage = "";
@@ -60,6 +61,7 @@ export default class IsbnLookup extends LightningElement {
     this.searching = true;
     this.showMessage("", false);
     const id = ++this.searchId;
+    this.dispatchEvent(new CustomEvent("search"));
     searchIsbn({ isbn: this.query }).then(
       (found) => {
         if (id !== this.searchId) {

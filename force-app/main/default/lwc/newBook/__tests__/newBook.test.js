@@ -2099,100 +2099,263 @@ describe("c-new-book", () => {
     expect(googleBox(element).classList).toContain("google-message_info");
   });
 
-  // J49
-  it("leaves as they were the fields Google does not bring and never touches the others", async () => {
-    const element = await mount();
+  // The state a search leaves before its answer arrives.
+  function expectInitial(element) {
+    expect(labelControl(element, "Título *").value).toBe("");
+    expect(labelControl(element, "Subtítulo").value).toBe("");
+    expect(labelControl(element, "Sinopsis").value).toBe("");
+    expect(selectedText(labelControl(element, "Estado de lectura"))).toBe(
+      "Pendiente"
+    );
+    expect(labelControl(element, "Es cómic").checked).toBe(false);
+    expect(summaryTags(element)).toEqual([]);
+    expect(selectedText(labelControl(element, "Saga"))).toBe("Sin saga");
+    expect(labelControl(element, "Nº en la saga").value).toBe("");
+    expect(selectedText(labelControl(element, "Universo propio"))).toBe(
+      "Sin universo"
+    );
+    expect(authorSelects(element)).toHaveLength(1);
+    expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
+    expect(roleSelects(element)[0].value).toBe("Author");
+    expect(proposals(element)).toEqual([]);
+    expect(labelControl(element, EDITION_CHECK).checked).toBe(true);
+    expect(labelControl(element, "Nombre de la edición *").value).toBe("");
+    expect(labelControl(element, "URL de portada").value).toBe("");
+    expect(labelControl(element, "ISBN").value).toBe("");
+    expect(labelControl(element, "Páginas *").value).toBe("");
+    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
+      "Elige un tipo"
+    );
+    expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
+      "Castellano"
+    ]);
+    expect(selectedText(labelControl(element, "Colección"))).toBe(
+      "Sin colección"
+    );
+    expect(labelControl(element, "Nº en la colección").value).toBe("");
+    expect(selectedText(labelControl(element, "Casa *"))).toBe(
+      "Elige una casa"
+    );
+    expect(labelControl(element, "Habitación *").disabled).toBe(true);
+    expect(barText(element)).toBe("");
+    expect(dialogOf(element)).toBeNull();
+    expect(tagDialog(element)).toBeNull();
+  }
+
+  // Changes by hand everything that can be changed, with two author rows.
+  async function writeEverything(element) {
     await type(labelControl(element, "Título *"), "mi título");
     await type(labelControl(element, "Subtítulo"), "mi subtítulo");
     await type(labelControl(element, "Sinopsis"), "mi sinopsis");
-    await fillEdition(element);
-    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
-    await type(labelControl(element, "ISBN"), "111");
     await choose(labelControl(element, "Estado de lectura"), "Read");
     await click(labelControl(element, "Es cómic"));
     await chooseTags(element, ["Aventuras"]);
     await choose(labelControl(element, "Saga"), SAGA_NEMO);
     await type(labelControl(element, "Nº en la saga *"), "3");
+    await choose(authorSelects(element)[0], AUTHOR_A);
+    await choose(roleSelects(element)[0], "Illustrator");
+    await click(buttonByText(element, "Añadir autor"));
+    await choose(authorSelects(element)[1], AUTHOR_B);
+    await fillEdition(element);
+    await type(labelControl(element, "URL de portada"), "https://x.test/c.jpg");
+    await type(labelControl(element, "ISBN"), "111");
+    await click(groupItem(element, "Idiomas: disponibles", "Francés"));
+    await click(buttonByAriaLabel(element, "Pasar idiomas a seleccionados"));
     await choose(labelControl(element, "Colección"), COLLECTION_A);
     await type(labelControl(element, "Nº en la colección"), "4");
+  }
 
-    searchIsbn.mockResolvedValue(
-      isbnResult({
-        title: null,
-        subtitle: null,
-        description: null,
-        pages: null,
-        coverUrl: null,
-        isbn: null,
-        language: null
-      })
-    );
+  const NOTHING_BROUGHT = {
+    title: null,
+    subtitle: null,
+    description: null,
+    pages: null,
+    coverUrl: null,
+    isbn: null,
+    language: null
+  };
+
+  // C3
+  it("empties the whole form on «Buscar», before the answer arrives", async () => {
+    searchIsbn.mockReturnValue(deferred().promise);
+    const element = await mount();
+    await writeEverything(element);
+    await click(labelControl(element, EDITION_CHECK));
+    await openTags(element);
+    await openDialog(element, "saga");
+
     await search(element, "9788437604947");
 
-    const same = () => {
-      expect(labelControl(element, "Título *").value).toBe("mi título");
-      expect(labelControl(element, "Nombre de la edición *").value).toBe(
-        "Bolsillo"
-      );
-      expect(labelControl(element, "Subtítulo").value).toBe("mi subtítulo");
-      expect(labelControl(element, "Sinopsis").value).toBe("mi sinopsis");
-      expect(labelControl(element, "Páginas *").value).toBe("320");
-      expect(labelControl(element, "URL de portada").value).toBe(
-        "https://x.test/c.jpg"
-      );
-      expect(labelControl(element, "ISBN").value).toBe("111");
-      expect(groupTexts(element, "Idiomas: seleccionados")).toEqual([
-        "Castellano"
-      ]);
-    };
-    same();
-    expect(googleText(element)).toBe(ISBN_FILLED);
-
-    // With data and a language of its own, what is never touched still stays.
-    searchIsbn.mockResolvedValue(isbnResult());
-    await search(element, "9788437604947");
-
-    expect(labelControl(element, "Título *").value).toBe("La Isla del Tesoro");
-    expect(selectedText(labelControl(element, "Estado de lectura"))).toBe(
-      "Leído"
-    );
-    expect(labelControl(element, "Es cómic").checked).toBe(true);
-    expect(summaryTags(element)).toEqual(["Aventuras"]);
-    expect(selectedText(labelControl(element, "Saga"))).toBe("Capitán Nemo");
-    expect(labelControl(element, "Nº en la saga *").value).toBe("3");
-    expect(selectedText(labelControl(element, "Tipo de edición *"))).toBe(
-      "Bolsillo"
-    );
-    expect(selectedText(labelControl(element, "Colección"))).toBe("Austral");
-    expect(labelControl(element, "Nº en la colección").value).toBe("4");
-    expect(selectedText(labelControl(element, "Casa *"))).toBe("Casa Norte");
-    expect(selectedText(labelControl(element, "Habitación *"))).toBe("Salón");
-    expect(selectedText(labelControl(element, "Estantería *"))).toBe(
-      "Estantería roja"
-    );
-    expect(selectedText(labelControl(element, "Balda *"))).toBe("Balda alta");
+    expectInitial(element);
   });
 
-  // J50
-  it("changes nothing and shows the texts of «Nuevo libro» when Google does not know the ISBN or does not answer", async () => {
+  // C3
+  it("empties the own universe and closes a «Nueva» window of the edition on «Buscar»", async () => {
+    searchIsbn.mockReturnValue(deferred().promise);
     const element = await mount();
-    await type(labelControl(element, "Título *"), "mi título");
+    await choose(labelControl(element, "Universo propio"), UNIVERSE_WELLS);
+    await openDialog(element, "house");
 
-    searchIsbn.mockResolvedValueOnce(isbnResult({ status: "NOT_FOUND" }));
+    await search(element, "9788437604947");
+
+    expectInitial(element);
+  });
+
+  // J49, C4
+  it("leaves only what the search brings, also after an earlier search", async () => {
+    searchIsbn.mockResolvedValueOnce(
+      isbnResult({
+        authors: [{ googleName: "N. C. Wyeth", authorId: null }]
+      })
+    );
+    const element = await mount();
+    await search(element, "9788437604947");
+    await writeEverything(element);
+
+    searchIsbn.mockResolvedValueOnce(
+      isbnResult({ ...NOTHING_BROUGHT, title: "Otro" })
+    );
+    await click(searchButton(element));
+
+    expect(googleText(element)).toBe(ISBN_FILLED);
+    expect(labelControl(element, "Título *").value).toBe("Otro");
+    expect(labelControl(element, "Nombre de la edición *").value).toBe("Otro");
+    // With the two brought fields emptied, the rest has to be the initial state.
+    await type(labelControl(element, "Título *"), "");
+    await type(labelControl(element, "Nombre de la edición *"), "");
+    expectInitial(element);
+  });
+
+  // C4
+  it("keeps what is written while the search is on its way, except what the answer brings", async () => {
+    const pending = deferred();
+    searchIsbn.mockReturnValue(pending.promise);
+    const element = await mount();
+    await type(labelControl(element, "Sinopsis"), "de antes");
+    await search(element, "9788437604947");
+
+    await type(labelControl(element, "Título *"), "mientras");
+    await type(labelControl(element, "Subtítulo"), "mientras");
+    pending.resolve(isbnResult({ ...NOTHING_BROUGHT, title: "Otro" }));
+    await flushPromises();
+
+    expect(labelControl(element, "Título *").value).toBe("Otro");
+    expect(labelControl(element, "Subtítulo").value).toBe("mientras");
+    expect(labelControl(element, "Sinopsis").value).toBe("");
+  });
+
+  // J50, C5
+  it.each([
+    [
+      "Google does not know the ISBN",
+      () => searchIsbn.mockResolvedValue(isbnResult({ status: "NOT_FOUND" })),
+      ISBN_NOT_FOUND
+    ],
+    [
+      "it answers with another status",
+      () => searchIsbn.mockResolvedValue(isbnResult({ status: "KO" })),
+      ISBN_ERROR
+    ],
+    [
+      "the call fails",
+      () => searchIsbn.mockRejectedValue(new Error("fallo")),
+      ISBN_ERROR
+    ]
+  ])("leaves the form empty when %s", async (_, answer, message) => {
+    answer();
+    const element = await mount();
+    await writeEverything(element);
+
     await search(element, "1");
-    expect(googleText(element)).toBe(ISBN_NOT_FOUND);
-    expect(labelControl(element, "Título *").value).toBe("mi título");
 
-    searchIsbn.mockResolvedValueOnce(isbnResult({ status: "KO" }));
-    await click(searchButton(element));
-    expect(googleText(element)).toBe(ISBN_ERROR);
-    expect(labelControl(element, "Título *").value).toBe("mi título");
-
-    searchIsbn.mockRejectedValueOnce(new Error("fallo"));
-    await click(searchButton(element));
-    expect(googleText(element)).toBe(ISBN_ERROR);
-    expect(labelControl(element, "Título *").value).toBe("mi título");
+    expectInitial(element);
+    expect(googleText(element)).toBe(message);
+    expect(labelControl(element, ISBN_LABEL).value).toBe("1");
     expect(searchButton(element).disabled).toBe(false);
+  });
+
+  // C6
+  it("removes every error mark and the message of the bar on «Buscar»", async () => {
+    searchIsbn.mockReturnValue(deferred().promise);
+    const element = await mount();
+    await choose(labelControl(element, "Saga"), SAGA_NEMO);
+    await click(buttonByText(element, "Añadir autor"));
+    await choose(authorSelects(element)[0], AUTHOR_A);
+    await choose(authorSelects(element)[1], AUTHOR_A);
+    await click(buttonByText(element, "Guardar"));
+    expect(invalid(element, "Título *")).toBe(true);
+    expect(invalid(element, "Casa *")).toBe(true);
+
+    await search(element, "9788437604947");
+
+    [
+      "Título *",
+      "Nombre de la edición *",
+      "Páginas *",
+      "Tipo de edición *",
+      "Casa *"
+    ].forEach((label) => expect(invalid(element, label)).toBe(false));
+    expect(
+      authorSelects(element).map((s) => s.getAttribute("aria-invalid"))
+    ).toEqual(["false"]);
+    expect(fullText(element)).not.toContain("Falta");
+    expect(fullText(element)).not.toContain("más de una fila");
+    expect(barText(element)).toBe("");
+  });
+
+  // C7
+  it.each(["", "   "])(
+    "keeps what was written when «Buscar» has «%s» as ISBN",
+    async (isbn) => {
+      const element = await mount();
+      await type(labelControl(element, "Título *"), "mi título");
+      await type(labelControl(element, "Páginas *"), "5");
+
+      await search(element, isbn);
+
+      expect(googleText(element)).toBe("Escribe un ISBN para buscar.");
+      expect(labelControl(element, "Título *").value).toBe("mi título");
+      expect(labelControl(element, "Páginas *").value).toBe("5");
+    }
+  );
+
+  // C8
+  it("keeps the created author and house in their lists, not chosen, after a search", async () => {
+    searchIsbn.mockReturnValue(deferred().promise);
+    createOption
+      .mockResolvedValueOnce({
+        id: NEW_ID,
+        name: "Carla",
+        error: null,
+        options: [...FORM_DATA.authors, { label: "Carla", value: NEW_ID }]
+      })
+      .mockResolvedValueOnce({
+        id: NEW_ID,
+        name: "Casa Oeste",
+        error: null,
+        options: [...FORM_DATA.houses, { label: "Casa Oeste", value: NEW_ID }]
+      });
+    const element = await mount();
+    for (const [kind, name] of [
+      ["author", "carla"],
+      ["house", "casa oeste"]
+    ]) {
+      // eslint-disable-next-line no-await-in-loop
+      await openDialog(element, kind);
+      // eslint-disable-next-line no-await-in-loop
+      await type(dialogControl(element, "Nombre *"), name);
+      // eslint-disable-next-line no-await-in-loop
+      await click(dialogButton(element, "Crear"));
+    }
+
+    await search(element, "9788437604947");
+
+    expect(optionTexts(authorSelects(element)[0])).toContain("Carla");
+    expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
+    const house = labelControl(element, "Casa *");
+    expect(optionTexts(house)).toContain("Casa Oeste");
+    expect(selectedText(house)).toBe("Elige una casa");
+    expect(getFormData).toHaveBeenCalledTimes(1);
   });
 
   // J51
@@ -2226,9 +2389,9 @@ describe("c-new-book", () => {
     searchIsbn.mockResolvedValue(isbnResult({ authors: [] }));
     await click(searchButton(element));
 
-    expect(authorSelects(element)).toHaveLength(2);
-    expect(selectedText(authorSelects(element)[0])).toBe("Ana");
-    expect(proposals(element)).toEqual([proposalOf("N. C. Wyeth")]);
+    expect(authorSelects(element)).toHaveLength(1);
+    expect(selectedText(authorSelects(element)[0])).toBe("Elige un autor");
+    expect(proposals(element)).toEqual([]);
   });
 
   // J52
