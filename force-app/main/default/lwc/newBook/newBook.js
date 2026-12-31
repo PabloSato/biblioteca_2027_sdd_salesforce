@@ -168,29 +168,11 @@ export default class NewBook extends NavigationMixin(LightningElement) {
     this.roomOptions = [];
     this.bookcaseOptions = [];
     this.shelfOptions = [];
-    this.addEdition = true;
-    this.editionValue = initialEdition();
-    this.bookTitle = "";
-    this.subtitle = "";
-    this.synopsis = "";
-    this.readingStatus = INITIAL_STATUS;
-    this.isComic = false;
-    this.selectedTags = [];
-    this.sagaId = NONE;
-    this.sagaNumber = "";
-    this.universeId = NONE;
-    this.sagaNumberError = "";
     this.nextRowNumber = 1;
-    this.rows = [this.newRow()];
-    this.titleInvalid = false;
-    this.duplicateAuthorIds = [];
-    this.barText = "";
-    this.barIsError = false;
+    this.clearForm();
     this.saving = false;
     this.result = null;
     this.correcting = false;
-    this.dialog = null;
-    this.tagDialogOpen = false;
 
     const id = ++this.loadId;
     getFormData().then(
@@ -222,6 +204,30 @@ export default class NewBook extends NavigationMixin(LightningElement) {
         }
       }
     );
+  }
+
+  // What the user fills in, the error marks and the open dialogs go back to the initial
+  // state. The lists stay. The row numbers keep counting, so the new row is a new one.
+  clearForm() {
+    this.addEdition = true;
+    this.editionValue = initialEdition();
+    this.bookTitle = "";
+    this.subtitle = "";
+    this.synopsis = "";
+    this.readingStatus = INITIAL_STATUS;
+    this.isComic = false;
+    this.selectedTags = [];
+    this.sagaId = NONE;
+    this.sagaNumber = "";
+    this.universeId = NONE;
+    this.sagaNumberError = "";
+    this.rows = [this.newRow()];
+    this.titleInvalid = false;
+    this.duplicateAuthorIds = [];
+    this.barText = "";
+    this.barIsError = false;
+    this.dialog = null;
+    this.tagDialogOpen = false;
   }
 
   renderedCallback() {
@@ -602,7 +608,15 @@ export default class NewBook extends NavigationMixin(LightningElement) {
 
   // ---- Fill in with the ISBN ----
 
-  // What the search brings replaces the field; what it does not bring leaves it as it was.
+  // A search starts from an empty form. The edition fields are not there with the
+  // checkbox cleared: they come back without marks.
+  handleIsbnSearch() {
+    this.clearForm();
+    this.editionFields?.reset();
+  }
+
+  // What the search brings replaces the field; what it does not bring leaves it as it is:
+  // empty, or what was written while the search was on its way.
   handleIsbnFound(event) {
     const found = event.detail;
     // What the search brings for the edition is written into its value.

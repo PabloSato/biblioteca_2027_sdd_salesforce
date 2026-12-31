@@ -72,6 +72,13 @@ export default class CopyLocation extends LightningElement {
     return level === null;
   }
 
+  // Removes the mark and closes the dialog. The value is emptied by its owner.
+  @api
+  reset() {
+    this.mark = "";
+    this.dialog = null;
+  }
+
   renderedCallback() {
     // When a level is emptied by the level above, the options that change and the old
     // `selected` can both stay marked: the browser keeps the last one. The value of each

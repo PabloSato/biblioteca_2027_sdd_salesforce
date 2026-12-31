@@ -385,6 +385,27 @@ describe("c-copy-location", () => {
     expect(errorCount(element)).toBe(0);
   });
 
+  // C2
+  it("removes the mark and closes the dialog with reset(), without changing the value or telling anyone", async () => {
+    const value = { ...EMPTY, houseId: HOUSE_1 };
+    const { element, changed, optionsChanged } = await mount({ value });
+    element.validate();
+    await flushPromises();
+    await openDialog(element, "Nueva habitación");
+    expect(isMarked(element, "Habitación *")).toBe(true);
+
+    expect(typeof element.reset).toBe("function");
+    element.reset();
+    await flushPromises();
+
+    expect(isMarked(element, "Habitación *")).toBe(false);
+    expect(errorCount(element)).toBe(0);
+    expect(dialogOf(element)).toBeNull();
+    expect(element.value).toEqual(value);
+    expect(changed).not.toHaveBeenCalled();
+    expect(optionsChanged).not.toHaveBeenCalled();
+  });
+
   // L3
   it("opens the dialog of room, bookcase and shelf with the path of what is chosen above, the note and the level above as parent", async () => {
     createOption.mockResolvedValue({

@@ -30,3 +30,16 @@ Alternatives rejected: quitar también dos de `BookAuthorTriggerTest`.
 otros tests; `bulkInsertOf200LinksToDistinctTitlesSavesAll`, porque es el único de 200 registros propio
 de `BookAuthorTrigger`.
 Files touched: `tasks/05-remove-repeated-tests.md`
+
+### 2026-12-31 — Tarea 01: cómo se vacía «Nuevo libro»
+
+Decision: un método `clearForm()` en `newBook` define el estado inicial del formulario y lo usan la
+carga y la búsqueda. Al buscar, los números de fila de autor siguen contando. Se acepta que un texto
+no numérico (por ejemplo `1e`) en «Páginas» o «Nº en la colección» pueda seguir a la vista tras buscar,
+aunque el valor guardado quede vacío.
+Why: un solo sitio para el estado inicial, sin volver a pedir las listas; una fila con clave nueva no
+hereda lo elegido en el desplegable anterior. El límite de las casillas numéricas se deduce del código,
+no se ha visto en un navegador, y Jest no puede reproducirlo; se presentó en el Gate B.
+Alternatives rejected: reutilizar `reset()` de la pantalla, que recarga las listas y oculta el
+formulario.
+Files touched: `lwc/newBook`, `lwc/isbnLookup`, `lwc/editionFields`, `lwc/copyLocation`

@@ -143,6 +143,18 @@ export default class EditionFields extends LightningElement {
     };
   }
 
+  // Removes every mark, those of the location too, and closes the dialogs. The value is
+  // emptied by its owner, and a value that does not change would keep the marks.
+  @api
+  reset() {
+    this.nameInvalid = false;
+    this.pagesError = "";
+    this.typeInvalid = false;
+    this.collectionNumberError = "";
+    this.collectionDialog = false;
+    this.template.querySelector("c-copy-location").reset();
+  }
+
   renderedCallback() {
     // When the value is set from outside the `selected` of the options alone can fail:
     // the value of each select is set again from `value`.

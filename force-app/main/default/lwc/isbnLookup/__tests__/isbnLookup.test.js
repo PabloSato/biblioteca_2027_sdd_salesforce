@@ -170,6 +170,44 @@ describe("c-isbn-lookup", () => {
     expect(searchButton(element).disabled).toBe(false);
   });
 
+  // C1
+  it("tells `search` once per real search, from «Buscar» or Intro, before the answer", async () => {
+    const pending = deferred();
+    searchIsbn.mockReturnValue(pending.promise);
+    const element = await mount();
+    const onSearch = jest.fn();
+    element.addEventListener("search", onSearch);
+    const intro = async () => {
+      field(element).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+      );
+      await flushPromises();
+    };
+
+    await click(searchButton(element));
+    await search(element, "   ");
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await search(element, "9788437604947");
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch.mock.calls[0][0].detail).toBeNull();
+
+    await intro();
+    expect(onSearch).toHaveBeenCalledTimes(1);
+
+    pending.resolve(isbnResult({ status: "NOT_FOUND" }));
+    await flushPromises();
+    await intro();
+    expect(onSearch).toHaveBeenCalledTimes(2);
+
+    pending.resolve(isbnResult());
+    await flushPromises();
+    element.disabled = true;
+    await flushPromises();
+    await intro();
+    expect(onSearch).toHaveBeenCalledTimes(2);
+  });
+
   // I3
   it("tells what it found and shows its message in blue only when Google knows the ISBN", async () => {
     const result = isbnResult();
