@@ -1426,6 +1426,70 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
+  static void renameToTitleKeptByLaterBookOfSameLoadIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c faro = insertOne('El Faro');
+    Book__c isla = insertOne('La Isla');
+    linkAuthor(isla.Id, ana.Id);
+    linkAuthor(faro.Id, ana.Id);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = faro.Id, Name = 'La Isla'),
+        new Book__c(Id = isla.Id, Subtitle__c = 'Segunda Parte')
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertError(results[0], duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    assertSuccess(results[1]);
+    Assert.areEqual(
+      'El Faro',
+      storedName(faro.Id),
+      'El título del rechazado no debe cambiar'
+    );
+    Assert.areEqual(
+      'Segunda Parte',
+      reloadTitle(isla.Id).Subtitle__c,
+      'El subtítulo nuevo debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void severalAuthorsAreSortedIgnoringAccents() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c alvaro = newAuthorNamed('Álvaro Ruiz');
+    Author__c luis = newAuthorNamed('Luis Gil');
+    Book__c alvaroBook = insertOne('La Isla');
+    Book__c luisBook = insertOne('La Isla');
+    Book__c shared = insertOne('El Faro');
+    linkAuthor(alvaroBook.Id, alvaro.Id);
+    linkAuthor(luisBook.Id, luis.Id);
+    linkAuthor(shared.Id, luis.Id);
+    linkAuthor(shared.Id, alvaro.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = shared.Id, Name = 'La Isla') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(
+      result,
+      'Ya hay otros libros con este título: Álvaro Ruiz («La Isla»); Luis Gil («La Isla»).'
+    );
+    Assert.areEqual(
+      'El Faro',
+      storedName(shared.Id),
+      'El título no debe cambiar'
+    );
+  }
+
+  @IsTest
   static void sameBatchSecondRenameToSameTitleIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthorNamed('Ana Pérez');
