@@ -57,10 +57,11 @@ public with sharing class BookService {
   /**
    * @description Creates one book, its author links and, if an edition is passed, the
    * edition block (edition, Book_Edition__c and one copy) for that book. If any author
-   * link fails because that author already has another book with the same title, the
-   * whole creation is undone: no book, links or edition, an empty bookId, and the
-   * duplicate message of each clashing author in errors and authorFailures. Other link
-   * failures keep the book and the remaining links.
+   * link fails because that author already has another book with the same title,
+   * subtitle and comic checkbox (BookAuthorHandler.combinationKey), the whole creation
+   * is undone: no book, links or edition, an empty bookId, and the duplicate message of
+   * each clashing author in errors and authorFailures. Other link failures keep the book
+   * and the remaining links.
    * @param book Book fields (only the contract fields are copied).
    * @param authors Author links to create; may be null or empty.
    * @param edition Optional edition fields for the block.

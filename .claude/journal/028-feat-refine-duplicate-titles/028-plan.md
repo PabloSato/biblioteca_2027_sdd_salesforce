@@ -10,6 +10,6 @@ Status: In progress
      Tick [ ] -> [x] ONLY when the task is truly complete (Gate B approved). -->
 
 - [x] 01 — duplicate-title-rule → tasks/01-duplicate-title-rule.md
-- [ ] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
+- [x] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
 - [ ] 03 — mutation → tasks/03-mutation.md <!-- depends on: 02 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- always last; always present -->

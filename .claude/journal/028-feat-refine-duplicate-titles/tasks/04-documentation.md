@@ -67,6 +67,13 @@ Antes de escribir, comprobar cada frase contra el código. Si no coinciden, para
   normalizado» pasa a ser «mientras no cambie su título, su subtítulo o su casilla «Cómic»».
 - «Desde» de las dos termina además en «; cambia en 028-feat-refine-duplicate-titles».
 
+### 5. `Book__c.md` — límite de las cargas grandes (aceptado en la revisión, tarea 02)
+
+- En «Hace» de «Un autor no puede tener dos libros con el mismo título», después de «si uno deja
+  libre su combinación y otro la ocupa, se guardan los dos.», añadir:
+
+  > Esto vale para los libros que Salesforce procesa juntos (bloques de 200 registros): en una carga mayor, si el libro que ocupa una combinación va en un bloque anterior al del libro que la deja libre, se rechaza, y dos libros que la intercambian desde bloques distintos pueden rechazarse.
+
 ## Definition of done
 
 **Automatic checks (agent verifies, in order):**
