@@ -1359,6 +1359,40 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
+  static void renameNamesFirstCollidingTitleInAlphabeticalOrder() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    // La regla impide crear el choque directamente: se restaura un borrado
+    Book__c accented = insertOne('La Ísla');
+    linkAuthor(accented.Id, ana.Id);
+    delete accented;
+    Book__c plain = insertOne('La Isla');
+    linkAuthor(plain.Id, ana.Id);
+    undelete accented;
+    Book__c third = insertOne('El Faro');
+    linkAuthor(third.Id, ana.Id);
+    Assert.areEqual(
+      3,
+      [SELECT COUNT() FROM Book_Author__c WHERE Author__c = :ana.Id LIMIT 10],
+      'Preparación: Ana debe tener los tres libros'
+    );
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = third.Id, Name = 'La Isla') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.areEqual(
+      'El Faro',
+      storedName(third.Id),
+      'El título no debe cambiar'
+    );
+  }
+
+  @IsTest
   static void changingSubtitleToOneOfSameTitleBookIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthorNamed('Ana Pérez');

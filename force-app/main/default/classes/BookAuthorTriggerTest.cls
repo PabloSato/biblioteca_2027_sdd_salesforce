@@ -887,6 +887,59 @@ private with sharing class BookAuthorTriggerTest {
   }
 
   @IsTest
+  static void linkingSecondComicWithSameTitleIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBookWith('La Isla', null, true);
+    Book__c second = newBookWith('La Isla', null, true);
+    newLink(first.Id, ana.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(second.Id, ana.Id, null);
+    Test.stopTest();
+
+    assertDuplicateTitle(
+      result,
+      'Ana Pérez ya tiene otro cómic con este título: «La Isla».'
+    );
+    Assert.areEqual(
+      1,
+      countLinks(ana.Id),
+      'Solo debe existir el primer vínculo'
+    );
+  }
+
+  @IsTest
+  static void linkNamesFirstCollidingTitleInAlphabeticalOrder() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    // La regla impide crear el choque directamente: se restaura un borrado
+    Book__c accented = newBook('La Ísla');
+    newLink(accented.Id, ana.Id, null);
+    delete accented;
+    Book__c plain = newBook('La Isla');
+    newLink(plain.Id, ana.Id, null);
+    undelete accented;
+    Assert.areEqual(
+      2,
+      countLinks(ana.Id),
+      'Preparación: Ana debe tener los dos libros que chocan'
+    );
+    Book__c third = newBook('La Isla');
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(third.Id, ana.Id, null);
+    Test.stopTest();
+
+    assertDuplicateTitle(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.areEqual(
+      2,
+      countLinks(ana.Id),
+      'No debe guardarse el tercer vínculo'
+    );
+  }
+
+  @IsTest
   static void bulkInsertOf200LinksToDistinctTitlesSavesAll() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthor('Ana Pérez');

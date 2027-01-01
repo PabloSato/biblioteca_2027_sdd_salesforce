@@ -6,13 +6,13 @@ Status: In progress
 Date: 2027-01-01
 Branch: feat/refine-duplicate-titles
 Journal: .claude/journal/028-feat-refine-duplicate-titles/
-Current task: .claude/journal/028-feat-refine-duplicate-titles/tasks/02-review.md
+Current task: .claude/journal/028-feat-refine-duplicate-titles/tasks/03-mutation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Task 01 (duplicate title rule) done and deployed, task 02 (review) next. Issues #51 and #54.
+Tasks 01 (duplicate title rule) and 02 (review) done and deployed, task 03 (mutation) next. Issues #51 and #54.
 
 ## Key decisions (durable)
 
@@ -21,4 +21,4 @@ Task 01 (duplicate title rule) done and deployed, task 02 (review) next. Issues 
 
 ## Next steps
 
-- Execute task 02 (review), then 03 (mutation) and 04 (documentation).
+- Execute task 03 (mutation), then 04 (documentation).
