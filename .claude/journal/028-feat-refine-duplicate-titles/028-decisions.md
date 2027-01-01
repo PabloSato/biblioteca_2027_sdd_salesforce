@@ -51,3 +51,10 @@ Hallazgos que no se arreglan en código:
   misma carga, ningún test comprobaba que el mensaje muestre el subtítulo del primero. Se añade
   `BookAuthorTriggerTest.sameLoadDuplicateNamesFirstBookTitleAndSubtitle`, que lo detecta.
 - No queda ningún superviviente sin test.
+
+### 2027-01-01 — Tarea 04: documentación
+
+- Se mantiene en `Book__c.md` la frase «si son varios, el primero en orden alfabético», aprobada
+  por el propietario. Al cambiar un libro solo se ordenan así los que no van en la carga; si todos
+  van en ella, se nombra el primero de la carga.
+- Cierre de la rama: `Key decisions` estaba vacío, así que no se mueve ninguna lección.
