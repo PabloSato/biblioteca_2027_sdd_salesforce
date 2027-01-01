@@ -1368,6 +1368,47 @@ private with sharing class BookTriggerTest {
   }
 
   @IsTest
+  static void loadMixingOwnAuthorAndDefaultAuthorBooksSavesAll() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c faro = insertOne('El Faro');
+    Book__c first = insertOne('Antología Uno');
+    Book__c second = insertOne('Antología Dos');
+    linkAuthor(faro.Id, ana.Id);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = faro.Id, Name = 'La Isla'),
+        new Book__c(Id = first.Id, Subtitle__c = 'Segunda Parte'),
+        new Book__c(Id = second.Id, Name = 'Antología Tres')
+      },
+      false
+    );
+    Test.stopTest();
+
+    for (Database.SaveResult result : results) {
+      assertSuccess(result);
+    }
+    Assert.areEqual('La Isla', storedName(faro.Id), 'El Faro se renombra');
+    Assert.areEqual(
+      'Antología Uno',
+      storedName(first.Id),
+      'El título de la primera antología no cambia'
+    );
+    Assert.areEqual(
+      'Antología Tres',
+      storedName(second.Id),
+      'La segunda antología se renombra'
+    );
+    Assert.areEqual(
+      'Segunda Parte',
+      reloadTitle(first.Id).Subtitle__c,
+      'El subtítulo nuevo debe guardarse'
+    );
+  }
+
+  @IsTest
   static void bulkRenameOf200BooksToDistinctTitlesSavesAll() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthorNamed('Ana Pérez');

@@ -3,16 +3,16 @@
 Status: In progress
 <!-- Pick exactly one: In definition | In progress | On review | Complete -->
 
-Date: 2026-12-31
+Date: 2027-01-01
 Branch: fix/isbn-form-and-duplicate-titles
 Journal: .claude/journal/027-fix-isbn-form-and-duplicate-titles/
-Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/07-mutation.md
+Current task: .claude/journal/027-fix-isbn-form-and-duplicate-titles/tasks/08-documentation.md
 <!-- The ONE task the executor loads on start. Empty during Phases 1–2 (no task yet).
      When Status is On review, this is the task awaiting the owner's setup by clicks. -->
 
 ## Current focus
 
-Tasks 01 to 06 done and committed. Next: task 07 (mutation).
+Tasks 01 to 07 done and committed. Next: task 08 (documentation), the last one.
 
 ## Key decisions (durable)
 
@@ -21,4 +21,4 @@ Tasks 01 to 06 done and committed. Next: task 07 (mutation).
 
 ## Next steps
 
-- Execute task 07 (`mutation`), then 08.
+- Execute task 08 (`documentation`) and close the branch.
