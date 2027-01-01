@@ -887,6 +887,41 @@ private with sharing class BookAuthorTriggerTest {
   }
 
   @IsTest
+  static void sameLoadDuplicateNamesFirstBookTitleAndSubtitle() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBookWith('Inventario Uno', 'La Búsqueda', false);
+    Book__c second = newBookWith('Inventario Uno', 'la busqueda', false);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book_Author__c>{
+        new Book_Author__c(Book__c = first.Id, Author__c = ana.Id),
+        new Book_Author__c(Book__c = second.Id, Author__c = ana.Id)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertDuplicateTitle(
+      results[1],
+      'Ana Pérez ya tiene otro libro con este título y subtítulo: «Inventario Uno: La Búsqueda».'
+    );
+    Assert.areEqual(1, countLinks(ana.Id), 'Solo debe guardarse el primero');
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM Book_Author__c
+        WHERE Author__c = :ana.Id AND Book__c = :first.Id
+        LIMIT 1
+      ],
+      'El vínculo guardado debe ser el del primer libro'
+    );
+  }
+
+  @IsTest
   static void linkingSecondComicWithSameTitleIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthor('Ana Pérez');

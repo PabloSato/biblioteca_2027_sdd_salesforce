@@ -11,5 +11,5 @@ Status: In progress
 
 - [x] 01 — duplicate-title-rule → tasks/01-duplicate-title-rule.md
 - [x] 02 — review → tasks/02-review.md <!-- depends on: 01 -->
-- [ ] 03 — mutation → tasks/03-mutation.md <!-- depends on: 02 -->
+- [x] 03 — mutation → tasks/03-mutation.md <!-- depends on: 02 -->
 - [ ] 04 — documentation → tasks/04-documentation.md <!-- always last; always present -->

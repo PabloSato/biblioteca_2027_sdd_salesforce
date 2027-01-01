@@ -42,3 +42,12 @@ Hallazgos que no se arreglan en código:
   alfabéticamente. La rama no cambia ese comportamiento.
 - La skill `tickets` aparece en el diff sin estar en la spec: es una herramienta de trabajo.
 - Que la suite completa esté en verde se comprueba en el pre-push.
+
+### 2027-01-01 — Tarea 03: mutación
+
+- 26 mutantes en `BookAuthorHandler` y `BookHandler`: 25 detectados, 1 superviviente (id 17),
+  0 fallos en el código.
+- Superviviente 17 (`BookAuthorHandler.cls:550`): al vincular un autor a dos libros iguales en la
+  misma carga, ningún test comprobaba que el mensaje muestre el subtítulo del primero. Se añade
+  `BookAuthorTriggerTest.sameLoadDuplicateNamesFirstBookTitleAndSubtitle`, que lo detecta.
+- No queda ningún superviviente sin test.
