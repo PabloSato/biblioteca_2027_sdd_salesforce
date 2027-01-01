@@ -1257,12 +1257,32 @@ private with sharing class BookTriggerTest {
     );
   }
 
+  private static Book__c insertWith(
+    String name,
+    String subtitle,
+    Boolean isComic
+  ) {
+    Book__c record = new Book__c(
+      Name = name,
+      Subtitle__c = subtitle,
+      Is_Comic__c = isComic,
+      Skip_Author_Guard__c = true
+    );
+    insert record;
+    return record;
+  }
+
+  private static Boolean storedIsComic(Id bookId) {
+    return [SELECT Is_Comic__c FROM Book__c WHERE Id = :bookId LIMIT 1]
+    .Is_Comic__c;
+  }
+
   @IsTest
   static void renameToTitleKeptByLaterBookOfSameLoadIsRejected() {
     TestDataFactory.insertDefaultAuthor();
     Author__c ana = newAuthorNamed('Ana Pérez');
-    Book__c faro = insertOne('El Faro');
-    Book__c isla = insertOne('La Isla');
+    Book__c faro = insertWith('El Faro', 'Búsqueda del Norte', false);
+    Book__c isla = insertWith('La Isla', 'Búsqueda del Norte', false);
     linkAuthor(isla.Id, ana.Id);
     linkAuthor(faro.Id, ana.Id);
 
@@ -1270,13 +1290,16 @@ private with sharing class BookTriggerTest {
     List<Database.SaveResult> results = Database.update(
       new List<Book__c>{
         new Book__c(Id = faro.Id, Name = 'La Isla'),
-        new Book__c(Id = isla.Id, Subtitle__c = 'Segunda Parte')
+        new Book__c(Id = isla.Id, Subtitle__c = 'Busqueda del Norte')
       },
       false
     );
     Test.stopTest();
 
-    assertError(results[0], duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    assertError(
+      results[0],
+      'Ana Pérez ya tiene otro libro con este título y subtítulo: «La Isla: Busqueda del Norte».'
+    );
     assertSuccess(results[1]);
     Assert.areEqual(
       'El Faro',
@@ -1284,9 +1307,114 @@ private with sharing class BookTriggerTest {
       'El título del rechazado no debe cambiar'
     );
     Assert.areEqual(
-      'Segunda Parte',
+      'Busqueda del Norte',
       reloadTitle(isla.Id).Subtitle__c,
-      'El subtítulo nuevo debe guardarse'
+      'El subtítulo sin tilde debe guardarse'
+    );
+  }
+
+  @IsTest
+  static void swappingComicFlagBetweenSameTitleBooksInOneLoadSavesBoth() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c comic = insertWith('La Isla', null, true);
+    Book__c book = insertWith('La Isla', null, false);
+    linkAuthor(comic.Id, ana.Id);
+    linkAuthor(book.Id, ana.Id);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = comic.Id, Is_Comic__c = false),
+        new Book__c(Id = book.Id, Is_Comic__c = true)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    Assert.isFalse(storedIsComic(comic.Id), 'El cómic debe pasar a libro');
+    Assert.isTrue(storedIsComic(book.Id), 'El libro debe pasar a cómic');
+  }
+
+  @IsTest
+  static void uncheckingComicIntoSameTitleBookIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c comic = insertWith('La Isla', null, true);
+    Book__c book = insertWith('La Isla', null, false);
+    linkAuthor(comic.Id, ana.Id);
+    linkAuthor(book.Id, ana.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = comic.Id, Is_Comic__c = false) },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(result, duplicateTitleMessage('Ana Pérez', 'La Isla'));
+    Assert.isTrue(storedIsComic(comic.Id), 'Debe seguir siendo cómic');
+  }
+
+  @IsTest
+  static void changingSubtitleToOneOfSameTitleBookIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Book__c first = insertWith('Inventario Uno', 'Primera Parte', false);
+    Book__c second = insertWith('Inventario Uno', 'Segunda Parte', false);
+    linkAuthor(first.Id, ana.Id);
+    linkAuthor(second.Id, ana.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{
+        new Book__c(Id = second.Id, Subtitle__c = 'Primera Parte')
+      },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(
+      result,
+      'Ana Pérez ya tiene otro libro con este título y subtítulo: «Inventario Uno: Primera Parte».'
+    );
+    Assert.areEqual(
+      'Segunda Parte',
+      reloadTitle(second.Id).Subtitle__c,
+      'El subtítulo no debe cambiar'
+    );
+  }
+
+  @IsTest
+  static void severalAuthorsWithSameComicAndSubtitleAreListed() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthorNamed('Ana Pérez');
+    Author__c luis = newAuthorNamed('Luis Gil');
+    Book__c anaComic = insertWith('Inventario Uno', 'Primera Parte', true);
+    Book__c luisComic = insertWith('Inventario Uno', 'Primera Parte', true);
+    Book__c shared = insertWith('El Faro', 'Primera Parte', true);
+    linkAuthor(anaComic.Id, ana.Id);
+    linkAuthor(luisComic.Id, luis.Id);
+    linkAuthor(shared.Id, ana.Id);
+    linkAuthor(shared.Id, luis.Id);
+
+    Test.startTest();
+    Database.SaveResult result = Database.update(
+      new List<Book__c>{ new Book__c(Id = shared.Id, Name = 'Inventario Uno') },
+      false
+    )[0];
+    Test.stopTest();
+
+    assertError(
+      result,
+      'Ya hay otros cómics con este título y subtítulo: Ana Pérez («Inventario Uno: Primera Parte»); Luis Gil («Inventario Uno: Primera Parte»).'
+    );
+    Assert.areEqual(
+      'El Faro',
+      storedName(shared.Id),
+      'El título no debe cambiar'
     );
   }
 

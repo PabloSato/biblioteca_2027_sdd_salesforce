@@ -4,7 +4,8 @@ public with sharing class BookAuthorHandler {
   private static final String LAST_DEFAULT_AUTHOR_MESSAGE = 'Un libro siempre tiene al menos un autor: no se puede quitar VV.AA. si es su único autor.';
   private static final String NO_DEFAULT_AUTHOR_ON_DELETE_MESSAGE = 'No se encuentra el autor VV.AA. (código VVAA). Cárgalo desde los datos semilla antes de quitar el último autor de un libro.';
   private static final String DEFAULT_AUTHOR_CODE = 'VVAA';
-  private static final String DUPLICATE_TITLE_MESSAGE = '{0} ya tiene otro libro con este título: «{1}».';
+  private static final String DUPLICATE_TITLE_MESSAGE = '{0} ya tiene otro {1} con {2}: «{3}».';
+  private static final String DUPLICATE_TITLES_MESSAGE = 'Ya hay otros {0} con {1}: ';
 
   /**
    * Links rejected by blockDuplicateBookTitles, keyed by Book__c Id + '|' + Author__c Id
@@ -322,11 +323,105 @@ public with sharing class BookAuthorHandler {
   }
 
   /**
+   * @description What makes two books of an author the same one: normalized title,
+   * subtitle (normalized the same way; blank is one more value) and the comic checkbox.
+   * @param book Book with Normalized_Name__c, Subtitle__c and Is_Comic__c.
+   * @return The key of that combination.
+   */
+  public static String combinationKey(Book__c book) {
+    return JSON.serialize(
+      new List<Object>{
+        book.Normalized_Name__c,
+        TextNormalizer.normalize(book.Subtitle__c),
+        book.Is_Comic__c
+      }
+    );
+  }
+
+  /**
+   * @description Key of an author together with the combination of one of their books.
+   * @param authorId The author.
+   * @param book Same fields as in combinationKey.
+   * @return The key.
+   */
+  public static String titleKey(Id authorId, Book__c book) {
+    return String.valueOf(authorId) + '|' + combinationKey(book);
+  }
+
+  /**
+   * @description The title of a book as the duplicate messages show it.
+   * @param book Book with Name and Subtitle__c.
+   * @return «Title», or «Title: Subtitle» when it has a subtitle.
+   */
+  public static String displayTitle(Book__c book) {
+    return String.isBlank(book.Subtitle__c)
+      ? book.Name
+      : book.Name + ': ' + book.Subtitle__c;
+  }
+
+  /**
+   * @description Message for one author who already has another book like this one.
+   * @param authorName Name of the author.
+   * @param book The rejected book: gives «libro» or «cómic» and whether to name the subtitle.
+   * @param otherTitle displayTitle of the other book.
+   * @return The message.
+   */
+  public static String duplicateTitleMessage(
+    String authorName,
+    Book__c book,
+    String otherTitle
+  ) {
+    return String.format(
+      DUPLICATE_TITLE_MESSAGE,
+      new List<String>{
+        authorName,
+        book.Is_Comic__c ? 'cómic' : 'libro',
+        matchedParts(book),
+        otherTitle
+      }
+    );
+  }
+
+  /**
+   * @description Message for a book that clashes for one or several of its authors.
+   * @param clashes For each author, their name and the displayTitle of their other book.
+   * @param book The rejected book.
+   * @return The message.
+   */
+  public static String duplicateTitlesMessage(
+    List<List<String>> clashes,
+    Book__c book
+  ) {
+    if (clashes.size() == 1) {
+      return duplicateTitleMessage(clashes[0][0], book, clashes[0][1]);
+    }
+    List<String> parts = new List<String>();
+    for (List<String> clash : clashes) {
+      parts.add(clash[0] + ' («' + clash[1] + '»)');
+    }
+    return String.format(
+        DUPLICATE_TITLES_MESSAGE,
+        new List<String>{
+          book.Is_Comic__c ? 'cómics' : 'libros',
+          matchedParts(book)
+        }
+      ) +
+      String.join(parts, '; ') +
+      '.';
+  }
+
+  private static String matchedParts(Book__c book) {
+    return String.isBlank(book.Subtitle__c)
+      ? 'este título'
+      : 'este título y subtítulo';
+  }
+
+  /**
    * @description Rejects a Libro-Autor whose author (other than VV.AA.) is already linked
-   * to another book with the same normalized title, in the database or earlier in the
-   * same batch (the first wins). Records that already carry an error are skipped. Each
-   * rejection is also stored in duplicateTitleRejections. Call it after
-   * enforceOneLinkPerAuthorAndBook.
+   * to another book with the same title, subtitle and comic checkbox (combinationKey), in
+   * the database or earlier in the same batch (the first wins). Records that already
+   * carry an error are skipped. Each rejection is also stored in
+   * duplicateTitleRejections. Call it after enforceOneLinkPerAuthorAndBook.
    * @param newRecords Trigger.new (before insert / before update).
    * @param oldMap Trigger.oldMap (null on insert).
    */
@@ -378,7 +473,7 @@ public with sharing class BookAuthorHandler {
 
     Map<Id, Book__c> books = new Map<Id, Book__c>(
       [
-        SELECT Id, Name, Normalized_Name__c
+        SELECT Id, Name, Normalized_Name__c, Subtitle__c, Is_Comic__c
         FROM Book__c
         WHERE Id IN :bookIds
         WITH USER_MODE
@@ -406,7 +501,13 @@ public with sharing class BookAuthorHandler {
 
     Map<String, List<Book_Author__c>> savedByKey = new Map<String, List<Book_Author__c>>();
     for (Book_Author__c row : [
-      SELECT Author__c, Book__c, Book__r.Name, Book__r.Normalized_Name__c
+      SELECT
+        Author__c,
+        Book__c,
+        Book__r.Name,
+        Book__r.Normalized_Name__c,
+        Book__r.Subtitle__c,
+        Book__r.Is_Comic__c
       FROM Book_Author__c
       WHERE
         Author__c IN :authorIds
@@ -415,7 +516,7 @@ public with sharing class BookAuthorHandler {
       WITH USER_MODE
       LIMIT 50000
     ]) {
-      String key = titleKey(row.Author__c, row.Book__r.Normalized_Name__c);
+      String key = titleKey(row.Author__c, row.Book__r);
       if (!savedByKey.containsKey(key)) {
         savedByKey.put(key, new List<Book_Author__c>());
       }
@@ -428,18 +529,16 @@ public with sharing class BookAuthorHandler {
       if (book == null || String.isBlank(book.Normalized_Name__c)) {
         continue;
       }
-      String key = titleKey(record.Author__c, book.Normalized_Name__c);
+      String key = titleKey(record.Author__c, book);
       String clashTitle = null;
       if (savedByKey.containsKey(key)) {
         for (Book_Author__c row : savedByKey.get(key)) {
           if (row.Book__c == record.Book__c) {
             continue;
           }
-          if (
-            clashTitle == null ||
-            row.Book__r.Name.compareTo(clashTitle) < 0
-          ) {
-            clashTitle = row.Book__r.Name;
+          String title = displayTitle(row.Book__r);
+          if (clashTitle == null || title.compareTo(clashTitle) < 0) {
+            clashTitle = title;
           }
         }
       }
@@ -448,7 +547,7 @@ public with sharing class BookAuthorHandler {
         firstInBatch.containsKey(key) &&
         firstInBatch.get(key).Id != book.Id
       ) {
-        clashTitle = firstInBatch.get(key).Name;
+        clashTitle = displayTitle(firstInBatch.get(key));
       }
       if (clashTitle == null) {
         if (!firstInBatch.containsKey(key)) {
@@ -456,9 +555,10 @@ public with sharing class BookAuthorHandler {
         }
         continue;
       }
-      String message = String.format(
-        DUPLICATE_TITLE_MESSAGE,
-        new List<String>{ authors.get(record.Author__c).Name, clashTitle }
+      String message = duplicateTitleMessage(
+        authors.get(record.Author__c).Name,
+        book,
+        clashTitle
       );
       record.addError(message);
       duplicateTitleRejections.put(
@@ -466,10 +566,6 @@ public with sharing class BookAuthorHandler {
         message
       );
     }
-  }
-
-  private static String titleKey(Id authorId, String normalizedTitle) {
-    return String.valueOf(authorId) + '|' + normalizedTitle;
   }
 
   private static String pairKey(Book_Author__c record) {
