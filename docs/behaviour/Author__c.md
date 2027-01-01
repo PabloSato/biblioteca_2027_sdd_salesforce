@@ -29,10 +29,10 @@ Lo que pasa al guardar o borrar un registro de `Author__c` y no se ve en el prop
 ## Sus libros no pueden repetir título (resumen)
 
 - **Tipo:** trigger (en `Book_Author__c` y `Book__c`)
-- **Se dispara:** al vincular el autor a un libro, al cambiar el autor de un Libro-Autor y al cambiar el título de uno de sus libros.
-- **Hace:** un autor, salvo VV.AA., no puede estar en dos libros con el mismo título normalizado; se comprueba al vincularlo a un libro, al cambiar el autor de un Libro-Autor y al cambiar el título de uno de sus libros (ver [Book_Author__c — Un autor no puede tener dos libros con el mismo título](Book_Author__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título) y [Book__c — Un autor no puede tener dos libros con el mismo título](Book__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título)).
+- **Se dispara:** al vincular el autor a un libro, al cambiar el autor de un Libro-Autor y al cambiar el título, el subtítulo o la casilla «Cómic» de uno de sus libros.
+- **Hace:** un autor, salvo VV.AA., no puede estar en dos libros, ni en dos cómics, con el mismo título y subtítulo; se comprueba al vincularlo a un libro, al cambiar el autor de un Libro-Autor y al cambiar el título, el subtítulo o la casilla «Cómic» de uno de sus libros (ver [Book_Author__c — Un autor no puede tener dos libros con el mismo título](Book_Author__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título) y [Book__c — Un autor no puede tener dos libros con el mismo título](Book__c.md#un-autor-no-puede-tener-dos-libros-con-el-mismo-título)).
 - **Código:** `force-app/main/default/triggers/BookAuthorTrigger.trigger` (→ `BookAuthorHandler`); `force-app/main/default/triggers/BookTrigger.trigger` (→ `BookHandler`)
-- **Desde:** 012-feat-name-normalization
+- **Desde:** 012-feat-name-normalization; cambia en 028-feat-refine-duplicate-titles
 
 ## No se puede borrar si participa en algún libro
 
