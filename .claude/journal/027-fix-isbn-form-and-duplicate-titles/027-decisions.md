@@ -125,3 +125,18 @@ la abierta. Este arreglo no ha pasado por `code-reviewer`.
 Why: `isConnected` también es falso cuando la pantalla entera está desconectada.
 Alternatives rejected: seguir mirando la conexión del elemento.
 Files touched: `lwc/newBook`, `lwc/editionFields`, `lwc/copyLocation`
+
+### 2027-01-01 — Tarea 07: un test nuevo y tres mutantes que se quedan sin test
+
+Decision: de 12 mutantes en `BookHandler`, los tests detectaban 7. Se añade un test a `BookTriggerTest`
+(C1: una carga que mezcla libros con autor propio y libros que solo tienen a VV.AA.), que detecta los
+mutantes 2 y 4. Quedan sin test:
+
+- 5 (línea 192) y 10 (línea 215): qué título cita el mensaje. Solo cambia si el autor ya tiene dos libros
+  con el mismo título, y la app lo impide.
+- 8 (línea 196): un autor vinculado dos veces al libro saldría repetido en el mensaje. Un libro no puede
+  tener dos veces el mismo autor.
+
+Why: el propietario aprobó la tabla y decidió el 8. No apareció ningún fallo en el código.
+Alternatives rejected: un test para el mutante 8.
+Files touched: `classes/BookTriggerTest.cls`, `tasks/07-mutation.md`

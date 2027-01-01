@@ -15,5 +15,5 @@ Status: In progress
 - [x] 04 — text-normalizer-tests → tasks/04-text-normalizer-tests.md
 - [x] 05 — remove-repeated-tests → tasks/05-remove-repeated-tests.md
 - [x] 06 — review → tasks/06-review.md <!-- depends on: 01, 02, 03, 04, 05 -->
-- [ ] 07 — mutation → tasks/07-mutation.md <!-- depends on: 06 -->
+- [x] 07 — mutation → tasks/07-mutation.md <!-- depends on: 06 -->
 - [ ] 08 — documentation → tasks/08-documentation.md <!-- always last; always present -->
