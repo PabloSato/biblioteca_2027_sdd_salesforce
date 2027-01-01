@@ -62,5 +62,6 @@ Every trip to the org waits in Salesforce's queue, so make as few as possible.
 - Deploy a task, with its tests in the same trip: `scripts/gates/run-deploy.sh`
 - Retrieve: `sf project retrieve start --metadata <Type:Name> --target-org biblioteca`
 - The full suite (`scripts/gates/run-tests.sh`) runs in the pre-push, when I push the finished branch; don't run it yourself.
+- Open GitHub tickets: use the `tickets` skill (there is no `gh`)
 
 The rest of the commands are in `docs/command-sheet.md`.
