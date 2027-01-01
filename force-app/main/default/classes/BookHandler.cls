@@ -7,8 +7,6 @@ public with sharing class BookHandler {
   private static final String DUPLICATE_NUMBER_MESSAGE = 'Ya existe un libro con ese número en esta saga.';
   private static final String RANGE_ORDER_MESSAGE = 'El último número del rango debe ser mayor que el primero.';
   private static final String DIRECT_CREATE_MESSAGE = 'Los libros solo se pueden crear con el alta de libros, no directamente.';
-  private static final String DUPLICATE_TITLE_MESSAGE = '{0} ya tiene otro libro con este título: «{1}».';
-  private static final String DUPLICATE_TITLES_MESSAGE = 'Ya hay otros libros con este título: ';
   private static final String DELETE_IN_LISTS_MESSAGE = 'No se puede borrar este libro porque está en alguna lista. Quítalo de esas listas antes de borrarlo.';
 
   /**
@@ -79,12 +77,13 @@ public with sharing class BookHandler {
   }
 
   /**
-   * @description Before update. Rejects a title change when one of the book's authors
-   * (other than VV.AA.) already has another book with the same normalized title, in the
-   * database or in the same batch: a book that keeps its title wins wherever it is, and
-   * between two renames to the same title the first wins. Only checked when the
-   * normalized title is not blank and differs from the old one. Records that already
-   * carry an error are skipped. Call it after trimAndRequireTitle.
+   * @description Before update. Rejects a change of title, subtitle or comic checkbox
+   * when one of the book's authors (other than VV.AA.) already has another book with the
+   * same combination (BookAuthorHandler.combinationKey), in the database or in the same
+   * batch: a book that keeps its combination wins wherever it is, and between two changes
+   * to the same one the first wins. Only checked when the normalized title is not blank
+   * and the combination differs from the old one. Records that already carry an error are
+   * skipped. Call it after trimAndRequireTitle.
    * @param newRecords Trigger.new of before update.
    * @param oldMap Trigger.oldMap of before update.
    */
@@ -100,10 +99,15 @@ public with sharing class BookHandler {
         continue;
       }
       liveIds.add(record.Id);
+      Book__c oldBook = oldMap.get(record.Id);
+      Book__c before = new Book__c(
+        Normalized_Name__c = TextNormalizer.normalize(oldBook.Name),
+        Subtitle__c = oldBook.Subtitle__c,
+        Is_Comic__c = oldBook.Is_Comic__c
+      );
       if (
-        !record.Normalized_Name__c.equals(
-          TextNormalizer.normalize(oldMap.get(record.Id).Name)
-        )
+        !BookAuthorHandler.combinationKey(record)
+          .equals(BookAuthorHandler.combinationKey(before))
       ) {
         changedIds.add(record.Id);
         normalizedNames.add(record.Normalized_Name__c);
@@ -139,7 +143,13 @@ public with sharing class BookHandler {
 
     Map<String, List<Book_Author__c>> savedByKey = new Map<String, List<Book_Author__c>>();
     for (Book_Author__c row : [
-      SELECT Author__c, Book__c, Book__r.Name, Book__r.Normalized_Name__c
+      SELECT
+        Author__c,
+        Book__c,
+        Book__r.Name,
+        Book__r.Normalized_Name__c,
+        Book__r.Subtitle__c,
+        Book__r.Is_Comic__c
       FROM Book_Author__c
       WHERE
         Author__c IN :authorIds
@@ -148,15 +158,15 @@ public with sharing class BookHandler {
       WITH USER_MODE
       LIMIT 50000
     ]) {
-      String key = titleKey(row.Author__c, row.Book__r.Normalized_Name__c);
+      String key = BookAuthorHandler.titleKey(row.Author__c, row.Book__r);
       if (!savedByKey.containsKey(key)) {
         savedByKey.put(key, new List<Book_Author__c>());
       }
       savedByKey.get(key).add(row);
     }
 
-    // Books of the batch that keep their title own it wherever they are in the batch,
-    // so they are registered before any rename is checked.
+    // Books of the batch that keep their combination own it wherever they are in the batch,
+    // so they are registered before any change is checked.
     Map<String, Book__c> ownerInBatch = new Map<String, Book__c>();
     for (Book__c record : newRecords) {
       if (
@@ -177,20 +187,18 @@ public with sharing class BookHandler {
       List<List<String>> clashes = new List<List<String>>();
       Set<Id> clashAuthorIds = new Set<Id>();
       for (Book_Author__c link : linksByBook.get(record.Id)) {
-        String key = titleKey(link.Author__c, record.Normalized_Name__c);
+        String key = BookAuthorHandler.titleKey(link.Author__c, record);
         String clashTitle = null;
         if (savedByKey.containsKey(key)) {
           for (Book_Author__c row : savedByKey.get(key)) {
-            if (
-              clashTitle == null ||
-              row.Book__r.Name.compareTo(clashTitle) < 0
-            ) {
-              clashTitle = row.Book__r.Name;
+            String title = BookAuthorHandler.displayTitle(row.Book__r);
+            if (clashTitle == null || title.compareTo(clashTitle) < 0) {
+              clashTitle = title;
             }
           }
         }
         if (clashTitle == null && ownerInBatch.containsKey(key)) {
-          clashTitle = ownerInBatch.get(key).Name;
+          clashTitle = BookAuthorHandler.displayTitle(ownerInBatch.get(key));
         }
         // An author linked twice to the book is named only once.
         if (clashTitle != null && clashAuthorIds.add(link.Author__c)) {
@@ -201,7 +209,9 @@ public with sharing class BookHandler {
         registerTitle(ownerInBatch, record, linksByBook.get(record.Id));
         continue;
       }
-      record.Name.addError(duplicateTitlesMessage(clashes));
+      record.Name.addError(
+        BookAuthorHandler.duplicateTitlesMessage(clashes, record)
+      );
     }
   }
 
@@ -211,27 +221,11 @@ public with sharing class BookHandler {
     List<Book_Author__c> links
   ) {
     for (Book_Author__c link : links) {
-      String key = titleKey(link.Author__c, record.Normalized_Name__c);
+      String key = BookAuthorHandler.titleKey(link.Author__c, record);
       if (!ownerInBatch.containsKey(key)) {
         ownerInBatch.put(key, record);
       }
     }
-  }
-
-  // Each clash is the author name and the title that author already has.
-  private static String duplicateTitlesMessage(List<List<String>> clashes) {
-    if (clashes.size() == 1) {
-      return String.format(DUPLICATE_TITLE_MESSAGE, clashes[0]);
-    }
-    List<String> parts = new List<String>();
-    for (List<String> clash : clashes) {
-      parts.add(clash[0] + ' («' + clash[1] + '»)');
-    }
-    return DUPLICATE_TITLES_MESSAGE + String.join(parts, '; ') + '.';
-  }
-
-  private static String titleKey(Id authorId, String normalizedTitle) {
-    return String.valueOf(authorId) + '|' + normalizedTitle;
   }
 
   /**

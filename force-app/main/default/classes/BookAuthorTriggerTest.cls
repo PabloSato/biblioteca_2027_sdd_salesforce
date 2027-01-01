@@ -808,6 +808,84 @@ private with sharing class BookAuthorTriggerTest {
     );
   }
 
+  private static Book__c newBookWith(
+    String title,
+    String subtitle,
+    Boolean isComic
+  ) {
+    Book__c record = new Book__c(
+      Name = title,
+      Subtitle__c = subtitle,
+      Is_Comic__c = isComic,
+      Skip_Author_Guard__c = true
+    );
+    insert record;
+    return record;
+  }
+
+  @IsTest
+  static void comicWithSameTitleAsBookOfSameAuthorIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c book = newBookWith('La Isla', null, false);
+    Book__c comic = newBookWith('La Isla', null, true);
+    newLink(book.Id, ana.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(comic.Id, ana.Id, null);
+    Test.stopTest();
+
+    assertSuccess(result);
+    Assert.areEqual(2, countLinks(ana.Id), 'Deben guardarse los dos vínculos');
+  }
+
+  @IsTest
+  static void sameTitleWithDifferentSubtitlesInOneLoadIsAllowed() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBookWith('Inventario Uno', 'Primera Parte', false);
+    Book__c second = newBookWith('Inventario Uno', 'Segunda Parte', false);
+    Book__c third = newBookWith('Inventario Uno', null, false);
+    newLink(first.Id, ana.Id, null);
+
+    Test.startTest();
+    List<Database.SaveResult> results = Database.insert(
+      new List<Book_Author__c>{
+        new Book_Author__c(Book__c = second.Id, Author__c = ana.Id),
+        new Book_Author__c(Book__c = third.Id, Author__c = ana.Id)
+      },
+      false
+    );
+    Test.stopTest();
+
+    assertSuccess(results[0]);
+    assertSuccess(results[1]);
+    Assert.areEqual(3, countLinks(ana.Id), 'Deben guardarse los tres vínculos');
+  }
+
+  @IsTest
+  static void comicWithSameTitleAndSubtitleIgnoringAccentsIsRejected() {
+    TestDataFactory.insertDefaultAuthor();
+    Author__c ana = newAuthor('Ana Pérez');
+    Book__c first = newBookWith('Inventario Uno', 'La Búsqueda', true);
+    Book__c second = newBookWith('Inventario Uno', 'la busqueda', true);
+    newLink(first.Id, ana.Id, null);
+
+    Test.startTest();
+    Database.SaveResult result = tryInsert(second.Id, ana.Id, null);
+    Test.stopTest();
+
+    assertDuplicateTitle(
+      result,
+      'Ana Pérez ya tiene otro cómic con este título y subtítulo: «Inventario Uno: La Búsqueda».'
+    );
+    Assert.areEqual(
+      1,
+      countLinks(ana.Id),
+      'Solo debe existir el primer vínculo'
+    );
+  }
+
   @IsTest
   static void bulkInsertOf200LinksToDistinctTitlesSavesAll() {
     TestDataFactory.insertDefaultAuthor();
