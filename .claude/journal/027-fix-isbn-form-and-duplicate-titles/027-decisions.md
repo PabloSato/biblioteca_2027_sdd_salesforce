@@ -140,3 +140,12 @@ mutantes 2 y 4. Quedan sin test:
 Why: el propietario aprobó la tabla y decidió el 8. No apareció ningún fallo en el código.
 Alternatives rejected: un test para el mutante 8.
 Files touched: `classes/BookTriggerTest.cls`, `tasks/07-mutation.md`
+
+### 2027-01-01 — Tarea 08: comprobación del nombre normalizado del autor
+
+Decision: se documenta la regla con los textos de la tarea. Con permiso del propietario se leyeron
+`TextNormalizer`, `AuthorHandler`, `AuthorTrigger` y `RecordNameUniqueness`, que no estaban en la tarea.
+No se despliega porque no cambia nada en `force-app/`.
+Why: `BookHandler` no bastaba para comprobar cómo se calcula `Author__c.Normalized_Name__c`.
+Alternatives rejected: dar la frase por buena sin comprobarla.
+Files touched: `docs/behaviour/Book__c.md`
